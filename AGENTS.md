@@ -13,7 +13,7 @@ For GitHub issues, acceptance-criteria reviews, branch and commit work, or Copil
 ## Make local changes
 
 - Check `git status --short --branch`, the current branch, and any staged changes first. Preserve work already present. If existing changes overlap the issue, determine which edits belong to the task before staging or switching branches.
-- If creating a feature branch is in scope, use `feature/us-NN-short-name` for a story or `fix/us-NN-short-name` for a fix. Prefer an existing branch for the same issue when appropriate. Use `origin/main` as the base for a fresh branch.
+- If creating a branch for an issue is in scope, use `feature/us-NN-short-name` from `origin/develop`. Reuse an existing feature branch for that issue when appropriate. Target `develop` for feature PRs and use `develop` as the source for PRs into `main`.
 - Keep backend business rules in `vn.travelmate.domain` and use cases and ports in `vn.travelmate.application`. Put HTTP, persistence, AI integrations, and Spring wiring in `vn.travelmate.adapter`. Keep `domain`, `application`, and `adapter` directly under `vn.travelmate`.
 - Follow the issue scope, existing React conventions, and the [README](README.md). Check each affected acceptance criterion and run the relevant tests or build unless the user requests a narrower check. Report any checks skipped or blocked.
 - If a commit is requested, review the working and staged diffs, stage the files for the issue, and use a descriptive message such as `feat(auth): implement account access for US-04`. Report the commit hash after confirming it exists.

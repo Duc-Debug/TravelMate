@@ -26,7 +26,7 @@ git diff --cached --stat
 | User request | Action |
 | --- | --- |
 | Check or suggest | Report the AC gaps, relevant files, proposed branch, and checks to run. Keep the work read-only. |
-| Create a branch | Reuse an appropriate existing branch for the issue. For a new branch, verify the base and working tree, then use `feature/us-NN-short-name` or `fix/us-NN-short-name`. |
+| Create a branch | Reuse an appropriate existing feature branch. For a new branch, check the working tree and create `feature/us-NN-short-name` from `origin/develop`. |
 | Implement an issue | Change the relevant code, follow the backend Hexagonal packages and existing React conventions, and verify the affected AC. |
 | Commit | Review the staged diff, include only the requested change, and create a descriptive commit. Report the commit hash. |
 | Assign to AI | Treat GitHub Copilot assignment as a separate GitHub action. Perform it when requested for the verified issue, then confirm the assignee. For workspace implementation, use the issue as the task context. |

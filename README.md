@@ -68,11 +68,11 @@ Dữ liệu hiện nằm trong bộ nhớ và phục vụ chạy thử. Các ph�
 
 ## Tạo repo GitHub
 
-### CI/CD và bảo vệ nhánh main
+### CI/CD và bảo vệ nhánh
 
-[GitHub Actions](.github/workflows/ci-cd.yml) chạy hai check `Backend` và `Frontend` trên pull request vào `main`, sau khi push lên `main`, và khi push tag `v*`. Backend chạy Maven và gọi thử hai API. Frontend cài dependency từ lockfile và build React.
+[GitHub Actions](.github/workflows/ci-cd.yml) chạy `Backend` và `Frontend` trên PR vào `develop` hoặc `main`, khi push vào hai nhánh này, và khi push tag `v*`. Backend chạy Maven verify và gọi thử `/api/health` và `/api/attractions`. Frontend chạy `npm ci` và `npm run build`. Check `Branch Flow` kiểm tra PR theo luồng `feature/* → develop → main`.
 
-Sau khi hai check chạy thành công ít nhất một lần, có thể import [ruleset Protect main](.github/rulesets/main.json) tại **Settings → Rules → Rulesets → New ruleset → Import a ruleset**. Nếu repo đã có ruleset áp dụng cho `main`, cập nhật rule hiện có để thêm hai check. Rule yêu cầu PR, một phê duyệt, giải quyết các cuộc trao đổi review và CI xanh trên mã cập nhật theo `main`. [Tài liệu GitHub Rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository)
+[Ruleset cho develop và main](.github/rulesets/branch-flow.json) yêu cầu PR, nhánh nguồn cập nhật theo nhánh đích, xử lý các trao đổi review và cả ba check đều qua. Số lượt phê duyệt bắt buộc là 0. Khi đưa `develop` lên `main`, dùng **Create a merge commit** để giữ lịch sử chung giữa hai nhánh release. [Tài liệu GitHub Rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository)
 
 Để phát hành, tạo tag như `v0.1.0` từ một commit thuộc `main` rồi push tag. Khi hai check thành công, workflow đăng JAR và ZIP giao diện lên GitHub Releases. Bước CD hiện là phân phối bản build qua GitHub Releases. Triển khai website cần chọn nơi chạy backend và nơi phục vụ frontend với đường dẫn `/api` phù hợp.
 

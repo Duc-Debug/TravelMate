@@ -2,15 +2,44 @@ name: TravelMate CI/CD
 
 on:
   pull_request:
-    branches: [main]
+    branches: [develop, main]
+    types: [opened, synchronize, reopened, edited]
   push:
-    branches: [main]
+    branches: [develop, main]
     tags: ['v*']
 
 permissions:
   contents: read
 
 jobs:
+  branch-flow:
+    name: Branch Flow
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate source and target branches
+        env:
+          BASE_BRANCH: ${{ github.base_ref }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        shell: bash
+        run: |
+          printf 'Checking %s -> %s\n' "$HEAD_BRANCH" "$BASE_BRANCH"
+          if [[ "$BASE_BRANCH" == main && "$HEAD_BRANCH" == develop && "$HEAD_REPOSITORY" == "$GITHUB_REPOSITORY" ]]; then
+            exit 0
+          fi
+          if [[ "$BASE_BRANCH" == develop && "$HEAD_BRANCH" == feature/* ]]; then
+            exit 0
+          fi
+          # Allow the existing setup PR to introduce this workflow.
+          if [[ "$BASE_BRANCH" == develop && "$HEAD_BRANCH" == ci/travelmate-cicd && "$PR_NUMBER" == 14 && "$HEAD_REPOSITORY" == "$GITHUB_REPOSITORY" ]]; then
+            exit 0
+          fi
+          echo "::error::Open feature/* pull requests to develop and promote develop to main."
+          exit 1
+
   backend:
     name: Backend
     runs-on: ubuntu-latest
