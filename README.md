@@ -68,6 +68,16 @@ Dữ liệu hiện nằm trong bộ nhớ và phục vụ chạy thử. Các ph�
 
 ## Tạo repo GitHub
 
+### CI/CD và bảo vệ nhánh main
+
+[GitHub Actions](.github/workflows/ci-cd.yml) chạy hai check `Backend` và `Frontend` trên pull request vào `main`, sau khi push lên `main`, và khi push tag `v*`. Backend chạy Maven và gọi thử hai API. Frontend cài dependency từ lockfile và build React.
+
+Sau khi hai check chạy thành công ít nhất một lần, có thể import [ruleset Protect main](.github/rulesets/main.json) tại **Settings → Rules → Rulesets → New ruleset → Import a ruleset**. Nếu repo đã có ruleset áp dụng cho `main`, cập nhật rule hiện có để thêm hai check. Rule yêu cầu PR, một phê duyệt, giải quyết các cuộc trao đổi review và CI xanh trên mã cập nhật theo `main`. [Tài liệu GitHub Rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository)
+
+Để phát hành, tạo tag như `v0.1.0` từ một commit thuộc `main` rồi push tag. Khi hai check thành công, workflow đăng JAR và ZIP giao diện lên GitHub Releases. Bước CD hiện là phân phối bản build qua GitHub Releases. Triển khai website cần chọn nơi chạy backend và nơi phục vụ frontend với đường dẫn `/api` phù hợp.
+
+### Thiết lập Git lần đầu
+
 Tạo một repository trống trên GitHub, rồi chạy các lệnh sau từ thư mục `TravelMate`. Thay URL ví dụ bằng URL repo của nhóm.
 
 ```sh
