@@ -26,6 +26,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         shell: bash
         run: |
+          printf 'Checking %s -> %s\n' "$HEAD_BRANCH" "$BASE_BRANCH"
           if [[ "$BASE_BRANCH" == main && "$HEAD_BRANCH" == develop && "$HEAD_REPOSITORY" == "$GITHUB_REPOSITORY" ]]; then
             exit 0
           fi
