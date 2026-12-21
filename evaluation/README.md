@@ -62,6 +62,8 @@ Test baseline dùng bộ kiểm tra giả để cô lập hành vi thử vị tr
 
 Web và bộ đánh giá dùng API `POST /api/itineraries/check` với JSON `{ "fixture": ..., "plan": [...] }`. API gọi use case Java để chạy quy tắc trong domain. `fixture` dùng cấu trúc bộ ca ở trên. Mỗi ngày trong `plan` có `date` và một trong hai trường: `attractionIds` để thử xếp theo giờ hợp lệ sớm nhất, hoặc `visits` gồm `attractionId` và `start` theo định dạng `HH:mm` để kiểm tra lịch đã có giờ.
 
+Mỗi ngày trong `fixture.trip.days` có thể khai báo `startPointId` riêng. Nếu ngày bỏ trường này, API dùng `fixture.trip.startPointId`. Có thể bỏ điểm xuất phát cấp chuyến khi mọi ngày đều có điểm xuất phát riêng. Khai báo các chặng đầu theo đúng hướng từ điểm xuất phát của từng ngày. Các khung giờ mở cửa trong cùng ngày được phép tiếp giáp. Nếu chúng chồng lấn, API trả HTTP 400.
+
 Sau khi khởi động backend, bộ đánh giá có thể gọi trực tiếp adapter HTTP trong [itinerary-checker.mjs](itinerary-checker.mjs).
 
 ```javascript
@@ -73,4 +75,6 @@ const plan = await buildBaseline(fixture, rankedAttractionIds, checker.isFeasibl
 const violations = await checker.checkItinerary(fixture, plan)
 ```
 
-API trả `{ "violations": [...] }` cho đề xuất có cấu trúc hợp lệ. Lỗi của lượt hoặc chặng gồm ngày, mã điểm và số thứ tự lượt. Lỗi thiếu thời gian di chuyển kèm số phút thiếu. Quá khung giờ được báo một lần cho mỗi ngày, và vượt ngân sách được báo ở cấp chuyến. Một lịch rỗng có thể trả về 0 lỗi ở bước này. Luồng xác nhận và báo cáo đánh giá xử lý riêng điều kiện lịch có lượt tham quan. API kiểm tra đề xuất trong request và không lưu chuyến đi.
+API trả `{ "violations": [...] }` cho đề xuất có cấu trúc hợp lệ. Lỗi của lượt hoặc chặng gồm ngày, mã điểm và số thứ tự lượt. Lỗi thiếu thời gian di chuyển kèm số phút thiếu. Quá khung giờ được báo một lần cho mỗi ngày, và vượt ngân sách được báo ở cấp chuyến. Với lịch tự xếp, chặng thiếu làm giờ đến chưa xác định. Bộ kiểm tra vẫn báo điểm đóng cửa hoặc khung giờ không đủ cho lượt nếu có thể kết luận từ dữ liệu sẵn có.
+
+Lịch rỗng hợp lệ về cấu trúc trả 0 vi phạm. Theo BR-22, `isFeasible` trả `false` khi toàn chuyến chưa có lượt tham quan. API kiểm tra đề xuất trong request và không lưu chuyến đi. Xem [minh chứng US-06](../docs/us-06-verification.md) để chạy lại các ca hồi quy.
