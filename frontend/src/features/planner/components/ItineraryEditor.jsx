@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { saveItinerary } from '../api/itineraryApi.js'
 import { useItineraryCheck } from '../hooks/useItineraryCheck.js'
 import { summarizeItinerary } from '../model/itinerarySummary.js'
+import { moveDraftVisit } from '../model/moveDraftVisit.js'
 import { describeViolation, formatDay, formatVnd } from '../model/itineraryWarnings.js'
 import ItineraryDay from './ItineraryDay.jsx'
 import ItinerarySummary from './ItinerarySummary.jsx'
@@ -56,7 +57,7 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
     return itinerary.days.map((day) => ({
       ...day,
       visits: (planByDate.get(day.date) ?? []).map((visit, index) => ({
-        ...visit, key: `saved-${index}`,
+        ...visit, key: `${day.date}-${index}`,
       })),
     }))
   })
@@ -66,6 +67,7 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
   const [lastValidBudget, setLastValidBudget] = useState(itinerary.budgetVnd)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [moveNotice, setMoveNotice] = useState('')
   const [stale, setStale] = useState(false)
   const nextVisit = useRef(0)
   const title = useRef(null)
@@ -90,8 +92,15 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
 
   function changeDay(date, update) {
     setSaveError('')
+    setMoveNotice('')
     setDays((current) => current.map((day) =>
       day.date === date ? { ...day, visits: update(day.visits) } : day))
+  }
+
+  function moveToDay(sourceDate, visit, destinationDate) {
+    setSaveError('')
+    setDays((current) => moveDraftVisit(current, sourceDate, visit.key, destinationDate))
+    setMoveNotice(`Đã chuyển ${attractionNames[visit.attractionId]} sang ${formatDay(destinationDate)}.`)
   }
 
   function addVisit(date) {
@@ -143,11 +152,13 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
         {savedDays === days && revision > itinerary.revision && (
           <p className="alert alert-success" role="status">Đã lưu bản nháp.</p>
         )}
+        <div aria-live="polite">{moveNotice}</div>
       </header>
       <div className={styles.layout}>
         <fieldset className={styles.days} disabled={saving}>
           {days.map((day, index) => <ItineraryDay key={day.date} day={day} summary={summary.days[index]} violations={violations}
-            attractions={itinerary.attractions} onChange={changeDay} onAdd={addVisit} />)}
+            attractions={itinerary.attractions} tripDates={itinerary.days.map(({ date }) => date)}
+            onChange={changeDay} onAdd={addVisit} onMoveToDay={moveToDay} />)}
         </fieldset>
         <div className={styles.sidebar}>
           <CheckResults result={result} violations={violations} attractionNames={attractionNames} />
