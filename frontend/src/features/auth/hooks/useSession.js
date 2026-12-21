@@ -1,15 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getSession, signOut } from './api.js'
-import Catalog from './Catalog.jsx'
-import SignInForm from './SignInForm.jsx'
-import SavedTrips from './SavedTrips.jsx'
+import { getSession, signOut } from '../api/authApi.js'
 
 function screenPath(session) {
   if (!session) return '/sign-in'
   return session.role === 'ADMINISTRATOR' ? '/catalog' : '/trips'
 }
 
-export default function App() {
+export function useSession() {
   const [session, setSession] = useState(null)
   const [status, setStatus] = useState('checking')
   const [notice, setNotice] = useState('')
@@ -26,6 +23,10 @@ export default function App() {
     setNotice('Phiên đã kết thúc. Vui lòng đăng nhập lại.')
     resolveSession(null)
   }, [resolveSession])
+
+  const retryCheck = useCallback(() => {
+    setStatus('checking')
+  }, [])
 
   useEffect(() => {
     if (status !== 'checking') return
@@ -54,12 +55,12 @@ export default function App() {
     }
   }, [session, status])
 
-  function onSignedIn(identity) {
+  const onSignedIn = useCallback((identity) => {
     setNotice('')
     resolveSession(identity)
-  }
+  }, [resolveSession])
 
-  async function onSignOut() {
+  const onSignOut = useCallback(async () => {
     setLogout({ pending: true, error: '' })
     try {
       await signOut()
@@ -69,41 +70,16 @@ export default function App() {
     } catch (error) {
       setLogout({ pending: false, error: error.message })
     }
-  }
+  }, [resolveSession])
 
-  return (
-    <>
-      <header className="site-header">
-        <div className="container brand">
-          <span className="brand-mark" aria-hidden="true">T</span>TravelMate
-          {session && status === 'ready' && (
-            <div className="account">
-              <span>{session.email}</span>
-              <button type="button" disabled={logout.pending} onClick={onSignOut}>
-                {logout.pending ? 'Đang đăng xuất…' : 'Đăng xuất'}
-              </button>
-            </div>
-          )}
-        </div>
-      </header>
-      <main className="container">
-        {status === 'checking' && <p className="session-message" role="status">Đang kiểm tra phiên…</p>}
-        {status === 'error' && (
-          <div className="message session-message">
-            <p role="alert">Không thể kiểm tra phiên. Vui lòng thử lại.</p>
-            <button type="button" onClick={() => setStatus('checking')}>Thử lại</button>
-          </div>
-        )}
-        {status === 'ready' && !session && <SignInForm notice={notice} onSignedIn={onSignedIn} />}
-        {status === 'ready' && session && (
-          <>
-            {logout.error && <p className="session-message" role="alert">{logout.error}</p>}
-            {session.role === 'ADMINISTRATOR' ? <Catalog /> : (
-              <SavedTrips key={session.email} onSessionEnded={sessionEnded} />
-            )}
-          </>
-        )}
-      </main>
-    </>
-  )
+  return {
+    session,
+    status,
+    notice,
+    logout,
+    retryCheck,
+    sessionEnded,
+    onSignedIn,
+    onSignOut,
+  }
 }

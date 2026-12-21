@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { signIn } from './api.js'
+import FormField from '../../../shared/ui/FormField.jsx'
+import { signIn } from '../api/authApi.js'
 
 export default function SignInForm({ notice, onSignedIn }) {
   const [pending, setPending] = useState(false)
@@ -7,8 +8,7 @@ export default function SignInForm({ notice, onSignedIn }) {
 
   async function submit(event) {
     event.preventDefault()
-    const form = event.currentTarget
-    const values = new FormData(form)
+    const values = new FormData(event.currentTarget)
     setPending(true)
     setError(null)
     try {
@@ -26,20 +26,28 @@ export default function SignInForm({ notice, onSignedIn }) {
       {notice && <p role="status">{notice}</p>}
       <form className="message sign-in-form" onSubmit={submit} aria-busy={pending}>
         {error && <p role="alert">{error.message}</p>}
-        <label className="form-field">
-          Email
-          <input name="email" type="email" required maxLength={254} autoComplete="username"
+        <FormField label="Email" error={error?.fields?.email} errorId="email-error">
+          <input
+            name="email"
+            type="email"
+            required
+            maxLength={254}
+            autoComplete="username"
             aria-invalid={Boolean(error?.fields?.email)}
-            aria-describedby={error?.fields?.email ? 'email-error' : undefined} />
-        </label>
-        {error?.fields?.email && <p id="email-error">{error.fields.email}</p>}
-        <label className="form-field">
-          Mật khẩu
-          <input name="password" type="password" required maxLength={256} autoComplete="current-password"
+            aria-describedby={error?.fields?.email ? 'email-error' : undefined}
+          />
+        </FormField>
+        <FormField label="Mật khẩu" error={error?.fields?.password} errorId="password-error">
+          <input
+            name="password"
+            type="password"
+            required
+            maxLength={256}
+            autoComplete="current-password"
             aria-invalid={Boolean(error?.fields?.password)}
-            aria-describedby={error?.fields?.password ? 'password-error' : undefined} />
-        </label>
-        {error?.fields?.password && <p id="password-error">{error.fields.password}</p>}
+            aria-describedby={error?.fields?.password ? 'password-error' : undefined}
+          />
+        </FormField>
         <button type="submit" disabled={pending}>{pending ? 'Đang đăng nhập…' : 'Đăng nhập'}</button>
       </form>
     </section>
