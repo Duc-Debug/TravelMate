@@ -56,4 +56,10 @@ node --test evaluation/*.test.mjs
 | Green | Bốn test qua sau khi thêm duyệt ngày, thử nối và kiểm tra lịch đề xuất. |
 | Refactor | Duyệt từng ngày cùng chỉ số bằng `entries()`. Chạy lại test baseline và bộ ca TECH-08. |
 
-Test hiện dùng bộ kiểm tra giả để xác minh thứ tự thử, việc bỏ qua điểm và việc truyền cả lịch cho bộ kiểm tra. Kết nối thứ hạng US-05 và bộ kiểm tra thật từ US-06 là phần tích hợp trước khi so sánh hai thuật toán trên 20 ca.
+Test baseline dùng bộ kiểm tra giả để cô lập hành vi thử vị trí. Test bộ kiểm tra dùng fixture thật để kiểm chứng kết hợp baseline và bộ kiểm tra ở SC-01. Khi chạy đối chứng, truyền thứ hạng từ US-05 và dùng cùng một bộ kiểm tra cho cả hai thuật toán.
+
+## Kiểm tra vi phạm lịch
+
+[itinerary-checker.mjs](itinerary-checker.mjs) cung cấp `checkItinerary(fixture, plan)` để trả lỗi và `isFeasible(fixture, plan)` để dùng trực tiếp với `buildBaseline`. Mỗi ngày có `date` và `attractionIds` để xếp theo giờ hợp lệ sớm nhất. Khi kiểm tra lịch đã có giờ, truyền `visits` gồm `attractionId` và `start` theo định dạng `HH:mm`.
+
+Lỗi của lượt hoặc chặng gồm ngày, mã điểm và số thứ tự lượt. Lỗi thiếu thời gian di chuyển kèm số phút thiếu. Quá khung giờ được báo một lần cho mỗi ngày, và vượt ngân sách được báo ở cấp chuyến. Một lịch rỗng có thể trả về 0 lỗi ở bước này. Luồng xác nhận và báo cáo đánh giá xử lý riêng điều kiện lịch có lượt tham quan.
