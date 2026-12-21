@@ -41,7 +41,7 @@ public class ItineraryCheckController {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ViolationResponse(String code, LocalDate date, String attractionId, Integer visit, String from,
                                     String to, Integer minutesShort, Long amountOverVnd) {
-        private static ViolationResponse from(Violation violation) {
+        public static ViolationResponse from(Violation violation) {
             var location = violation.location();
             var leg = violation.leg();
             return new ViolationResponse(violation.code().name(), location == null ? null : location.date(),
