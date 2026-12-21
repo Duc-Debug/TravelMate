@@ -5,4 +5,6 @@ import vn.travelmate.domain.model.Attraction;
 
 public interface AttractionCatalog {
     List<Attraction> findAll();
+
+    boolean replace(Attraction attraction);
 }

@@ -24,15 +24,13 @@ class SqliteAttractionCatalogTest {
         assertThat(initialCatalog.findAll()).extracting(Attraction::id)
                 .containsExactly("museum", "market", "beach");
 
-        try (var connection = dataSource.getConnection();
-             var statement = connection.prepareStatement("UPDATE attractions SET estimated_cost_vnd = ? WHERE id = ?")) {
-            statement.setInt(1, 65000);
-            statement.setString(2, "museum");
-            assertThat(statement.executeUpdate()).isEqualTo(1);
-        }
+        var updated = new Attraction("museum", "Updated museum", "Culture", 75, 65000);
+        assertThat(initialCatalog.replace(updated)).isTrue();
+        assertThat(initialCatalog.replace(new Attraction("missing", "Unknown point", "Culture", 30, 0)))
+                .isFalse();
 
         var reopened = new SqliteAttractionCatalog(dataSource).findAll();
         assertThat(reopened).extracting(Attraction::id).containsExactly("museum", "market", "beach");
-        assertThat(reopened.getFirst().estimatedCostVnd()).isEqualTo(65000);
+        assertThat(reopened.getFirst()).isEqualTo(updated);
     }
 }

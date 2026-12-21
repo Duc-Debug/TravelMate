@@ -67,6 +67,25 @@ public final class SqliteAttractionCatalog implements AttractionCatalog {
     }
 
     @Override
+    public boolean replace(Attraction attraction) {
+        try (var connection = dataSource.getConnection();
+             var statement = connection.prepareStatement("""
+                     UPDATE attractions
+                     SET name = ?, interest = ?, visit_minutes = ?, estimated_cost_vnd = ?
+                     WHERE id = ?
+                     """)) {
+            statement.setString(1, attraction.name());
+            statement.setString(2, attraction.interest());
+            statement.setInt(3, attraction.visitMinutes());
+            statement.setInt(4, attraction.estimatedCostVnd());
+            statement.setString(5, attraction.id());
+            return statement.executeUpdate() == 1;
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Attraction catalog storage unavailable", exception);
+        }
+    }
+
+    @Override
     public List<Attraction> findAll() {
         try (var connection = dataSource.getConnection();
              var statement = connection.prepareStatement("""

@@ -14,10 +14,15 @@ import vn.travelmate.adapter.out.security.ServletSessionStore;
 import vn.travelmate.adapter.out.sqlite.SqliteTravelStore;
 import vn.travelmate.application.port.in.CurrentSessionUseCase;
 import vn.travelmate.application.port.in.ListSavedTripsUseCase;
+import vn.travelmate.application.port.in.ManageSavedTripUseCase;
+import vn.travelmate.application.port.in.RegisterTravelerUseCase;
 import vn.travelmate.application.port.out.AccountAuthenticator;
 import vn.travelmate.application.port.out.SavedTripStore;
 import vn.travelmate.application.port.out.SessionStore;
+import vn.travelmate.application.port.out.TravelerAccountRegistration;
 import vn.travelmate.application.service.ListSavedTripsService;
+import vn.travelmate.application.service.ManageSavedTripService;
+import vn.travelmate.application.service.RegisterTravelerService;
 import vn.travelmate.application.service.SessionService;
 
 @Configuration
@@ -53,7 +58,17 @@ public class SessionConfiguration {
     }
 
     @Bean
+    RegisterTravelerUseCase registerTraveler(CurrentSessionUseCase sessions, TravelerAccountRegistration accounts) {
+        return new RegisterTravelerService(sessions, accounts);
+    }
+
+    @Bean
     ListSavedTripsUseCase listSavedTrips(CurrentSessionUseCase sessions, SavedTripStore trips) {
         return new ListSavedTripsService(sessions, trips);
+    }
+
+    @Bean
+    ManageSavedTripUseCase manageSavedTrip(CurrentSessionUseCase sessions, SavedTripStore trips) {
+        return new ManageSavedTripService(sessions, trips);
     }
 }
