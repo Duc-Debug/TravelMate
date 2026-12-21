@@ -7,6 +7,7 @@ import vn.travelmate.domain.Destination;
 
 public interface AttractionCatalog {
     List<Attraction> findActive();
+    Optional<Attraction> findAttraction(String id);
 
     List<Destination> findDestinations();
     List<Attraction> findAttractions();

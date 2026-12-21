@@ -28,6 +28,14 @@ public final class JdbcAttractionCatalog implements AttractionCatalog {
     }
 
     @Override
+    public Optional<Attraction> findAttraction(String id) {
+        return jdbc.sql("SELECT * FROM attractions WHERE id = :id")
+                .param("id", id)
+                .query(Attraction.class)
+                .optional();
+    }
+
+    @Override
     public List<Destination> findDestinations() {
         return jdbc.sql("SELECT id, name, active FROM destinations ORDER BY name, id")
                 .query(Destination.class)

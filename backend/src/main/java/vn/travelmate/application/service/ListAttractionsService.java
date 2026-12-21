@@ -1,6 +1,7 @@
 package vn.travelmate.application.service;
 
 import java.util.List;
+import java.util.Optional;
 import vn.travelmate.application.port.in.ListAttractionsUseCase;
 import vn.travelmate.application.port.out.AttractionCatalog;
 import vn.travelmate.domain.Attraction;
@@ -15,5 +16,10 @@ public final class ListAttractionsService implements ListAttractionsUseCase {
     @Override
     public List<Attraction> listAttractions() {
         return catalog.findActive();
+    }
+
+    @Override
+    public Optional<Attraction> findAttractionById(String id) {
+        return catalog.findAttraction(id);
     }
 }

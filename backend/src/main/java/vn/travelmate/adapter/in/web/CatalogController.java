@@ -1,7 +1,9 @@
 package vn.travelmate.adapter.in.web;
 
 import java.util.List;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.travelmate.application.port.in.ListAttractionsUseCase;
@@ -21,6 +23,11 @@ public class CatalogController {
         return listAttractions.listAttractions().stream()
                 .map(AttractionResponse::from)
                 .toList();
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<AttractionResponse> attraction(@PathVariable String id) {
+        return ResponseEntity.of(listAttractions.findAttractionById(id).map(AttractionResponse::from));
     }
 
     public record AttractionResponse(
