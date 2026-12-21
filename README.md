@@ -28,7 +28,11 @@ npm run dev
 
 Mở [TravelMate trên localhost](http://localhost:5173). Vite chuyển các yêu cầu `/api` tới backend. Khi đổi cổng backend, đặt biến `PORT` cho Java và chỉnh `TRAVELMATE_API_PROXY` trong `frontend/.env.local` theo mẫu `frontend/.env.example`.
 
-## Tài khoản mẫu và SQLite
+## SQLite và dữ liệu mẫu
+
+Khi chạy backend bằng `mvn spring-boot:run`, ứng dụng tạo cơ sở dữ liệu SQLite và nạp danh mục Đà Nẵng gồm ba điểm tham quan và một chặng đi thử. Mở `/api/attractions` để kiểm tra danh mục. Khởi động lại với cùng tệp SQLite giữ nguyên dữ liệu đã lưu.
+
+### Tài khoản mẫu
 
 Bật dữ liệu mẫu trước khi chạy backend để thử đăng nhập. Ví dụ PowerShell chạy từ thư mục `backend/`. Hãy nhập hai mật khẩu khác nhau khi được nhắc.
 
@@ -41,7 +45,7 @@ mvn spring-boot:run
 
 - `traveler@example.test` mở danh sách chuyến của khách, gồm một lịch Đà Nẵng đã lưu.
 - `admin@example.test` mở danh mục điểm tham quan.
-- `TRAVELMATE_SQLITE_PATH` mặc định là `travelmate.sqlite3` trong thư mục chạy backend. Dữ liệu mẫu chỉ được thêm khi bật `TRAVELMATE_DEMO_ENABLED`. Nạp lại vào cùng tệp giữ nguyên tài khoản, mật khẩu đã băm và lịch hiện có. Dùng đường dẫn đến một tệp SQLite mới nếu cần bộ dữ liệu mẫu mới.
+- `TRAVELMATE_SQLITE_PATH` mặc định là `travelmate.sqlite3` trong thư mục chạy backend. Bật `TRAVELMATE_DEMO_ENABLED` để nạp tài khoản và chuyến đi mẫu. Dùng đường dẫn đến một tệp SQLite mới nếu cần bộ dữ liệu mẫu mới.
 - `TRAVELMATE_SESSION_LIFETIME` mặc định là `30m` kể từ khi đăng nhập. Phiên nằm phía máy chủ và kết thúc khi đăng xuất, hết hạn hoặc backend khởi động lại. Tài khoản và lịch vẫn nằm trong SQLite.
 - Chỉ dùng tài khoản mẫu cho local/test. Khi chạy qua reverse proxy HTTPS, cấu hình máy chủ nhận diện HTTPS từ proxy tin cậy để cookie phiên có cờ `Secure`.
 
@@ -69,7 +73,7 @@ Backend dùng Hexagonal Architecture (Ports and Adapters), với `domain`, `appl
 | `application.service` | Thực thi use case và gọi port lấy dữ liệu |
 | `application.port.out` | Hợp đồng lấy dữ liệu `AttractionCatalog` |
 | `adapter.in.web` | REST controller nhận HTTP và chuyển kết quả thành JSON |
-| `adapter.out.memory` | Adapter lấy dữ liệu mẫu trong bộ nhớ |
+| `adapter.out.sqlite` | Adapter lưu và đọc tài khoản, chuyến đi và danh mục trong SQLite |
 | `adapter.config` | Cấu hình Spring để nối use case với adapter lưu trữ |
 
 ```text
@@ -77,17 +81,17 @@ React → REST controller → ListAttractionsUseCase
                                 ↑ implements
                          ListAttractionsService → AttractionCatalog
                                                        ↑ implements
-                                               InMemoryAttractionCatalog
+                                               SqliteAttractionCatalog
 ```
 
-`domain` và `application` dùng Java thuần. `SessionConfiguration` nối các use case phiên và danh sách chuyến với adapter SQLite và Servlet. `CatalogConfiguration` nối danh mục mẫu với adapter bộ nhớ. Khi làm tính năng lập lịch, đặt quy tắc giờ mở cửa, thời gian và ngân sách trong `domain`, còn use case lập lịch nằm trong `application`. Tích hợp AI điền biểu mẫu qua một port trong `application.port.out` và triển khai port trong `adapter.out`.
+`domain` và `application` dùng Java thuần. `SessionConfiguration` nối các use case phiên và danh sách chuyến với adapter SQLite và Servlet. `CatalogConfiguration` nối danh mục với adapter SQLite. Khi làm tính năng lập lịch, đặt quy tắc giờ mở cửa, thời gian và ngân sách trong `domain`, còn use case lập lịch nằm trong `application`. Tích hợp AI điền biểu mẫu qua một port trong `application.port.out` và triển khai port trong `adapter.out`.
 
 ## Build
 
 - Backend, chạy `mvn test` rồi `mvn package` trong `backend/`. Maven xuất JAR trong `backend/target/`.
 - Frontend, chạy `npm run build` trong `frontend/`. Vite xuất web tĩnh vào `frontend/dist/`. Khi triển khai, cấu hình máy chủ chuyển `/api` sang backend.
 
-Danh mục điểm tham quan mẫu nằm trong bộ nhớ. SQLite lưu tài khoản và lịch mẫu chỉ đọc để chạy thử vòng đời phiên.
+SQLite lưu danh mục mẫu cùng tài khoản và lịch thử vòng đời phiên.
 
 ## Tạo repo GitHub
 
