@@ -1,7 +1,12 @@
 import { useState } from 'react'
+import { ArrowRight, Eye, EyeOff, LayoutGrid, LockKeyhole, LogOut, MapPin, Plus } from 'lucide-react'
+import { formatCost, PageBanner, PlacePhoto } from './TripUi.jsx'
 
 const catalogUrl = '/api/admin/catalog'
-const currency = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
+const sections = [
+  { key: 'destinations', label: 'Điểm đến', icon: MapPin },
+  { key: 'attractions', label: 'Điểm tham quan', icon: LayoutGrid },
+]
 
 async function catalogRequest(token, path = '', method = 'GET', data) {
   const headers = { 'X-Catalog-Admin-Token': token }
@@ -22,7 +27,7 @@ async function catalogRequest(token, path = '', method = 'GET', data) {
 export default function CatalogAdmin() {
   const [token, setToken] = useState('')
   const [catalog, setCatalog] = useState(null)
-  const [section, setSection] = useState('destinations')
+  const [section, setSection] = useState('attractions')
   const [editor, setEditor] = useState(null)
   const [busy, setBusy] = useState(false)
   const [stale, setStale] = useState(false)
@@ -52,7 +57,7 @@ export default function CatalogAdmin() {
     setToken('')
     setCatalog(null)
     setEditor(null)
-    setSection('destinations')
+    setSection('attractions')
     setStale(false)
     setNotice('')
     setError('')
@@ -108,56 +113,77 @@ export default function CatalogAdmin() {
       id ? 'PUT' : 'POST', data, id ? 'Đã lưu thay đổi.' : 'Đã thêm vào danh mục.')
   }
 
-  function deactivate(entry) {
-    const question = section === 'destinations'
+  function deactivate(entry, entrySection = section) {
+    const question = entrySection === 'destinations'
       ? `Ngừng sử dụng “${entry.name}” và ẩn các điểm tham quan thuộc điểm đến này khỏi gợi ý mới?`
       : `Ngừng sử dụng “${entry.name}”?`
     if (window.confirm(question)) {
-      changeCatalog(`/${section}/${entry.id}/deactivate`, 'POST', undefined, 'Đã ngừng sử dụng.')
+      changeCatalog(`/${entrySection}/${entry.id}/deactivate`, 'POST', undefined, 'Đã ngừng sử dụng.')
     }
   }
 
-  function openEditor(entry) {
+  function openEditor(entry, entrySection = section) {
     setNotice('')
     setError('')
+    setSection(entrySection)
     setEditor(entry)
+  }
+
+  if (!catalog) {
+    return <AdminAccess onSubmit={signIn} busy={busy} error={error} />
   }
 
   const isAttractions = section === 'attractions'
   const entity = isAttractions ? 'điểm tham quan' : 'điểm đến'
-  const destinations = new Map(catalog?.destinations.map((destination) => [destination.id, destination]))
+  const destinations = new Map(catalog.destinations.map((destination) => [destination.id, destination]))
+  const onlyDestination = catalog.destinations.length === 1 ? catalog.destinations[0] : null
+  const blocked = busy || stale
 
   return (
     <section className="admin-catalog" aria-labelledby="admin-title">
-      <div className="admin-heading">
-        <h1 id="admin-title">Quản trị danh mục</h1>
-        {catalog && <button type="button" disabled={busy} onClick={signOut}>Thoát quản trị</button>}
-      </div>
-
-      {!catalog ? (
-        <form className="admin-panel admin-access" onSubmit={signIn}>
-          <label htmlFor="catalog-token">Mã truy cập quản trị</label>
-          <input id="catalog-token" name="token" type="password" autoComplete="off" required disabled={busy} />
-          {error && <p className="admin-error" role="alert">{error}</p>}
-          <button className="admin-primary" disabled={busy}>{busy ? 'Đang kiểm tra…' : 'Mở danh mục'}</button>
-        </form>
-      ) : (
-        <>
-          <div className="admin-toolbar">
-            <div className="admin-switch" aria-label="Loại danh mục" role="group">
-              {[['destinations', 'Điểm đến'], ['attractions', 'Điểm tham quan']].map(([key, label]) => (
-                <button key={key} type="button" aria-pressed={section === key} disabled={busy} onClick={() => {
-                  if (section !== key) {
-                    setSection(key)
-                    openEditor(null)
-                  }
-                }}>{label}</button>
-              ))}
-            </div>
-            <button type="button" className="admin-primary" disabled={busy || stale} onClick={() => openEditor({})}>
-              Thêm {entity}
-            </button>
+      <PageBanner id="admin-title" title="Quản trị danh mục" icon={LayoutGrid}
+        description="Thêm, chỉnh sửa và theo dõi trạng thái của các địa điểm.">
+        <button className="sign-out" type="button" disabled={busy} onClick={signOut}>
+          <LogOut aria-hidden="true" /> Thoát quản trị
+        </button>
+      </PageBanner>
+      <div className="workbench admin-layout">
+        <aside className="panel work-panel" aria-labelledby="admin-sidebar-title">
+          <h2 id="admin-sidebar-title">Danh mục</h2>
+          <div className="admin-switch" aria-label="Loại danh mục" role="group">
+            {sections.map(({ key, label, icon: Icon }) => (
+              <button key={key} type="button" aria-pressed={section === key} disabled={busy}
+                onClick={() => { if (section !== key) openEditor(null, key) }}>
+                <Icon aria-hidden="true" /><span>{label}</span>
+                <span className="status-pill" aria-hidden="true">{catalog[key].length}</span>
+              </button>
+            ))}
           </div>
+          {isAttractions && onlyDestination && (
+            <div className="destination-summary">
+              <p className="muted">Điểm đến trong danh mục</p>
+              <strong>{onlyDestination.name}</strong>
+              <EntryStatus entry={onlyDestination} />
+              <EntryActions entry={onlyDestination} blocked={blocked}
+                onEdit={() => openEditor(onlyDestination, 'destinations')}
+                onDeactivate={() => deactivate(onlyDestination, 'destinations')} />
+            </div>
+          )}
+          {isAttractions && (
+            <button className="add-destination" type="button" disabled={blocked}
+              onClick={() => openEditor({}, 'destinations')}><Plus aria-hidden="true" /> Thêm điểm đến</button>
+          )}
+        </aside>
+        <section className="panel work-panel" aria-labelledby="catalog-table-title">
+          <header className="panel-heading">
+            <div>
+              <h2 id="catalog-table-title">{isAttractions ? 'Điểm tham quan' : 'Điểm đến'}</h2>
+              <p className="muted panel-description">{catalog[section].length} mục trong danh mục</p>
+            </div>
+            <button type="button" className="admin-primary" disabled={blocked} onClick={() => openEditor({})}>
+              <Plus aria-hidden="true" /> Thêm {entity}
+            </button>
+          </header>
           {notice && <p className="admin-notice" role="status">{notice}</p>}
           {error && <p className="admin-error" role="alert">{error}</p>}
           {stale && <button type="button" disabled={busy} onClick={refresh}>Tải lại danh mục</button>}
@@ -166,34 +192,93 @@ export default function CatalogAdmin() {
               entity={entity} destinations={catalog.destinations} busy={busy} onSave={save}
               onCancel={() => openEditor(null)} />
           )}
-          <ul className="admin-entries" aria-label={isAttractions ? 'Điểm tham quan' : 'Điểm đến'}>
-            {catalog[section].map((entry) => {
-              const destination = destinations.get(entry.destinationId)
-              const status = !entry.active ? 'Đã ngừng sử dụng'
-                : destination?.active === false ? 'Ẩn do điểm đến đã ngừng sử dụng' : 'Đang sử dụng'
-              return (
-                <li key={entry.id} className="admin-panel admin-entry">
-                  <div>
-                    <h2>{entry.name}</h2>
-                    {isAttractions && (
-                      <p>{destination?.name} · {entry.interest} · {entry.visitMinutes} phút · {currency.format(entry.estimatedCostVnd)}</p>
-                    )}
-                    <p>{status}</p>
-                  </div>
-                  <div className="admin-actions">
-                    <button type="button" disabled={busy || stale} onClick={() => openEditor(entry)}>Sửa</button>
-                    {entry.active && <button type="button" disabled={busy || stale} onClick={() => deactivate(entry)}>
-                      Ngừng sử dụng
-                    </button>}
-                  </div>
-                </li>
-              )
-            })}
-          </ul>
-          {catalog[section].length === 0 && <p>Chưa có {entity}.</p>}
-        </>
-      )}
+          {catalog[section].length > 0 ? (
+            <div className="admin-table-wrap">
+              <table className="admin-table" aria-labelledby="catalog-table-title">
+                <thead>
+                  <tr><th scope="col">Địa điểm</th>{isAttractions && <th scope="col">Sở thích</th>}
+                    <th scope="col">Trạng thái</th><th scope="col">Thao tác</th></tr>
+                </thead>
+                <tbody>
+                  {catalog[section].map((entry) => {
+                    const destination = destinations.get(entry.destinationId)
+                    return (
+                      <tr key={entry.id}>
+                        <th scope="row">
+                          <div className="admin-place">
+                            <PlacePhoto id={entry.id} className="admin-thumbnail" />
+                            <span className="place-copy">
+                              <strong>{entry.name}</strong>
+                              {isAttractions && <small>{destination?.name} · {entry.visitMinutes} phút · {formatCost(entry.estimatedCostVnd)}</small>}
+                            </span>
+                          </div>
+                        </th>
+                        {isAttractions && <td className="admin-interest">{entry.interest}</td>}
+                        <td><EntryStatus entry={entry} destination={destination} /></td>
+                        <td>
+                          <EntryActions entry={entry} blocked={blocked} onEdit={() => openEditor(entry)}
+                            onDeactivate={() => deactivate(entry)} />
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : <p className="muted">Chưa có {entity}.</p>}
+        </section>
+      </div>
     </section>
+  )
+}
+
+function AdminAccess({ onSubmit, busy, error }) {
+  const [showToken, setShowToken] = useState(false)
+  const VisibilityIcon = showToken ? EyeOff : Eye
+
+  return (
+    <section className="access-page" aria-labelledby="admin-title">
+      <div className="access-image">
+        <h2>Quản lý danh mục TravelMate</h2>
+        <p>Cập nhật điểm đến và điểm tham quan trong danh mục.</p>
+      </div>
+      <div className="access-content">
+        <span className="access-lock"><LockKeyhole aria-hidden="true" /></span>
+        <h1 id="admin-title">Nhập mã truy cập</h1>
+        <p className="muted">Dùng mã quản trị để mở danh mục.</p>
+        <form className="admin-access" onSubmit={onSubmit}>
+          <label className="filter" htmlFor="catalog-token">Mã truy cập quản trị</label>
+          <div className="token-field">
+            <input id="catalog-token" name="token" type={showToken ? 'text' : 'password'}
+              placeholder="Nhập mã quản trị" autoComplete="off" required disabled={busy} />
+            <button type="button" className="token-toggle" onClick={() => setShowToken((visible) => !visible)}
+              aria-label={showToken ? 'Ẩn mã truy cập' : 'Hiện mã truy cập'}>
+              <VisibilityIcon aria-hidden="true" />
+            </button>
+          </div>
+          {error && <p className="admin-error" role="alert">{error}</p>}
+          <button className="admin-primary" disabled={busy}>
+            <ArrowRight aria-hidden="true" /> {busy ? 'Đang kiểm tra…' : 'Truy cập danh mục'}
+          </button>
+        </form>
+      </div>
+    </section>
+  )
+}
+
+function EntryStatus({ entry, destination }) {
+  const status = !entry.active ? 'Đã ngừng sử dụng'
+    : destination?.active === false ? 'Ẩn do điểm đến đã ngừng sử dụng' : 'Đang sử dụng'
+  return <span className="status-pill" data-inactive={!entry.active || destination?.active === false}>{status}</span>
+}
+
+function EntryActions({ entry, blocked, onEdit, onDeactivate }) {
+  return (
+    <div className="admin-actions">
+      <button type="button" disabled={blocked} onClick={onEdit}>Sửa</button>
+      {entry.active && <button className="button-danger" type="button" disabled={blocked}
+        onClick={onDeactivate}>Ngừng sử dụng</button>}
+    </div>
   )
 }
 
