@@ -68,15 +68,15 @@ form[aria-busy="true"] button[type="submit"] {
 }
 
 .btn-primary {
-  background: linear-gradient(180deg, #215943 0%, var(--color-brand) 100%);
-  border-color: var(--color-brand);
+  background: var(--tm-primary);
+  border-color: var(--tm-primary);
   color: var(--color-brand-contrast);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px rgba(27, 75, 56, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px rgba(0, 119, 200, 0.24);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, var(--color-brand) 0%, var(--color-brand-hover) 100%);
-  border-color: var(--color-brand-hover);
+  background: var(--tm-hover);
+  border-color: var(--tm-hover);
 }
 
 .btn-primary:active:not(:disabled) {
@@ -105,7 +105,7 @@ form[aria-busy="true"] button[type="submit"] {
 }
 
 .btn-ghost:hover:not(:disabled) {
-  background: rgba(25, 43, 36, 0.06);
+  background: rgba(15, 23, 42, 0.06);
   border-color: transparent;
 }
 
@@ -249,7 +249,7 @@ form[aria-busy="true"] button[type="submit"] {
   align-items: center;
   gap: var(--space-1);
   background: var(--color-badge-bg);
-  border: 1px solid rgba(31, 71, 55, 0.12);
+  border: 1px solid rgba(0, 119, 200, 0.16);
   border-radius: var(--radius-pill);
   padding: var(--space-1) var(--space-3);
   font-size: var(--text-xs);
@@ -276,7 +276,7 @@ form[aria-busy="true"] button[type="submit"] {
 }
 
 .badge-neutral {
-  background: rgba(239, 236, 226, 0.85);
+  background: var(--tm-ice);
   border-color: var(--color-border);
   color: var(--color-text-muted);
 }

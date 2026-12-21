@@ -45,7 +45,9 @@ These repositories inform TravelMate's architecture, multi-agent workflow, and U
 - **Multi-agent Roles & `AGENTS.md`:**
   - [Awesome Claude Code Subagents](https://github.com/VoltAgent/awesome-claude-code-subagents)
   - [Awesome AGENTS.md](https://github.com/Ischca/awesome-agents-md)
-- **Frontend Architecture & Apple Liquid Glass UI/UX:**
+- **Frontend Architecture & Ocean Glass UI/UX:**
+  - [TravelMate Ocean Glass Design System](../../docs/design-system/README.md)
+  - [TravelMate Ocean Glass QA Checklist](../../docs/design-system/QA.md)
   - [Bulletproof React](https://github.com/alan2207/bulletproof-react)
-  - [Open Glass UI (CSS-first Liquid Glass)](https://github.com/moekoelueker/open-glass-ui)
-  - [Liquid Glass (CSS + SVG refraction)](https://github.com/nikdelvin/liquid-glass)
+  - [rdev/liquid-glass-react](https://github.com/rdev/liquid-glass-react)
+  - [Apple: Adopting Liquid Glass](https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass)
