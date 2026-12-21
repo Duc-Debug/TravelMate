@@ -1,0 +1,92 @@
+:root {
+  --font-sans: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: Georgia, 'Times New Roman', serif;
+
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-display: clamp(2.4rem, 7vw, 4.75rem);
+
+  --leading-tight: 1.1;
+  --leading-snug: 1.3;
+  --leading-normal: 1.55;
+  --leading-relaxed: 1.65;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  --color-bg: #f8f6ef;
+  --color-bg-subtle: #f1efe6;
+  --color-surface: #fffdf8;
+  --color-surface-raised: #ffffff;
+  --color-surface-hover: #f4f7f2;
+
+  --color-border: #dbdfd3;
+  --color-border-strong: #b8c4b6;
+  --color-border-control: #7d9183;
+
+  --color-text: #192b24;
+  --color-text-muted: #42594d;
+  --color-text-subtle: #53665c;
+
+  --color-brand: #1b4b38;
+  --color-brand-hover: #14382a;
+  --color-brand-active: #0f2b20;
+  --color-brand-contrast: #ffffff;
+  --color-focus: #2b7355;
+
+  --color-badge-bg: #e5f0e4;
+  --color-badge-text: #1f4737;
+
+  --color-success-bg: #e6f3ea;
+  --color-success-border: #a7d2b5;
+  --color-success-text: #174b2c;
+
+  --color-warning-bg: #fcf3de;
+  --color-warning-border: #e5c67b;
+  --color-warning-text: #6b4705;
+
+  --color-danger: #9f2d20;
+  --color-danger-hover: #7f2217;
+  --color-danger-bg: #fdeceb;
+  --color-danger-border: #e9b1ab;
+  --color-danger-text: #7f2217;
+
+  --color-info-bg: #e9f2f7;
+  --color-info-border: #b2cfde;
+  --color-info-text: #1b4965;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.85rem;
+  --radius-lg: 1.25rem;
+  --radius-pill: 999px;
+
+  --shadow-xs: 0 1px 2px rgba(25, 43, 36, 0.05);
+  --shadow-sm: 0 4px 12px rgba(25, 43, 36, 0.06);
+
+  --container-max: 68rem;
+  --container-narrow: 28rem;
+  --container-gutter: 2.5rem;
+
+  --control-height: 2.75rem;
+  --control-height-sm: 2.25rem;
+
+  --transition-fast: 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --z-base: 1;
+  --z-sticky: 20;
+  --z-overlay: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+}
