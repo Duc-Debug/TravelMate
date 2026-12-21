@@ -97,6 +97,39 @@ class SessionApiTest {
         assertThat(invalid.body()).contains("INVALID_INPUT", "email");
     }
 
+    @Test
+    void endsSessionOnLogoutAndRejectsOldCookie() throws Exception {
+        var cookie = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        var rejected = send(request("/api/session").header("Cookie", cookie).DELETE().build());
+        assertThat(rejected.statusCode()).isEqualTo(403);
+        assertThat(get("/api/session", cookie).statusCode()).isEqualTo(200);
+
+        var logout = send(request("/api/session").header("Cookie", cookie)
+                .header("X-TravelMate-Request", "1").DELETE().build());
+        assertThat(logout.statusCode()).isEqualTo(204);
+        assertThat(logout.headers().firstValue("Set-Cookie").orElseThrow()).contains("Max-Age=0");
+        var oldSession = get("/api/trips", cookie);
+        assertThat(oldSession.statusCode()).isEqualTo(401);
+        assertThat(oldSession.body()).contains("SIGN_IN_REQUIRED").doesNotContain("Đà Nẵng");
+        assertThat(get("/api/session", cookie).statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void rejectsUnmarkedSessionWritesAndReplacesExistingSessionAfterSuccessfulSignIn() throws Exception {
+        var unmarked = send(request("/api/session").header("Content-Type", "application/json")
+                .POST(BodyPublishers.ofString(credentials(TRAVELER_EMAIL, TRAVELER_PASSWORD))).build());
+        assertThat(unmarked.statusCode()).isEqualTo(403);
+        assertThat(unmarked.headers().firstValue("Set-Cookie")).isEmpty();
+
+        var first = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        var second = cookie(send(request("/api/session").header("Cookie", first)
+                .header("Content-Type", "application/json").header("X-TravelMate-Request", "1")
+                .POST(BodyPublishers.ofString(credentials(ADMIN_EMAIL, ADMIN_PASSWORD))).build()));
+        assertThat(second).isNotEqualTo(first);
+        assertThat(get("/api/session", first).statusCode()).isEqualTo(401);
+        assertThat(get("/api/session", second).body()).contains(ADMIN_EMAIL);
+    }
+
     private HttpResponse<String> signIn(String email, String password) throws Exception {
         return send(request("/api/session").header("Content-Type", "application/json")
                 .header("X-TravelMate-Request", "1")

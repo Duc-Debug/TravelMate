@@ -5,11 +5,12 @@ import java.time.Duration;
 import java.util.Optional;
 import vn.travelmate.application.port.in.CurrentSessionUseCase;
 import vn.travelmate.application.port.in.SignInUseCase;
+import vn.travelmate.application.port.in.SignOutUseCase;
 import vn.travelmate.application.port.out.AccountAuthenticator;
 import vn.travelmate.application.port.out.SessionStore;
 import vn.travelmate.domain.AuthenticatedSession;
 
-public final class SessionService implements SignInUseCase, CurrentSessionUseCase {
+public final class SessionService implements SignInUseCase, SignOutUseCase, CurrentSessionUseCase {
     private final AccountAuthenticator accounts;
     private final SessionStore sessions;
     private final Clock clock;
@@ -32,6 +33,11 @@ public final class SessionService implements SignInUseCase, CurrentSessionUseCas
             sessions.replace(session);
             return session;
         });
+    }
+
+    @Override
+    public void signOut() {
+        sessions.invalidate();
     }
 
     @Override

@@ -32,6 +32,10 @@ export async function signIn(email, password) {
   })).json()
 }
 
+export async function signOut() {
+  await request(sessionPath, { method: 'DELETE', headers: requestHeader })
+}
+
 export async function getTrips(signal) {
   return (await request('/api/trips', { signal })).json()
 }

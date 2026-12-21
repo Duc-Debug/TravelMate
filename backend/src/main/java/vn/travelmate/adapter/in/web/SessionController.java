@@ -1,11 +1,15 @@
 package vn.travelmate.adapter.in.web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.regex.Pattern;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -14,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.travelmate.application.port.in.CurrentSessionUseCase;
 import vn.travelmate.application.port.in.SignInUseCase;
+import vn.travelmate.application.port.in.SignOutUseCase;
 import vn.travelmate.domain.AuthenticatedSession;
 
 @RestController
@@ -23,10 +28,12 @@ public class SessionController {
     static final String REQUEST_HEADER = "X-TravelMate-Request";
 
     private final SignInUseCase signIn;
+    private final SignOutUseCase signOut;
     private final CurrentSessionUseCase sessions;
 
-    public SessionController(SignInUseCase signIn, CurrentSessionUseCase sessions) {
+    public SessionController(SignInUseCase signIn, SignOutUseCase signOut, CurrentSessionUseCase sessions) {
         this.signIn = signIn;
+        this.signOut = signOut;
         this.sessions = sessions;
     }
 
@@ -50,6 +57,18 @@ public class SessionController {
     @GetMapping
     public ResponseEntity<SessionResponse> current() {
         return sessionResponse(sessions.currentSession().orElseThrow(SessionApiException::signInRequired));
+    }
+
+    @DeleteMapping
+    public ResponseEntity<Void> delete(
+            @RequestHeader(name = REQUEST_HEADER, required = false) String requestHeader,
+            HttpServletRequest request) {
+        requireRequestHeader(requestHeader);
+        signOut.signOut();
+        var cookie = ResponseCookie.from("TRAVELMATE_SESSION", "").path("/").httpOnly(true)
+                .secure(request.isSecure()).sameSite("Lax").maxAge(0).build();
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore())
+                .header(HttpHeaders.SET_COOKIE, cookie.toString()).build();
     }
 
     private static void requireRequestHeader(String value) {
