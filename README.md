@@ -64,6 +64,7 @@ Màn hình dùng dữ liệu mẫu có giờ mở cửa, phí và các chặng d
 | --- | --- | --- |
 | GET | `/api/health` | Trạng thái API |
 | GET | `/api/attractions` | Điểm đang hoạt động thuộc thành phố đang hoạt động, gồm cả `cityId` |
+| POST | `/api/recommendations` | Xếp hạng điểm tham quan theo thành phố, ngân sách và trọng số sở thích ([chi tiết](docs/us-05-recommendations-api.md)) |
 | GET | `/api/interests` | Nhóm sở thích gồm `id` và `name` dùng để chọn và lọc điểm |
 | GET | `/api/cities` | Thành phố đang hoạt động |
 | POST | `/api/cities`, `/api/attractions` | Thêm thành phố hoặc điểm, trả `201` |
