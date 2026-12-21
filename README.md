@@ -97,7 +97,7 @@ SQLite lưu danh mục mẫu cùng tài khoản và lịch thử vòng đời ph
 
 ### CI/CD và bảo vệ nhánh
 
-[GitHub Actions](.github/workflows/ci-cd.yml) chạy `Backend` và `Frontend` trên PR vào `develop` hoặc `main`, khi push vào hai nhánh này, và khi push tag `v*`. Backend chạy Maven verify và gọi thử `/api/health` và `/api/attractions`. Frontend chạy `npm ci` và `npm run build`. Check `Branch Flow` cho phép các nhánh theo [quy ước đặt tên](docs/issue-workflow.md#2-gợi-ý-hoặc-tạo-nhánh) mở PR vào `develop`. PR vào `main` xuất phát từ `develop` của repo.
+[GitHub Actions](.github/workflows/ci-cd.yml) chạy `Backend` và `Frontend` trên PR vào `develop` hoặc `main`, khi push lên các nhánh, và khi push tag `v*`. Backend chạy Maven verify rồi kiểm tra `/api/health` và danh mục mẫu qua `/api/attractions`. Frontend chạy `npm ci`, `npm run build` và bộ test trong `evaluation/`. Xem kết quả theo SHA trong Actions. Báo cáo Maven và log smoke test có trong artifact `backend-verification-<sha>-<lần-chạy>` khi có dữ liệu để lưu. Check `Branch Flow` cho phép các nhánh theo [quy ước đặt tên](docs/issue-workflow.md#2-gợi-ý-hoặc-tạo-nhánh) mở PR vào `develop`. PR vào `main` xuất phát từ `develop` của repo.
 
 [Ruleset cho develop và main](.github/rulesets/branch-flow.json) yêu cầu PR, nhánh nguồn cập nhật theo nhánh đích, xử lý các trao đổi review và cả ba check đều qua. Số lượt phê duyệt bắt buộc là 0. Khi đưa `develop` lên `main`, dùng **Create a merge commit** để giữ lịch sử chung giữa hai nhánh release. [Tài liệu GitHub Rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository)
 
