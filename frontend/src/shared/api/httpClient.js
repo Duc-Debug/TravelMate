@@ -2,6 +2,7 @@ export class ApiError extends Error {
   constructor(status, details) {
     super(details?.message || 'Không thể kết nối với máy chủ. Vui lòng thử lại.')
     this.status = status
+    this.code = details?.code
     this.fields = details?.fields || {}
   }
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ApiError } from '../../../shared/api/httpClient.js'
-import { createTripRequirements, getTripRequirements, getTripOptions } from './tripRequirementsApi.js'
+import { createTripRequirements, getTripRequirements, getTripOptions, updateTripRequirements } from './tripRequirementsApi.js'
 
 const requirements = {
   cityId: 'hue',
@@ -53,4 +53,22 @@ test('returns departure points grouped by configured city', async context => {
 
   assert.deepEqual(await getTripOptions(), options)
   assert.equal(fetch.mock.calls[0].arguments[0], '/api/trip-requirements/options')
+})
+
+test('requires explicit consent after the server reports removed visits', async context => {
+  const fetch = context.mock.method(globalThis, 'fetch', async (_path, options) => {
+    const body = JSON.parse(options.body)
+    return body.allowVisitRemoval
+      ? Response.json({ trip: { id: 12, itineraryRevision: 8 }, violations: [] })
+      : Response.json({ code: 'VISITS_WOULD_BE_REMOVED', message: 'Xóa 1 lượt' }, { status: 409 })
+  })
+
+  await assert.rejects(updateTripRequirements(12, 7, requirements), { code: 'VISITS_WOULD_BE_REMOVED' })
+  const saved = await updateTripRequirements(12, 7, requirements, true)
+  assert.equal(saved.trip.itineraryRevision, 8)
+  const [url, options] = fetch.mock.calls[1].arguments
+  assert.equal(url, '/api/trip-requirements/12')
+  assert.equal(options.method, 'PUT')
+  assert.equal(options.headers['X-TravelMate-Request'], '1')
+  assert.deepEqual(JSON.parse(options.body), { revision: 7, requirements, allowVisitRemoval: true })
 })
