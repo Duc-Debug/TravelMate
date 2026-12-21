@@ -28,12 +28,35 @@ npm run dev
 
 Mở [TravelMate trên localhost](http://localhost:5173). Vite chuyển các yêu cầu `/api` tới backend. Khi đổi cổng backend, đặt biến `PORT` cho Java và chỉnh `TRAVELMATE_API_PROXY` trong `frontend/.env.local` theo mẫu `frontend/.env.example`.
 
-## API mẫu
+## Tài khoản mẫu và SQLite
+
+Bật dữ liệu mẫu trước khi chạy backend để thử đăng nhập. Ví dụ PowerShell chạy từ thư mục `backend/`. Hãy nhập hai mật khẩu khác nhau khi được nhắc.
+
+```powershell
+$env:TRAVELMATE_DEMO_ENABLED = 'true'
+$env:TRAVELMATE_DEMO_TRAVELER_PASSWORD = Read-Host 'Mật khẩu khách mẫu' -MaskInput
+$env:TRAVELMATE_DEMO_ADMIN_PASSWORD = Read-Host 'Mật khẩu quản trị viên mẫu' -MaskInput
+mvn spring-boot:run
+```
+
+- `traveler@example.test` mở danh sách chuyến của khách, gồm một lịch Đà Nẵng đã lưu.
+- `admin@example.test` mở danh mục điểm tham quan.
+- `TRAVELMATE_SQLITE_PATH` mặc định là `travelmate.sqlite3` trong thư mục chạy backend. Dữ liệu mẫu chỉ được thêm khi bật `TRAVELMATE_DEMO_ENABLED`. Nạp lại vào cùng tệp giữ nguyên tài khoản, mật khẩu đã băm và lịch hiện có. Dùng đường dẫn đến một tệp SQLite mới nếu cần bộ dữ liệu mẫu mới.
+- `TRAVELMATE_SESSION_LIFETIME` mặc định là `30m` kể từ khi đăng nhập. Phiên nằm phía máy chủ và kết thúc khi đăng xuất, hết hạn hoặc backend khởi động lại. Tài khoản và lịch vẫn nằm trong SQLite.
+- Chỉ dùng tài khoản mẫu cho local/test. Khi chạy qua reverse proxy HTTPS, cấu hình máy chủ nhận diện HTTPS từ proxy tin cậy để cookie phiên có cờ `Secure`.
+
+## API
 
 | Phương thức | Đường dẫn | Kết quả |
 | --- | --- | --- |
 | GET | `/api/health` | Trạng thái API |
 | GET | `/api/attractions` | Danh sách điểm tham quan mẫu, nhóm sở thích, thời lượng và chi phí ước tính |
+| POST | `/api/session` | Nhận JSON `email`, `password`. Trả `email`, `role`, `expiresAt` và cookie phiên khi thành công |
+| GET | `/api/session` | Trả danh tính, vai trò và thời điểm hết hạn của phiên hiện tại |
+| DELETE | `/api/session` | Hủy phiên hiện tại, xóa cookie phiên và trả `204` |
+| GET | `/api/trips` | Trả các chuyến đã lưu của tài khoản trong phiên, gồm `id`, `title`, `date`, `itinerary` |
+
+Gửi `X-TravelMate-Request: 1` với `POST` và `DELETE /api/session`. API riêng trả `401` với mã `SIGN_IN_REQUIRED` khi thiếu phiên hợp lệ. Sai thông tin đăng nhập trả `401` với mã `INVALID_CREDENTIALS`. Lỗi của các API này có các trường `status`, `code`, `message` và `fields`.
 
 ## Kiến trúc backend
 
@@ -57,14 +80,14 @@ React → REST controller → ListAttractionsUseCase
                                                InMemoryAttractionCatalog
 ```
 
-`domain` và `application` dùng Java thuần. Khi thêm PostgreSQL, triển khai `AttractionCatalog` trong `adapter.out` và chọn adapter đó tại `CatalogConfiguration`. Khi làm tính năng lập lịch, đặt quy tắc giờ mở cửa, thời gian và ngân sách trong `domain`, còn use case lập lịch nằm trong `application`. Tích hợp AI điền biểu mẫu qua một port trong `application.port.out` và triển khai port trong `adapter.out`.
+`domain` và `application` dùng Java thuần. `SessionConfiguration` nối các use case phiên và danh sách chuyến với adapter SQLite và Servlet. `CatalogConfiguration` nối danh mục mẫu với adapter bộ nhớ. Khi làm tính năng lập lịch, đặt quy tắc giờ mở cửa, thời gian và ngân sách trong `domain`, còn use case lập lịch nằm trong `application`. Tích hợp AI điền biểu mẫu qua một port trong `application.port.out` và triển khai port trong `adapter.out`.
 
 ## Build
 
-- Backend, chạy `mvn package` trong `backend/`. Maven xuất JAR trong `backend/target/`.
+- Backend, chạy `mvn test` rồi `mvn package` trong `backend/`. Maven xuất JAR trong `backend/target/`.
 - Frontend, chạy `npm run build` trong `frontend/`. Vite xuất web tĩnh vào `frontend/dist/`. Khi triển khai, cấu hình máy chủ chuyển `/api` sang backend.
 
-Dữ liệu hiện nằm trong bộ nhớ và phục vụ chạy thử. Các phần nghiệp vụ trong backlog như PostgreSQL, đăng nhập, lưu chuyến đi, thuật toán lập lịch và AI điền biểu mẫu sẽ được tích hợp ở các sprint sau.
+Danh mục điểm tham quan mẫu nằm trong bộ nhớ. SQLite lưu tài khoản và lịch mẫu chỉ đọc để chạy thử vòng đời phiên.
 
 ## Tạo repo GitHub
 

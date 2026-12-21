@@ -21,15 +21,33 @@ async function request(path, options) {
   return response
 }
 
+async function sessionData(response) {
+  const session = await response.json()
+  const serverTime = Date.parse(response.headers.get('Date'))
+  return {
+    ...session,
+    remainingMs: Date.parse(session.expiresAt) - (Number.isNaN(serverTime) ? Date.now() : serverTime),
+  }
+}
+
 const sessionPath = '/api/session'
 const requestHeader = { 'X-TravelMate-Request': '1' }
 
+export async function getSession(signal) {
+  try {
+    return await sessionData(await request(sessionPath, { signal }))
+  } catch (error) {
+    if (error.status === 401) return null
+    throw error
+  }
+}
+
 export async function signIn(email, password) {
-  return (await request(sessionPath, {
+  return sessionData(await request(sessionPath, {
     method: 'POST',
     headers: { ...requestHeader, 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
-  })).json()
+  }))
 }
 
 export async function signOut() {

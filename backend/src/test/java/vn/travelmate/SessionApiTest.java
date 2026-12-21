@@ -115,6 +115,25 @@ class SessionApiTest {
     }
 
     @Test
+    void rejectsSessionAtAbsoluteExpiryAndPreservesSavedItinerary() throws Exception {
+        var cookie = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        var saved = get("/api/trips", cookie);
+        assertThat(saved.statusCode()).isEqualTo(200);
+        assertThat(saved.body()).contains("Bảo tàng Điêu khắc Chăm");
+
+        clock.set(START.plusSeconds(1799));
+        assertThat(get("/api/session", cookie).statusCode()).isEqualTo(200);
+        clock.set(START.plusSeconds(1800));
+        var expired = get("/api/trips", cookie);
+        assertThat(expired.statusCode()).isEqualTo(401);
+        assertThat(expired.body()).contains("SIGN_IN_REQUIRED").doesNotContain("Điêu khắc Chăm");
+
+        var newCookie = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        assertThat(newCookie).isNotEqualTo(cookie);
+        assertThat(get("/api/trips", newCookie).body()).isEqualTo(saved.body());
+    }
+
+    @Test
     void rejectsUnmarkedSessionWritesAndReplacesExistingSessionAfterSuccessfulSignIn() throws Exception {
         var unmarked = send(request("/api/session").header("Content-Type", "application/json")
                 .POST(BodyPublishers.ofString(credentials(TRAVELER_EMAIL, TRAVELER_PASSWORD))).build());
