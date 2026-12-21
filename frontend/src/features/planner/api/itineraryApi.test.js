@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ApiError } from '../../../shared/api/httpClient.js'
-import { checkItinerary, generateItinerary, openItinerary, saveItinerary } from './itineraryApi.js'
+import { checkItinerary, confirmItinerary, generateItinerary, openItinerary, saveItinerary } from './itineraryApi.js'
 
 const days = [{
   date: '2027-06-07',
@@ -68,4 +68,16 @@ test('posts ranked attractions to US-07 generate endpoint and returns scheduled 
     fixture,
     rankedAttractionIds: ['museum'],
   })
+})
+
+test('posts revision to US-10 confirm endpoint with request header', async (context) => {
+  const confirmed = { revision: 5, status: 'CONFIRMED', violations: [] }
+  const fetch = context.mock.method(globalThis, 'fetch', async () => Response.json(confirmed))
+
+  assert.deepEqual(await confirmItinerary(12, 4), confirmed)
+  const [[path, options]] = fetch.mock.calls.map(({ arguments: args }) => args)
+  assert.equal(path, '/api/trips/12/itinerary/confirm')
+  assert.equal(options.method, 'POST')
+  assert.equal(options.headers['X-TravelMate-Request'], '1')
+  assert.deepEqual(JSON.parse(options.body), { revision: 4 })
 })

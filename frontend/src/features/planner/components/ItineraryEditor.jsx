@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { generateItinerary, saveItinerary } from '../api/itineraryApi.js'
+import { confirmItinerary, generateItinerary, saveItinerary } from '../api/itineraryApi.js'
 import { useItineraryCheck } from '../hooks/useItineraryCheck.js'
 import { summarizeItinerary } from '../model/itinerarySummary.js'
 import { describeViolation, formatDay, formatVnd } from '../model/itineraryWarnings.js'
@@ -68,7 +68,7 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
   const [saveError, setSaveError] = useState('')
   const [stale, setStale] = useState(false)
   const [generateState, setGenerateState] = useState({ pending: false, error: null })
-  const [confirmed, setConfirmed] = useState(false)
+  const [confirmed, setConfirmed] = useState(() => itinerary.status === 'CONFIRMED')
   const nextVisit = useRef(0)
   const title = useRef(null)
   const result = useItineraryCheck(itinerary.tripId, revision, days, onSessionEnded)
@@ -162,6 +162,31 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
       const response = await saveItinerary(itinerary.tripId, revision, days)
       setRevision(response.revision)
       setSavedDays(days)
+      setConfirmed(response.status === 'CONFIRMED')
+    } catch (error) {
+      if (error.status === 401) return onSessionEnded()
+      if (error.status === 409) setStale(true)
+      setSaveError(error.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function confirm() {
+    if (saving || stale || !canConfirm || result.status === 'incomplete') return
+    setSaving(true)
+    setSaveError('')
+    try {
+      let currentRevision = revision
+      if (savedDays !== days) {
+        const saved = await saveItinerary(itinerary.tripId, currentRevision, days)
+        currentRevision = saved.revision
+        setRevision(currentRevision)
+        setSavedDays(days)
+      }
+      const response = await confirmItinerary(itinerary.tripId, currentRevision)
+      setRevision(response.revision)
+      setConfirmed(response.status === 'CONFIRMED')
     } catch (error) {
       if (error.status === 401) return onSessionEnded()
       if (error.status === 409) setStale(true)
@@ -211,8 +236,8 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
             <button
               type="button"
               className="btn-secondary btn-block"
-              disabled={!canConfirm || saving}
-              onClick={() => setConfirmed(true)}
+              disabled={!canConfirm || saving || stale}
+              onClick={confirm}
             >
               Xác nhận lịch
             </button>

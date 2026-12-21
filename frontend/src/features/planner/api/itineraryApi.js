@@ -13,6 +13,19 @@ export function saveItinerary(tripId, revision, days) {
   return submitItinerary(tripId, '', 'PUT', revision, days)
 }
 
+export async function confirmItinerary(tripId, revision) {
+  const response = await request(`/api/trips/${tripId}/itinerary/confirm`, {
+    method: 'POST',
+    headers: { ...requestHeader, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ revision }),
+  })
+  const result = await response.json()
+  if (!Array.isArray(result.violations) || !Number.isSafeInteger(result.revision)) {
+    throw new Error('Invalid itinerary response')
+  }
+  return result
+}
+
 async function submitItinerary(tripId, suffix, method, revision, days, signal) {
   const plan = days.map(({ date, visits }) => ({
     date,
