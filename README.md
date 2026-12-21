@@ -86,6 +86,10 @@ React → REST controller → ListAttractionsUseCase
 
 `domain` và `application` dùng Java thuần. `SessionConfiguration` nối các use case phiên và danh sách chuyến với adapter SQLite và Servlet. `CatalogConfiguration` nối danh mục với adapter SQLite. Khi làm tính năng lập lịch, đặt quy tắc giờ mở cửa, thời gian và ngân sách trong `domain`, còn use case lập lịch nằm trong `application`. Tích hợp AI điền biểu mẫu qua một port trong `application.port.out` và triển khai port trong `adapter.out`.
 
+## Yêu cầu và thiết kế
+
+Xem [đặc tả yêu cầu](docs/srs.md) và [sơ đồ use case, sơ đồ lớp](docs/uml.md) để đối chiếu US-01 đến US-05 với thiết kế nền tảng.
+
 ## Build
 
 - Backend, chạy `mvn test` rồi `mvn package` trong `backend/`. Maven xuất JAR trong `backend/target/`.
