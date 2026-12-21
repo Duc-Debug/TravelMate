@@ -1,8 +1,6 @@
 package vn.travelmate.adapter.out.memory;
 
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import vn.travelmate.application.port.out.AttractionCatalog;
 import vn.travelmate.domain.model.Attraction;
 
@@ -13,19 +11,8 @@ public final class InMemoryAttractionCatalog implements AttractionCatalog {
             new Attraction("beach", "Bãi biển Mỹ Khê", "Thiên nhiên", 60, 0)
     );
 
-    private final Map<String, Attraction> attractions = new LinkedHashMap<>();
-
-    public InMemoryAttractionCatalog() {
-        SAMPLE_ATTRACTIONS.forEach(attraction -> attractions.put(attraction.id(), attraction));
-    }
-
     @Override
-    public synchronized List<Attraction> findAll() {
-        return List.copyOf(attractions.values());
-    }
-
-    @Override
-    public synchronized boolean replace(Attraction attraction) {
-        return attractions.replace(attraction.id(), attraction) != null;
+    public List<Attraction> findAll() {
+        return SAMPLE_ATTRACTIONS;
     }
 }

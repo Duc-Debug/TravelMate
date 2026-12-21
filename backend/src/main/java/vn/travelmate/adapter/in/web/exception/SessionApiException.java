@@ -50,11 +50,6 @@ public final class SessionApiException extends RuntimeException {
                 "Vui lòng đăng nhập để tiếp tục.", Map.of());
     }
 
-    public static SessionApiException writeRequestRejected() {
-        return new SessionApiException(HttpStatus.FORBIDDEN, "REQUEST_REJECTED",
-                "Yêu cầu cập nhật không hợp lệ.", Map.of());
-    }
-
     public static SessionApiException csrfRejected() {
         return new SessionApiException(HttpStatus.FORBIDDEN, "REQUEST_REJECTED",
                 "Yêu cầu thay đổi phiên không hợp lệ.", Map.of());
