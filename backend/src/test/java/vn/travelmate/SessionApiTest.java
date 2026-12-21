@@ -151,6 +151,35 @@ class SessionApiTest {
     }
 
     @Test
+    void initializesTheCatalogInSqliteAndServesTheSeededAttractions() throws Exception {
+        try (var connection = DriverManager.getConnection("jdbc:sqlite:" + directory.resolve("session-test.sqlite3"));
+             var statement = connection.createStatement()) {
+            try (var cities = statement.executeQuery("SELECT id, name FROM cities")) {
+                assertThat(cities.next()).isTrue();
+                assertThat(cities.getString("id")).isEqualTo("da-nang");
+                assertThat(cities.getString("name")).isEqualTo("Đà Nẵng");
+            }
+            try (var attractions = statement.executeQuery("""
+                    SELECT COUNT(*) AS total FROM attractions WHERE city_id = 'da-nang'
+                    """)) {
+                assertThat(attractions.next()).isTrue();
+                assertThat(attractions.getInt("total")).isEqualTo(3);
+            }
+            try (var legs = statement.executeQuery("""
+                    SELECT travel_minutes FROM travel_legs
+                    WHERE from_attraction_id = 'museum' AND to_attraction_id = 'market'
+                    """)) {
+                assertThat(legs.next()).isTrue();
+                assertThat(legs.getInt("travel_minutes")).isEqualTo(10);
+            }
+        }
+
+        var response = get("/api/attractions", null);
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).contains("\"museum\"", "\"market\"", "\"beach\"");
+    }
+
+    @Test
     void onlyAdministratorCanUpdateTheCatalog() throws Exception {
         var traveler = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
         var admin = cookie(signIn(ADMIN_EMAIL, ADMIN_PASSWORD));
