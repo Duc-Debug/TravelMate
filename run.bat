@@ -16,11 +16,9 @@ if not exist "%~dp0frontend\node_modules\.bin\vite.cmd" (
     popd
 )
 
-if not defined TRAVELMATE_DEMO_ENABLED set "TRAVELMATE_DEMO_ENABLED=true"
 if defined PORT if not defined TRAVELMATE_API_PROXY set "TRAVELMATE_API_PROXY=http://127.0.0.1:%PORT%"
 
-start "TravelMate Backend" /D "%~dp0backend" powershell.exe -NoLogo -NoProfile -NoExit -Command ^
-    "function Read-Password($prompt) { (New-Object Net.NetworkCredential('', (Read-Host $prompt -AsSecureString))).Password }; if ($env:TRAVELMATE_DEMO_ENABLED -eq 'true') { if (!$env:TRAVELMATE_DEMO_TRAVELER_PASSWORD) { $env:TRAVELMATE_DEMO_TRAVELER_PASSWORD = Read-Password 'Password for traveler@example.test' }; if (!$env:TRAVELMATE_DEMO_ADMIN_PASSWORD) { $env:TRAVELMATE_DEMO_ADMIN_PASSWORD = Read-Password 'Different password for admin@example.test' } }; & mvn.cmd spring-boot:run"
+start "TravelMate Backend" /D "%~dp0backend" "%ComSpec%" /d /k "mvn.cmd spring-boot:run"
 if errorlevel 1 goto :failed
 
 start "TravelMate Frontend" /D "%~dp0frontend" "%ComSpec%" /d /k "npm run dev -- --strictPort"
