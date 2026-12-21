@@ -10,11 +10,12 @@ import java.util.Optional;
 import org.sqlite.SQLiteDataSource;
 import vn.travelmate.application.port.out.AccountAuthenticator;
 import vn.travelmate.application.port.out.SavedTripStore;
+import vn.travelmate.application.port.out.TravelerAccountRegistration;
 import vn.travelmate.domain.model.AccountIdentity;
 import vn.travelmate.domain.model.AccountIdentity.Role;
 import vn.travelmate.domain.model.SavedTrip;
 
-public final class SqliteTravelStore implements AccountAuthenticator, SavedTripStore {
+public final class SqliteTravelStore implements AccountAuthenticator, SavedTripStore, TravelerAccountRegistration {
     private final SQLiteDataSource dataSource;
     private final String missingAccountHash = PasswordHash.encode("");
 
@@ -50,8 +51,8 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
         }
         try (var connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
-            addDemoAccount(connection, "traveler@example.test", Role.TRAVELER, travelerPassword);
-            addDemoAccount(connection, "admin@example.test", Role.ADMINISTRATOR, administratorPassword);
+            insertAccount(connection, "traveler@example.test", Role.TRAVELER, travelerPassword);
+            insertAccount(connection, "admin@example.test", Role.ADMINISTRATOR, administratorPassword);
             try (var statement = connection.prepareStatement("""
                     INSERT INTO saved_trips (id, owner_email, title, trip_date, itinerary)
                     VALUES (1, 'traveler@example.test', 'Một ngày ở Đà Nẵng', '2027-06-05',
@@ -64,7 +65,16 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
         }
     }
 
-    private void addDemoAccount(Connection connection, String email, Role role, String password) throws SQLException {
+    @Override
+    public boolean createTraveler(String email, String password) {
+        try (var connection = dataSource.getConnection()) {
+            return insertAccount(connection, email, Role.TRAVELER, password);
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Account storage unavailable", exception);
+        }
+    }
+
+    private boolean insertAccount(Connection connection, String email, Role role, String password) throws SQLException {
         try (var statement = connection.prepareStatement("""
                 INSERT INTO accounts (email, role, password_hash) VALUES (?, ?, ?)
                 ON CONFLICT(email) DO NOTHING
@@ -72,7 +82,7 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
             statement.setString(1, email);
             statement.setString(2, role.name());
             statement.setString(3, PasswordHash.encode(password));
-            statement.executeUpdate();
+            return statement.executeUpdate() == 1;
         }
     }
 

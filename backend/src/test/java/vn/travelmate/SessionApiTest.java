@@ -296,6 +296,102 @@ class SessionApiTest {
         return send(request.PUT(BodyPublishers.ofString(json)).build());
     }
 
+    @Test
+    void registrationCreatesATravelerWhoCanSignIn() throws Exception {
+        String email = "new-traveler@example.test";
+        String password = UUID.randomUUID().toString();
+        var response = register("  NEW-TRAVELER@example.test  ", password, null);
+
+        assertThat(response.statusCode()).isEqualTo(201);
+        assertThat(response.headers().firstValue("Set-Cookie")).isEmpty();
+        assertThat(response.headers().firstValue("Cache-Control")).contains("no-store");
+        var session = signIn(email, password);
+        assertThat(session.statusCode()).isEqualTo(200);
+        assertThat(session.body()).contains(email, "TRAVELER").doesNotContain("ADMINISTRATOR");
+        assertThat(get("/api/trips", cookie(session)).body()).isEqualTo("[]");
+    }
+
+    @Test
+    void duplicateRegistrationPreservesTheOriginalAccount() throws Exception {
+        String email = "duplicate@example.test";
+        String original = UUID.randomUUID().toString();
+        String replacement = UUID.randomUUID().toString();
+        assertThat(register(email, original, null).statusCode()).isEqualTo(201);
+
+        var duplicate = register(" DUPLICATE@EXAMPLE.TEST ", replacement, null);
+        assertThat(duplicate.statusCode()).isEqualTo(409);
+        assertThat(duplicate.body()).contains("EMAIL_ALREADY_REGISTERED", "email");
+        assertThat(signIn(email, original).statusCode()).isEqualTo(200);
+        assertThat(signIn(email, replacement).statusCode()).isEqualTo(401);
+
+        assertThat(register(ADMIN_EMAIL, replacement, null).statusCode()).isEqualTo(409);
+        assertThat(signIn(ADMIN_EMAIL, ADMIN_PASSWORD).body()).contains("ADMINISTRATOR");
+    }
+
+    @Test
+    void concurrentRegistrationCreatesOneAccount() throws Exception {
+        String email = "concurrent@example.test";
+        String firstPassword = UUID.randomUUID().toString();
+        String secondPassword = UUID.randomUUID().toString();
+        var first = client.sendAsync(registrationRequest(email, firstPassword, null), HttpResponse.BodyHandlers.ofString());
+        var second = client.sendAsync(registrationRequest(email, secondPassword, null), HttpResponse.BodyHandlers.ofString());
+        int firstStatus = first.get().statusCode();
+        int secondStatus = second.get().statusCode();
+
+        assertThat(new int[] {firstStatus, secondStatus}).containsExactlyInAnyOrder(201, 409);
+        assertThat(signIn(email, firstPassword).statusCode()).isEqualTo(firstStatus == 201 ? 200 : 401);
+        assertThat(signIn(email, secondPassword).statusCode()).isEqualTo(secondStatus == 201 ? 200 : 401);
+    }
+
+    @Test
+    void registrationValidatesInputAndRequiresAnAnonymousMarkedRequest() throws Exception {
+        var unmarked = send(request("/api/accounts").header("Content-Type", "application/json")
+                .POST(BodyPublishers.ofString(credentials("unmarked@example.test", TRAVELER_PASSWORD))).build());
+        assertThat(unmarked.statusCode()).isEqualTo(403);
+        assertThat(unmarked.body()).contains("REQUEST_REJECTED");
+
+        var invalidEmail = register("invalid-email", TRAVELER_PASSWORD, null);
+        assertThat(invalidEmail.statusCode()).isEqualTo(400);
+        assertThat(invalidEmail.body()).contains("INVALID_INPUT", "email");
+        var invalidPassword = register("invalid-password@example.test", "   ", null);
+        assertThat(invalidPassword.statusCode()).isEqualTo(400);
+        assertThat(invalidPassword.body()).contains("INVALID_INPUT", "password");
+
+        String traveler = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        String email = "already-signed-in@example.test";
+        var signedIn = register(email, TRAVELER_PASSWORD, traveler);
+        assertThat(signedIn.statusCode()).isEqualTo(409);
+        assertThat(signedIn.body()).contains("ALREADY_SIGNED_IN");
+        assertThat(signIn(email, TRAVELER_PASSWORD).statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void registrationDoesNotGrantARequestedAdministratorRole() throws Exception {
+        String email = "register-role@example.test";
+        String password = UUID.randomUUID().toString();
+        String body = """
+                {"email":"%s","password":"%s","role":"ADMINISTRATOR"}
+                """.formatted(email, password);
+        var response = send(request("/api/accounts").header("Content-Type", "application/json")
+                .header("X-TravelMate-Request", "1").POST(BodyPublishers.ofString(body)).build());
+
+        assertThat(response.statusCode()).isEqualTo(201);
+        assertThat(signIn(email, password).body()).contains("TRAVELER").doesNotContain("ADMINISTRATOR");
+    }
+
+    private HttpResponse<String> register(String email, String password, String sessionCookie) throws Exception {
+        return send(registrationRequest(email, password, sessionCookie));
+    }
+
+    private HttpRequest registrationRequest(String email, String password, String sessionCookie) {
+        var request = request("/api/accounts").header("Content-Type", "application/json")
+                .header("X-TravelMate-Request", "1");
+        if (sessionCookie != null) {
+            request.header("Cookie", sessionCookie);
+        }
+        return request.POST(BodyPublishers.ofString(credentials(email, password))).build();
+    }
+
     private HttpResponse<String> signIn(String email, String password) throws Exception {
         return send(request("/api/session").header("Content-Type", "application/json")
                 .header("X-TravelMate-Request", "1")

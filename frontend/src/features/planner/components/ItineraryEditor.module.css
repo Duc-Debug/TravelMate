@@ -1,0 +1,106 @@
+.editor {
+  display: grid;
+  gap: var(--space-6);
+  padding-block: var(--space-6) var(--space-12);
+}
+
+.header {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+
+.header h1 {
+  font-size: var(--text-display);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.days,
+.day,
+.results,
+.visits,
+.resultBody,
+.warnings {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.day,
+.results {
+  padding: var(--space-5);
+}
+
+.dayHeader,
+.visitActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.muted,
+.warningLocation {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.visits,
+.warnings {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.visit,
+.warnings li {
+  padding: var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.visit[data-warning='true'] {
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-bg);
+}
+
+.visitFields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, auto);
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.visitFields label,
+.warnings li {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.visitActions {
+  justify-content: flex-end;
+}
+
+.results button {
+  justify-self: start;
+}
+
+@media (max-width: 52rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 28rem) {
+  .visitFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

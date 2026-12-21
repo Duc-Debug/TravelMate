@@ -1,7 +1,7 @@
 import { useSession } from '../features/auth/hooks/useSession.js'
-import SignInForm from '../features/auth/components/SignInForm.jsx'
+import GuestAuth from '../features/auth/components/GuestAuth.jsx'
 import Catalog from '../features/catalog/components/Catalog.jsx'
-import SavedTrips from '../features/trips/components/SavedTrips.jsx'
+import TravelerTrips from '../features/trips/components/TravelerTrips.jsx'
 import AppHeader from './AppHeader.jsx'
 
 export default function App() {
@@ -38,12 +38,12 @@ export default function App() {
             <button type="button" className="btn-primary" onClick={retryCheck}>Thử lại</button>
           </div>
         )}
-        {status === 'ready' && !session && <SignInForm notice={notice} onSignedIn={onSignedIn} />}
+        {status === 'ready' && !session && <GuestAuth notice={notice} onSignedIn={onSignedIn} />}
         {status === 'ready' && session && (
           <>
             {logout.error && <p className="alert alert-danger session-message" role="alert">{logout.error}</p>}
             {session.role === 'ADMINISTRATOR' ? <Catalog /> : (
-              <SavedTrips key={session.email} onSessionEnded={sessionEnded} />
+              <TravelerTrips key={session.email} onSessionEnded={sessionEnded} />
             )}
           </>
         )}

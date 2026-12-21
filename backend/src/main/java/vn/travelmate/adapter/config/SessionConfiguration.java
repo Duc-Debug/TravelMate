@@ -16,11 +16,14 @@ import vn.travelmate.adapter.out.sqlite.SqliteTravelStore;
 import vn.travelmate.application.port.in.CurrentSessionUseCase;
 import vn.travelmate.application.port.in.ListSavedTripsUseCase;
 import vn.travelmate.application.port.in.ManageSavedTripUseCase;
+import vn.travelmate.application.port.in.RegisterTravelerUseCase;
 import vn.travelmate.application.port.out.AccountAuthenticator;
 import vn.travelmate.application.port.out.SavedTripStore;
 import vn.travelmate.application.port.out.SessionStore;
+import vn.travelmate.application.port.out.TravelerAccountRegistration;
 import vn.travelmate.application.service.ListSavedTripsService;
 import vn.travelmate.application.service.ManageSavedTripService;
+import vn.travelmate.application.service.RegisterTravelerService;
 import vn.travelmate.application.service.SessionService;
 
 @Configuration
@@ -57,6 +60,11 @@ public class SessionConfiguration {
     SessionService sessionService(AccountAuthenticator accounts, SessionStore sessions, Clock clock,
                                   @Value("${travelmate.session.lifetime}") Duration lifetime) {
         return new SessionService(accounts, sessions, clock, lifetime);
+    }
+
+    @Bean
+    RegisterTravelerUseCase registerTraveler(CurrentSessionUseCase sessions, TravelerAccountRegistration accounts) {
+        return new RegisterTravelerService(sessions, accounts);
     }
 
     @Bean

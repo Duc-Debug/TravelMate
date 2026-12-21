@@ -9,13 +9,18 @@ import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import vn.travelmate.adapter.in.web.controller.CatalogController;
+import vn.travelmate.adapter.in.web.controller.ItineraryCheckController;
 import vn.travelmate.adapter.in.web.controller.SavedTripController;
 import vn.travelmate.adapter.in.web.controller.SessionController;
+import vn.travelmate.adapter.in.web.controller.TravelerRegistrationController;
 import vn.travelmate.application.exception.AccessException;
 import vn.travelmate.application.exception.ApplicationException;
 import vn.travelmate.domain.exception.DomainException;
 
-@RestControllerAdvice(assignableTypes = {SessionController.class, SavedTripController.class, CatalogController.class})
+@RestControllerAdvice(assignableTypes = {
+        SessionController.class, SavedTripController.class, TravelerRegistrationController.class,
+        ItineraryCheckController.class, CatalogController.class
+})
 public class SessionApiErrors {
     @ExceptionHandler(SessionApiException.class)
     ResponseEntity<ApiError> sessionError(SessionApiException exception) {
