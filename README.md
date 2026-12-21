@@ -69,6 +69,9 @@ Màn hình dùng dữ liệu mẫu có giờ mở cửa, phí và các chặng d
 | POST | `/api/cities`, `/api/attractions` | Thêm thành phố hoặc điểm, trả `201` |
 | PUT | `/api/cities/{id}`, `/api/attractions/{id}` | Sửa thành phố hoặc điểm, trả `200` |
 | PATCH | `/api/cities/{id}`, `/api/attractions/{id}` | Ngừng sử dụng với `{"active":false}`, trả `204` |
+| GET, PUT | `/api/attractions/{id}/opening-hours` | Đọc và cập nhật nhiều khung giờ mở cửa theo thứ hoặc ngày nghỉ |
+| GET, POST | `/api/cities/{cityId}/start-points` | Đọc và thêm điểm xuất phát thuộc thành phố (`201` khi tạo) |
+| GET, PUT | `/api/cities/{cityId}/travel-legs` | Đọc và cập nhật chặng di chuyển có hướng (phân biệt thiếu chặng với `0` phút) |
 | POST | `/api/accounts` | Khách chưa đăng nhập gửi JSON `email` và `password` để tạo tài khoản. Trả `201` khi tạo thành công và `409 EMAIL_ALREADY_REGISTERED` nếu email đã tồn tại. |
 | POST | `/api/session` | Nhận JSON `email`, `password`. Trả `email`, `role`, `expiresAt` và cookie phiên khi thành công |
 | GET | `/api/session` | Trả danh tính, vai trò và thời điểm hết hạn của phiên hiện tại |

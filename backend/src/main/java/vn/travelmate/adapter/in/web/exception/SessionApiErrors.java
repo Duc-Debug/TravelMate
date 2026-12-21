@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import vn.travelmate.adapter.in.web.controller.CatalogController;
 import vn.travelmate.adapter.in.web.controller.ItineraryCheckController;
 import vn.travelmate.adapter.in.web.controller.SavedTripController;
+import vn.travelmate.adapter.in.web.controller.ScheduleDataController;
 import vn.travelmate.adapter.in.web.controller.SessionController;
 import vn.travelmate.adapter.in.web.controller.TravelerRegistrationController;
 import vn.travelmate.application.exception.AccessException;
@@ -19,7 +20,7 @@ import vn.travelmate.domain.exception.DomainException;
 
 @RestControllerAdvice(assignableTypes = {
         SessionController.class, SavedTripController.class, CatalogController.class,
-        TravelerRegistrationController.class, ItineraryCheckController.class
+        ScheduleDataController.class, TravelerRegistrationController.class, ItineraryCheckController.class
 })
 public class SessionApiErrors {
     @ExceptionHandler(SessionApiException.class)
@@ -44,6 +45,11 @@ public class SessionApiErrors {
             case "INVALID_ATTRACTION_INTEREST" -> "interestId";
             case "INVALID_VISIT_MINUTES" -> "visitMinutes";
             case "INVALID_ESTIMATED_COST" -> "estimatedCostVnd";
+            case "INVALID_OPENING_WINDOW", "OVERLAPPING_OPENING_WINDOW" -> "windows";
+            case "INVALID_DAY_OF_WEEK" -> "days";
+            case "INVALID_START_POINT_NAME", "INVALID_START_POINT_ID" -> "name";
+            case "INVALID_TRAVEL_MINUTES" -> "minutes";
+            case "INVALID_TRAVEL_LEG" -> "legs";
             default -> null;
         };
         return error(HttpStatus.BAD_REQUEST, exception.code(), exception.getMessage(),
