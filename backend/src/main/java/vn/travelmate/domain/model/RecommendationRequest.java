@@ -12,7 +12,11 @@ public record RecommendationRequest(
         List<InterestPreference> preferences
 ) {
     public RecommendationRequest {
-        city = city == null || city.isBlank() ? null : city.trim();
+        city = DomainGuards.requireNonBlank(
+                city,
+                "INVALID_CITY",
+                "Thành phố không được để trống."
+        ).trim();
         if (budgetVnd < 0) {
             throw new DomainException(
                     "INVALID_BUDGET",

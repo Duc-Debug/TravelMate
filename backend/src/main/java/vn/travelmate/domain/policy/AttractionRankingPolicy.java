@@ -26,7 +26,7 @@ public final class AttractionRankingPolicy {
         DomainGuards.requireNonNull(request, "INVALID_RECOMMENDATION_REQUEST", "Yêu cầu gợi ý không hợp lệ.");
 
         var weightsByInterest = toWeightMap(request.preferences());
-        var targetCity = request.city() == null ? null : normalize(request.city());
+        var targetCity = normalize(request.city());
 
         return attractions.stream()
                 .filter(attraction -> isEligible(attraction, targetCity, request.budgetVnd()))
@@ -47,7 +47,7 @@ public final class AttractionRankingPolicy {
         if (!attraction.active()) {
             return false;
         }
-        if (targetCity != null && !normalize(attraction.city()).equals(targetCity)) {
+        if (!normalize(attraction.city()).equals(targetCity)) {
             return false;
         }
         return attraction.estimatedCostVnd() <= budgetVnd;

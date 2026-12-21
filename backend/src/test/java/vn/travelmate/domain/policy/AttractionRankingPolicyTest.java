@@ -106,6 +106,16 @@ class AttractionRankingPolicyTest {
         assertThrows(DomainException.class, () -> new InterestPreference("Biển", 6));
         assertThrows(DomainException.class, () -> new RecommendationRequest("Đà Nẵng", 100000, List.of()));
         assertThrows(DomainException.class, () -> new RecommendationRequest(
+                "",
+                100000,
+                List.of(new InterestPreference("Biển", 3))
+        ));
+        assertThrows(DomainException.class, () -> new RecommendationRequest(
+                null,
+                100000,
+                List.of(new InterestPreference("Biển", 3))
+        ));
+        assertThrows(DomainException.class, () -> new RecommendationRequest(
                 "Đà Nẵng",
                 -1,
                 List.of(new InterestPreference("Biển", 3))

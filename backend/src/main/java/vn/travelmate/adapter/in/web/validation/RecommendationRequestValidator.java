@@ -22,6 +22,9 @@ public final class RecommendationRequestValidator {
         }
 
         var fields = new LinkedHashMap<String, String>();
+        if (request.city() == null || request.city().isBlank()) {
+            fields.put("city", "Thành phố không được để trống.");
+        }
         if (request.budgetVnd() == null) {
             fields.put("budgetVnd", "Ngân sách không được để trống.");
         } else if (request.budgetVnd() < 0) {

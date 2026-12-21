@@ -36,14 +36,12 @@ public final class RankAttractionsService implements RankAttractionsUseCase {
         if (active.isEmpty()) {
             return EMPTY_NO_ACTIVE;
         }
-        if (request.city() != null) {
-            var targetCity = request.city().trim().toLowerCase(Locale.ROOT);
-            var inCity = active.stream()
-                    .filter(attraction -> attraction.city().trim().toLowerCase(Locale.ROOT).equals(targetCity))
-                    .toList();
-            if (inCity.isEmpty()) {
-                return EMPTY_NO_CITY_MATCH;
-            }
+        var targetCity = request.city().trim().toLowerCase(Locale.ROOT);
+        var inCity = active.stream()
+                .filter(attraction -> attraction.city().trim().toLowerCase(Locale.ROOT).equals(targetCity))
+                .toList();
+        if (inCity.isEmpty()) {
+            return EMPTY_NO_CITY_MATCH;
         }
         return EMPTY_OVER_BUDGET;
     }
