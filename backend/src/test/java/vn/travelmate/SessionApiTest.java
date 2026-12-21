@@ -149,6 +149,90 @@ class SessionApiTest {
         assertThat(get("/api/session", second).body()).contains(ADMIN_EMAIL);
     }
 
+    @Test
+    void ownerCanRenameAndReopenTrip() throws Exception {
+        var owner = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        var path = "/api/trips/1";
+        var original = get(path, owner);
+        assertThat(original.statusCode()).isEqualTo(200);
+        assertThat(original.body()).contains("Một ngày ở Đà Nẵng");
+        assertThat(patch(path, owner, "{\"title\":\"  \"}").statusCode()).isEqualTo(400);
+        assertThat(get(path, owner).body()).isEqualTo(original.body());
+        try {
+            var updated = patch(path, owner, "{\"title\":\"Chuyến đi mới\"}");
+            assertThat(updated.statusCode()).isEqualTo(200);
+            assertThat(updated.body()).contains("Chuyến đi mới", "Bảo tàng Điêu khắc Chăm");
+            var reopened = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+            assertThat(get(path, reopened).body()).isEqualTo(updated.body());
+            assertThat(get("/api/trips", reopened).body()).contains("Chuyến đi mới");
+        } finally {
+            assertThat(patch(path, owner, "{\"title\":\"Một ngày ở Đà Nẵng\"}").statusCode()).isEqualTo(200);
+        }
+    }
+
+    @Test
+    void neitherSecondTravelerNorAdminCanReadOrChangeAnotherOwnersTrip() throws Exception {
+        var owner = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        var path = "/api/trips/1";
+        var original = get(path, owner).body();
+        var second = cookie(signIn("traveler-b@example.test", TRAVELER_PASSWORD));
+        var admin = cookie(signIn(ADMIN_EMAIL, ADMIN_PASSWORD));
+        for (var other : new String[] {second, admin}) {
+            assertThat(get("/api/trips", other).body()).isEqualTo("[]");
+            var missing = get("/api/trips/999", other);
+            assertThat(missing.statusCode()).isEqualTo(404);
+            var read = get(path, other);
+            assertThat(read.statusCode()).isEqualTo(404);
+            assertThat(read.body()).isEqualTo(missing.body()).doesNotContain("Đà Nẵng", "itinerary");
+            var write = patch(path, other, "{\"title\":\"Khác\"}");
+            assertThat(write.statusCode()).isEqualTo(404);
+            assertThat(write.body()).isEqualTo(missing.body());
+            assertThat(get(path, owner).body()).isEqualTo(original);
+        }
+    }
+
+    @Test
+    void onlyAdminCanRenameAttraction() throws Exception {
+        var traveler = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        var admin = cookie(signIn(ADMIN_EMAIL, ADMIN_PASSWORD));
+        var path = "/api/attractions/market";
+        var body = "{\"name\":\"Chợ mới\"}";
+        var original = get("/api/attractions", null).body();
+        assertThat(patch(path, traveler, body).statusCode()).isEqualTo(403);
+        assertThat(get("/api/attractions", null).body()).isEqualTo(original);
+        assertThat(patch(path, admin, "{}").statusCode()).isEqualTo(400);
+        assertThat(send(request(path).header("Cookie", admin).header("Content-Type", "application/json")
+                .method("PATCH", BodyPublishers.ofString(body)).build()).statusCode()).isEqualTo(403);
+        try {
+            assertThat(patch(path, admin, body).statusCode()).isEqualTo(200);
+            assertThat(get("/api/attractions", null).body()).contains("Chợ mới");
+        } finally {
+            assertThat(patch(path, admin, "{\"name\":\"Chợ Cồn\"}").statusCode()).isEqualTo(200);
+        }
+    }
+
+    @Test
+    void privateDetailAndWritesRequireLiveSession() throws Exception {
+        var expired = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        clock.set(START.plusSeconds(1800));
+        for (var session : new String[] {null, expired}) {
+            var path = "/api/trips/1";
+            var detail = get(path, session);
+            assertThat(detail.statusCode()).isEqualTo(401);
+            assertThat(detail.body()).contains("SIGN_IN_REQUIRED").doesNotContain("Đà Nẵng", "itinerary");
+            assertThat(patch(path, session, "{\"title\":\"Khác\"}").statusCode()).isEqualTo(401);
+            assertThat(patch("/api/attractions/market", session, "{\"name\":\"Khác\"}").statusCode()).isEqualTo(401);
+        }
+    }
+
+    private HttpResponse<String> patch(String path, String cookie, String body) throws Exception {
+        var builder = request(path).header("Content-Type", "application/json").header("X-TravelMate-Request", "1");
+        if (cookie != null) {
+            builder.header("Cookie", cookie);
+        }
+        return send(builder.method("PATCH", BodyPublishers.ofString(body)).build());
+    }
+
     private HttpResponse<String> signIn(String email, String password) throws Exception {
         return send(request("/api/session").header("Content-Type", "application/json")
                 .header("X-TravelMate-Request", "1")
