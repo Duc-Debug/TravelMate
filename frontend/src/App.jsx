@@ -1,8 +1,25 @@
 import { useEffect, useState } from 'react'
+import CatalogAdmin from './CatalogAdmin.jsx'
 
 const currency = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 
 export default function App() {
+  const isAdmin = window.location.pathname.replace(/\/$/, '') === '/quan-tri'
+
+  return (
+    <>
+      <header className="site-header">
+        <div className="container site-header-inner">
+          <a className="brand" href="/"><span className="brand-mark" aria-hidden="true">T</span>TravelMate</a>
+          <a className="site-nav" href={isAdmin ? '/' : '/quan-tri'}>{isAdmin ? 'Khám phá' : 'Quản trị danh mục'}</a>
+        </div>
+      </header>
+      <main className="container">{isAdmin ? <CatalogAdmin /> : <PublicCatalog />}</main>
+    </>
+  )
+}
+
+function PublicCatalog() {
   const [request, setRequest] = useState({ status: 'loading', attractions: [] })
   const [attempt, setAttempt] = useState(0)
   const [interest, setInterest] = useState('')
@@ -38,55 +55,49 @@ export default function App() {
 
   return (
     <>
-      <header className="site-header">
-        <div className="container brand"><span className="brand-mark" aria-hidden="true">T</span>TravelMate</div>
-      </header>
-      <main className="container">
-        <section className="intro" aria-labelledby="destination-title">
-          <h1 id="destination-title">Khám phá Đà Nẵng</h1>
-          <p>Xem các điểm tham quan theo sở thích, thời lượng và chi phí dự kiến.</p>
-        </section>
-        <section className="catalog" aria-labelledby="catalog-title">
-          <div className="catalog-header">
-            <div>
-              <h2 id="catalog-title">Điểm tham quan</h2>
-              <p>Dữ liệu mẫu dùng để chạy thử.</p>
-            </div>
-            {request.status === 'ready' && interests.length > 0 && (
-              <label className="filter">
-                Sở thích
-                <select value={interest} onChange={(event) => setInterest(event.target.value)}>
-                  <option value="">Tất cả</option>
-                  {interests.map((item) => <option key={item} value={item}>{item}</option>)}
-                </select>
-              </label>
-            )}
+      <section className="intro" aria-labelledby="destination-title">
+        <h1 id="destination-title">Khám phá cùng TravelMate</h1>
+        <p>Xem các điểm tham quan theo sở thích, thời lượng và chi phí dự kiến.</p>
+      </section>
+      <section className="catalog" aria-labelledby="catalog-title">
+        <div className="catalog-header">
+          <div>
+            <h2 id="catalog-title">Điểm tham quan</h2>
           </div>
-          {request.status === 'loading' && <p role="status">Đang tải danh mục…</p>}
-          {request.status === 'error' && (
-            <div className="message">
-              <p role="alert">Không tải được danh mục. Hãy kiểm tra backend rồi thử lại.</p>
-              <button type="button" onClick={retry}>Thử lại</button>
-            </div>
+          {request.status === 'ready' && interests.length > 0 && (
+            <label className="filter">
+              Sở thích
+              <select value={interest} onChange={(event) => setInterest(event.target.value)}>
+                <option value="">Tất cả</option>
+                {interests.map((item) => <option key={item} value={item}>{item}</option>)}
+              </select>
+            </label>
           )}
-          {request.status === 'ready' && (
-            visibleAttractions.length > 0 ? (
-              <ul className="cards">
-                {visibleAttractions.map((attraction) => (
-                  <li className="card" key={attraction.id}>
-                    <span className="interest">{attraction.interest}</span>
-                    <h3>{attraction.name}</h3>
-                    <dl>
-                      <div><dt>Tham quan</dt><dd>{attraction.visitMinutes} phút</dd></div>
-                      <div><dt>Chi phí dự kiến</dt><dd>{currency.format(attraction.estimatedCostVnd)}</dd></div>
-                    </dl>
-                  </li>
-                ))}
-              </ul>
-            ) : <p role="status">Chưa có điểm tham quan phù hợp.</p>
-          )}
-        </section>
-      </main>
+        </div>
+        {request.status === 'loading' && <p role="status">Đang tải danh mục…</p>}
+        {request.status === 'error' && (
+          <div className="message">
+            <p role="alert">Không tải được danh mục. Hãy kiểm tra backend rồi thử lại.</p>
+            <button type="button" onClick={retry}>Thử lại</button>
+          </div>
+        )}
+        {request.status === 'ready' && (
+          visibleAttractions.length > 0 ? (
+            <ul className="cards">
+              {visibleAttractions.map((attraction) => (
+                <li className="card" key={attraction.id}>
+                  <span className="interest">{attraction.interest}</span>
+                  <h3>{attraction.name}</h3>
+                  <dl>
+                    <div><dt>Tham quan</dt><dd>{attraction.visitMinutes} phút</dd></div>
+                    <div><dt>Chi phí dự kiến</dt><dd>{currency.format(attraction.estimatedCostVnd)}</dd></div>
+                  </dl>
+                </li>
+              ))}
+            </ul>
+          ) : <p role="status">Chưa có điểm tham quan phù hợp.</p>
+        )}
+      </section>
     </>
   )
 }
