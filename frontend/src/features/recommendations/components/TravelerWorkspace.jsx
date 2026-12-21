@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import SavedTrips from '../../trips/components/SavedTrips.jsx'
+import TravelerTrips from '../../trips/components/TravelerTrips.jsx'
 import RankedAttractions from './RankedAttractions.jsx'
 import '../styles/recommendations.css'
 
@@ -27,7 +27,7 @@ export default function TravelerWorkspace({ onSessionEnded }) {
         </button>
       </nav>
       {tab === 'trips' ? (
-        <SavedTrips onSessionEnded={onSessionEnded} />
+        <TravelerTrips onSessionEnded={onSessionEnded} />
       ) : (
         <RankedAttractions />
       )}
