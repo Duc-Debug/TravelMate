@@ -8,12 +8,14 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import vn.travelmate.adapter.in.web.controller.CatalogController;
 import vn.travelmate.adapter.in.web.controller.SavedTripController;
 import vn.travelmate.adapter.in.web.controller.SessionController;
 import vn.travelmate.application.exception.ApplicationException;
 import vn.travelmate.domain.exception.DomainException;
 
-@RestControllerAdvice(assignableTypes = {SessionController.class, SavedTripController.class})
+@RestControllerAdvice(assignableTypes = {SessionController.class, SavedTripController.class, CatalogController.class})
 public class SessionApiErrors {
     @ExceptionHandler(SessionApiException.class)
     ResponseEntity<ApiError> sessionError(SessionApiException exception) {
@@ -27,10 +29,16 @@ public class SessionApiErrors {
 
     @ExceptionHandler(ApplicationException.class)
     ResponseEntity<ApiError> applicationError(ApplicationException exception) {
-        return error(HttpStatus.BAD_REQUEST, exception.code(), exception.getMessage(), Map.of());
+        var status = switch (exception.code()) {
+            case "SIGN_IN_REQUIRED" -> HttpStatus.UNAUTHORIZED;
+            case "FORBIDDEN" -> HttpStatus.FORBIDDEN;
+            case "NOT_FOUND" -> HttpStatus.NOT_FOUND;
+            default -> HttpStatus.BAD_REQUEST;
+        };
+        return error(status, exception.code(), exception.getMessage(), Map.of());
     }
 
-    @ExceptionHandler(HttpMessageNotReadableException.class)
+    @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
     ResponseEntity<ApiError> malformedRequest() {
         return error(HttpStatus.BAD_REQUEST, "INVALID_INPUT", "Nội dung yêu cầu không hợp lệ.", Map.of());
     }

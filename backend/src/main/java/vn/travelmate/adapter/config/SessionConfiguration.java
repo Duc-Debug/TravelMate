@@ -16,6 +16,8 @@ import vn.travelmate.adapter.out.sqlite.SqliteTravelStore;
 import vn.travelmate.application.port.in.CurrentSessionUseCase;
 import vn.travelmate.application.port.in.ListSavedTripsUseCase;
 import vn.travelmate.application.port.out.AccountAuthenticator;
+import vn.travelmate.application.port.out.AttractionCatalog;
+import vn.travelmate.application.service.ResourceAccessService;
 import vn.travelmate.application.port.out.SavedTripStore;
 import vn.travelmate.application.port.out.SessionStore;
 import vn.travelmate.application.service.ListSavedTripsService;
@@ -60,5 +62,10 @@ public class SessionConfiguration {
     @Bean
     ListSavedTripsUseCase listSavedTrips(CurrentSessionUseCase sessions, SavedTripStore trips) {
         return new ListSavedTripsService(sessions, trips);
+    }
+
+    @Bean
+    ResourceAccessService resourceAccess(CurrentSessionUseCase sessions, SavedTripStore trips, AttractionCatalog catalog) {
+        return new ResourceAccessService(sessions, trips, catalog);
     }
 }
