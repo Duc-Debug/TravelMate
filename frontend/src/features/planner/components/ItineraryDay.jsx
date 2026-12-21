@@ -2,7 +2,7 @@ import { formatDay, formatVnd } from '../model/itineraryWarnings.js'
 import { attractionNames, sampleFixture } from '../model/sampleItinerary.js'
 import styles from './ItineraryEditor.module.css'
 
-export default function ItineraryDay({ day, violations, onChange, onAdd }) {
+export default function ItineraryDay({ day, summary, violations, onChange, onAdd }) {
   function changeVisit(key, changes) {
     onChange(day.date, (visits) => visits.map((visit) =>
       visit.key === key ? { ...visit, ...changes } : visit))
@@ -32,6 +32,12 @@ export default function ItineraryDay({ day, violations, onChange, onAdd }) {
           Thêm điểm
         </button>
       </div>
+      {summary && (
+        <p className={styles.daySummary}>
+          {summary.visitCount} lượt · Đi {summary.travelMinutes} phút · Chờ {summary.waitingMinutes} phút ·
+          {' '}Tham quan {summary.visitMinutes} phút · Phí ngày {formatVnd(summary.totalCostVnd)}
+        </p>
+      )}
       {day.visits.length === 0 ? <p className={styles.muted}>Chưa có lượt tham quan.</p> : (
         <ol className={styles.visits}>
           {day.visits.map((visit, index) => {

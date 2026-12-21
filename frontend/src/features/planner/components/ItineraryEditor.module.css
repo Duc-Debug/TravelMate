@@ -22,6 +22,7 @@
 }
 
 .days,
+.sidebar,
 .day,
 .results,
 .visits,
@@ -29,6 +30,85 @@
 .warnings {
   display: grid;
   gap: var(--space-4);
+}
+
+.budgetControl {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.budgetControl input {
+  width: 11rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.fieldError {
+  font-size: var(--text-sm);
+  color: var(--color-danger-text);
+}
+
+.daySummary {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.summaryStat {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.summaryStat dt {
+  font-size: var(--text-xs);
+  color: var(--color-text-subtle);
+}
+
+.summaryStat dd {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.costBreakdown {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.costBreakdown div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.costBreakdown dt {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.costBreakdown dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
 }
 
 .day,
