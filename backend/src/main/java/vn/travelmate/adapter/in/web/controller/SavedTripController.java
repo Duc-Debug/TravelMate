@@ -31,10 +31,10 @@ public class SavedTripController {
     }
 
     @GetMapping
-    public ResponseEntity<List<TripResponse>> list() {
+    public ResponseEntity<List<TripListItem>> list() {
         var result = trips.listSavedTrips().orElseThrow(SessionApiException::signInRequired);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                .body(result.stream().map(TripResponse::from).toList());
+                .body(result.stream().map(TripListItem::from).toList());
     }
 
     @GetMapping("/{id}")
@@ -57,6 +57,12 @@ public class SavedTripController {
     public record TripResponse(long id, String title, LocalDate date, String itinerary) {
         private static TripResponse from(SavedTrip trip) {
             return new TripResponse(trip.id(), trip.title(), trip.date(), trip.itinerary());
+        }
+    }
+
+    public record TripListItem(long id, String title, LocalDate date, String itinerary, boolean editable) {
+        private static TripListItem from(SavedTrip trip) {
+            return new TripListItem(trip.id(), trip.title(), trip.date(), trip.itinerary(), trip.editable());
         }
     }
 }

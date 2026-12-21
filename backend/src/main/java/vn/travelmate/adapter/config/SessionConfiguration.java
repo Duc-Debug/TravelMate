@@ -13,10 +13,12 @@ import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteDataSource;
 import vn.travelmate.adapter.out.security.ServletSessionStore;
 import vn.travelmate.adapter.out.sqlite.SqliteTravelStore;
+import vn.travelmate.application.port.in.CheckItineraryUseCase;
 import vn.travelmate.application.port.in.CurrentSessionUseCase;
 import vn.travelmate.application.port.in.ListSavedTripsUseCase;
 import vn.travelmate.application.port.in.ManageSavedTripUseCase;
 import vn.travelmate.application.port.in.RegisterTravelerUseCase;
+import vn.travelmate.application.port.in.SavedItineraryUseCase;
 import vn.travelmate.application.port.out.AccountAuthenticator;
 import vn.travelmate.application.port.out.SavedTripStore;
 import vn.travelmate.application.port.out.SessionStore;
@@ -24,6 +26,7 @@ import vn.travelmate.application.port.out.TravelerAccountRegistration;
 import vn.travelmate.application.service.ListSavedTripsService;
 import vn.travelmate.application.service.ManageSavedTripService;
 import vn.travelmate.application.service.RegisterTravelerService;
+import vn.travelmate.application.service.SavedItineraryService;
 import vn.travelmate.application.service.SessionService;
 
 @Configuration
@@ -75,5 +78,10 @@ public class SessionConfiguration {
     @Bean
     ManageSavedTripUseCase manageSavedTrip(CurrentSessionUseCase sessions, SavedTripStore trips) {
         return new ManageSavedTripService(sessions, trips);
+    }
+
+    @Bean
+    SavedItineraryUseCase savedItinerary(CurrentSessionUseCase sessions, SavedTripStore trips, CheckItineraryUseCase checker) {
+        return new SavedItineraryService(sessions, trips, checker);
     }
 }

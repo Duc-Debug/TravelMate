@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import vn.travelmate.adapter.in.web.controller.CatalogController;
 import vn.travelmate.adapter.in.web.controller.ItineraryCheckController;
+import vn.travelmate.adapter.in.web.controller.SavedItineraryController;
 import vn.travelmate.adapter.in.web.controller.SavedTripController;
 import vn.travelmate.adapter.in.web.controller.SessionController;
 import vn.travelmate.adapter.in.web.controller.TravelerRegistrationController;
@@ -19,7 +20,7 @@ import vn.travelmate.domain.exception.DomainException;
 
 @RestControllerAdvice(assignableTypes = {
         SessionController.class, SavedTripController.class, TravelerRegistrationController.class,
-        ItineraryCheckController.class, CatalogController.class
+        ItineraryCheckController.class, CatalogController.class, SavedItineraryController.class
 })
 public class SessionApiErrors {
     @ExceptionHandler(SessionApiException.class)
@@ -43,7 +44,13 @@ public class SessionApiErrors {
 
     @ExceptionHandler(ApplicationException.class)
     ResponseEntity<ApiError> applicationError(ApplicationException exception) {
-        return error(HttpStatus.BAD_REQUEST, exception.code(), exception.getMessage(), Map.of());
+        var status = switch (exception.code()) {
+            case "SIGN_IN_REQUIRED" -> HttpStatus.UNAUTHORIZED;
+            case "ITINERARY_NOT_FOUND" -> HttpStatus.NOT_FOUND;
+            case "STALE_ITINERARY" -> HttpStatus.CONFLICT;
+            default -> HttpStatus.BAD_REQUEST;
+        };
+        return error(status, exception.code(), exception.getMessage(), Map.of());
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
