@@ -47,7 +47,7 @@ test('preserves exact field errors and the submitted values after an invalid req
 test('returns departure points grouped by configured city', async context => {
   const options = { cities: [
     { id: 'hue', departurePoints: [{ id: 'hue-station' }] },
-    { id: 'da-nang', departurePoints: [{ id: 'da-nang-station' }] },
+    { id: 'danang', departurePoints: [{ id: 'da-nang-station' }] },
   ], interests: [{ id: 'culture' }] }
   const fetch = context.mock.method(globalThis, 'fetch', async () => Response.json(options))
 

@@ -21,8 +21,6 @@ import vn.travelmate.domain.model.TripRequirements;
 import vn.travelmate.domain.model.TripRequirements.Day;
 
 public final class SqliteTripRequirementsStore implements TripPlanningCatalog, TripRequirementsStore {
-    private static final List<Selection> INTERESTS = List.of(new Selection("culture", "Văn hóa"),
-            new Selection("beach", "Biển"), new Selection("nature", "Thiên nhiên"), new Selection("food", "Ẩm thực"));
     private final SQLiteDataSource dataSource;
 
     public SqliteTripRequirementsStore(SQLiteDataSource dataSource) throws SQLException {
@@ -83,8 +81,8 @@ public final class SqliteTripRequirementsStore implements TripPlanningCatalog, T
                         INSERT INTO trip_departure_points (id, city_id, name) VALUES
                             ('hue-station', 'hue', 'Ga Huế'),
                             ('hue-south-terminal', 'hue', 'Bến xe phía Nam'),
-                            ('da-nang-station', 'da-nang', 'Ga Đà Nẵng'),
-                            ('da-nang-airport', 'da-nang', 'Sân bay Đà Nẵng')
+                            ('da-nang-station', 'danang', 'Ga Đà Nẵng'),
+                            ('da-nang-airport', 'danang', 'Sân bay Đà Nẵng')
                         ON CONFLICT(id) DO NOTHING
                         """);
                 connection.commit();
@@ -116,9 +114,21 @@ public final class SqliteTripRequirementsStore implements TripPlanningCatalog, T
                 }
             }
             return new TripPlanningOptions(names.entrySet().stream()
-                    .map(entry -> new City(entry.getKey(), entry.getValue(), points.get(entry.getKey()))).toList(), INTERESTS);
+                    .map(entry -> new City(entry.getKey(), entry.getValue(), points.get(entry.getKey()))).toList(),
+                    interests(connection));
         } catch (SQLException exception) {
             throw new IllegalStateException("Trip planning catalog unavailable", exception);
+        }
+    }
+
+    private static List<Selection> interests(Connection connection) throws SQLException {
+        try (var statement = connection.prepareStatement("SELECT id,name FROM interests ORDER BY rowid");
+             var rows = statement.executeQuery()) {
+            var interests = new ArrayList<Selection>();
+            while (rows.next()) {
+                interests.add(new Selection(rows.getString(1), rows.getString(2)));
+            }
+            return List.copyOf(interests);
         }
     }
 

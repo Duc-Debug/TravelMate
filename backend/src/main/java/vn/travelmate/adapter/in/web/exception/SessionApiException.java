@@ -16,7 +16,7 @@ public final class SessionApiException extends RuntimeException {
     }
 
     public static SessionApiException invalidField(String field, String message) {
-        return new SessionApiException(HttpStatus.BAD_REQUEST, "INVALID_INPUT", "Kiểm tra thông tin đăng nhập.",
+        return new SessionApiException(HttpStatus.BAD_REQUEST, "INVALID_INPUT", "Kiểm tra thông tin đã nhập.",
                 Map.of(field, message));
     }
 
@@ -62,6 +62,6 @@ public final class SessionApiException extends RuntimeException {
 
     public static SessionApiException csrfRejected() {
         return new SessionApiException(HttpStatus.FORBIDDEN, "REQUEST_REJECTED",
-                "Yêu cầu thay đổi phiên không hợp lệ.", Map.of());
+                "Yêu cầu thay đổi không hợp lệ.", Map.of());
     }
 }
