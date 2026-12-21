@@ -4,6 +4,9 @@ import ItineraryEditor from '../../planner/components/ItineraryEditor.jsx'
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource.js'
 import AsyncState from '../../../shared/ui/AsyncState.jsx'
 import SavedTrips from './SavedTrips.jsx'
+import TripRequirementsDetails from './TripRequirementsDetails.jsx'
+import TripRequirementsForm from './TripRequirementsForm.jsx'
+import TripRequirementsList from './TripRequirementsList.jsx'
 
 function SavedTripEditor({ tripId, onBack, onSessionEnded }) {
   const load = useCallback((signal) => openItinerary(tripId, signal), [tripId])
@@ -23,9 +26,26 @@ function SavedTripEditor({ tripId, onBack, onSessionEnded }) {
 }
 
 export default function TravelerTrips({ onSessionEnded }) {
-  const [tripId, setTripId] = useState(null)
+  const [screen, setScreen] = useState({ name: 'list' })
+  const goBack = () => setScreen({ name: 'list' })
+  const showTrip = (id, justCreated = false) => setScreen({ name: 'details', id, justCreated })
 
-  return tripId === null ? <SavedTrips onSessionEnded={onSessionEnded} onOpenTrip={setTripId} /> : (
-    <SavedTripEditor key={tripId} tripId={tripId} onBack={() => setTripId(null)} onSessionEnded={onSessionEnded} />
+  if (screen.name === 'itinerary') {
+    return <SavedTripEditor key={screen.id} tripId={screen.id} onBack={goBack} onSessionEnded={onSessionEnded} />
+  }
+  if (screen.name === 'create') {
+    return <TripRequirementsForm onCancel={goBack} onSaved={id => showTrip(id, true)} onSessionEnded={onSessionEnded} />
+  }
+  if (screen.name === 'details') {
+    return <TripRequirementsDetails key={screen.id} id={screen.id} justCreated={screen.justCreated}
+      onBack={goBack} onSessionEnded={onSessionEnded} />
+  }
+
+  return (
+    <>
+      <SavedTrips onSessionEnded={onSessionEnded} onOpenTrip={(id) => setScreen({ name: 'itinerary', id })}
+        onCreateTrip={() => setScreen({ name: 'create' })} />
+      <TripRequirementsList onOpen={showTrip} onSessionEnded={onSessionEnded} />
+    </>
   )
 }

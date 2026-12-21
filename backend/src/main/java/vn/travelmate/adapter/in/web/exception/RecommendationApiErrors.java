@@ -1,0 +1,44 @@
+package vn.travelmate.adapter.in.web.exception;
+
+import java.util.Map;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import vn.travelmate.adapter.in.web.controller.RecommendationController;
+import vn.travelmate.domain.exception.DomainException;
+
+@RestControllerAdvice(assignableTypes = RecommendationController.class)
+public class RecommendationApiErrors {
+    @ExceptionHandler(RecommendationApiException.class)
+    ResponseEntity<ApiError> invalidRecommendationRequest(RecommendationApiException exception) {
+        return error(exception.status, exception.code, exception.getMessage(), exception.fields);
+    }
+
+    @ExceptionHandler(DomainException.class)
+    ResponseEntity<ApiError> domainError(DomainException exception) {
+        return error(HttpStatus.BAD_REQUEST, exception.code(), exception.getMessage(), Map.of());
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    ResponseEntity<ApiError> malformedRequest() {
+        return error(HttpStatus.BAD_REQUEST, "INVALID_INPUT", "Nội dung yêu cầu không hợp lệ.", Map.of());
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    ResponseEntity<ApiError> unsupportedMediaType() {
+        return error(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "UNSUPPORTED_MEDIA_TYPE", "Yêu cầu phải dùng JSON.", Map.of());
+    }
+
+    private ResponseEntity<ApiError> error(HttpStatus status, String code, String message, Map<String, String> fields) {
+        return ResponseEntity.status(status)
+                .cacheControl(CacheControl.noStore())
+                .body(new ApiError(status.value(), code, message, fields));
+    }
+
+    public record ApiError(int status, String code, String message, Map<String, String> fields) {
+    }
+}
