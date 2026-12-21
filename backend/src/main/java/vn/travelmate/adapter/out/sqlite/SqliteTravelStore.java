@@ -49,11 +49,13 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
                     CREATE TABLE IF NOT EXISTS saved_trip_itineraries (
                         trip_id INTEGER PRIMARY KEY REFERENCES saved_trips(id) ON DELETE CASCADE,
                         revision INTEGER NOT NULL DEFAULT 0,
+                        status TEXT NOT NULL DEFAULT 'DRAFT',
                         rules_json TEXT NOT NULL,
                         plan_json TEXT NOT NULL,
                         summary TEXT
                     )
                     """);
+            ensureItineraryStatusColumn(statement);
             createDemoItineraryIfPresent(connection);
             connection.commit();
         }
@@ -185,7 +187,7 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
     public Optional<SavedItinerary> findItinerary(String email, long tripId) {
         try (var connection = dataSource.getConnection();
              var statement = connection.prepareStatement("""
-                     SELECT t.title, i.revision, i.rules_json, i.plan_json
+                     SELECT t.title, i.revision, i.status, i.rules_json, i.plan_json
                      FROM saved_trip_itineraries i JOIN saved_trips t ON t.id = i.trip_id
                      WHERE t.owner_email = ? AND t.id = ?
                      """)) {
@@ -194,6 +196,7 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
             try (var result = statement.executeQuery()) {
                 if (!result.next()) return Optional.empty();
                 return Optional.of(new SavedItinerary(tripId, result.getString("title"), result.getLong("revision"),
+                        SavedItinerary.Status.valueOf(result.getString("status")),
                         JSON.readValue(result.getString("rules_json"), SavedItinerary.Rules.class),
                         JSON.readValue(result.getString("plan_json"), PLAN_TYPE)));
             }
@@ -230,7 +233,8 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
     public boolean updateItinerary(String email, long tripId, long revision, List<PlanDay> plan, String summary) {
         try (var connection = dataSource.getConnection();
              var statement = connection.prepareStatement("""
-                     UPDATE saved_trip_itineraries SET plan_json = ?, summary = ?, revision = revision + 1
+                     UPDATE saved_trip_itineraries
+                     SET plan_json = ?, summary = ?, status = 'DRAFT', revision = revision + 1
                      WHERE trip_id = ? AND revision = ?
                        AND EXISTS (SELECT 1 FROM saved_trips WHERE id = ? AND owner_email = ?)
                      """)) {
@@ -243,6 +247,40 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
             return statement.executeUpdate() == 1;
         } catch (SQLException exception) {
             throw new IllegalStateException("Saved itinerary storage unavailable", exception);
+        }
+    }
+
+    @Override
+    public boolean confirmItinerary(String email, long tripId, long revision) {
+        try (var connection = dataSource.getConnection();
+             var statement = connection.prepareStatement("""
+                     UPDATE saved_trip_itineraries
+                     SET status = 'CONFIRMED', revision = revision + 1
+                     WHERE trip_id = ? AND revision = ?
+                       AND EXISTS (SELECT 1 FROM saved_trips WHERE id = ? AND owner_email = ?)
+                     """)) {
+            statement.setLong(1, tripId);
+            statement.setLong(2, revision);
+            statement.setLong(3, tripId);
+            statement.setString(4, email);
+            return statement.executeUpdate() == 1;
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Saved itinerary storage unavailable", exception);
+        }
+    }
+
+    private static void ensureItineraryStatusColumn(java.sql.Statement statement) throws SQLException {
+        boolean hasStatus = false;
+        try (var columns = statement.executeQuery("PRAGMA table_info(saved_trip_itineraries)")) {
+            while (columns.next()) {
+                if ("status".equalsIgnoreCase(columns.getString("name"))) {
+                    hasStatus = true;
+                    break;
+                }
+            }
+        }
+        if (!hasStatus) {
+            statement.executeUpdate("ALTER TABLE saved_trip_itineraries ADD COLUMN status TEXT NOT NULL DEFAULT 'DRAFT'");
         }
     }
 }
