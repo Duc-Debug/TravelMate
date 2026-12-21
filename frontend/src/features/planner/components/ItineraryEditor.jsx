@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useItineraryCheck } from '../hooks/useItineraryCheck.js'
+import { summarizeItinerary } from '../model/itinerarySummary.js'
 import { describeViolation, formatDay, formatVnd } from '../model/itineraryWarnings.js'
 import { attractionNames, createSampleDays, sampleFixture } from '../model/sampleItinerary.js'
 import ItineraryDay from './ItineraryDay.jsx'
+import ItinerarySummary from './ItinerarySummary.jsx'
 import styles from './ItineraryEditor.module.css'
 
 function CheckResults({ result, violations }) {
@@ -42,14 +44,41 @@ function CheckResults({ result, violations }) {
   )
 }
 
+function parseBudgetInput(value) {
+  if (value.trim() === '') return null
+  const parsed = Number(value)
+  if (!Number.isInteger(parsed) || parsed < 0) return null
+  return parsed
+}
+
 export default function ItineraryEditor({ onBack }) {
   const [days, setDays] = useState(createSampleDays)
+  const [budgetInput, setBudgetInput] = useState(String(sampleFixture.trip.budgetVnd))
+  const [lastValidBudget, setLastValidBudget] = useState(sampleFixture.trip.budgetVnd)
   const nextVisit = useRef(0)
   const title = useRef(null)
-  const result = useItineraryCheck(sampleFixture, days)
+
+  const parsedBudget = parseBudgetInput(budgetInput)
+  const budgetVnd = parsedBudget ?? lastValidBudget
+  const budgetInvalid = parsedBudget === null
+
+  const activeFixture = useMemo(() => ({
+    ...sampleFixture,
+    trip: { ...sampleFixture.trip, budgetVnd },
+  }), [budgetVnd])
+
+  const summary = useMemo(() => summarizeItinerary(activeFixture, days), [activeFixture, days])
+  const result = useItineraryCheck(activeFixture, days)
   const violations = result.violations ?? []
 
   useEffect(() => { title.current.focus() }, [])
+
+  function handleBudgetChange(event) {
+    const nextValue = event.target.value
+    setBudgetInput(nextValue)
+    const nextBudget = parseBudgetInput(nextValue)
+    if (nextBudget !== null) setLastValidBudget(nextBudget)
+  }
 
   function changeDay(date, update) {
     setDays((current) => current.map((day) =>
@@ -68,15 +97,45 @@ export default function ItineraryEditor({ onBack }) {
       <header className={styles.header}>
         <button className="btn-ghost" type="button" onClick={onBack}>← Chuyến đi của tôi</button>
         <h1 id="itinerary-editor-title" tabIndex={-1} ref={title}>Chỉnh lịch trình</h1>
-        <p>Đà Nẵng · Lịch mẫu · Ngân sách {formatVnd(sampleFixture.trip.budgetVnd)}</p>
+        <p>Đà Nẵng · Lịch mẫu · Ngân sách {formatVnd(budgetVnd)}</p>
+        <div className={styles.budgetControl}>
+          <label htmlFor="trip-budget-input">Ngân sách toàn chuyến (VND)</label>
+          <input
+            id="trip-budget-input"
+            type="number"
+            min="0"
+            step="1000"
+            inputMode="numeric"
+            value={budgetInput}
+            aria-invalid={budgetInvalid}
+            aria-describedby={budgetInvalid ? 'trip-budget-error' : undefined}
+            onChange={handleBudgetChange}
+          />
+          {budgetInvalid && (
+            <span id="trip-budget-error" className={styles.fieldError} role="alert">
+              Nhập số nguyên không âm (ví dụ 100000 hoặc 70000).
+            </span>
+          )}
+        </div>
         <p className={styles.muted}>Thay đổi trên màn hình này chỉ dùng để kiểm tra lịch mẫu.</p>
       </header>
       <div className={styles.layout}>
         <div className={styles.days}>
-          {days.map((day) => <ItineraryDay key={day.date} day={day} violations={violations}
-            onChange={changeDay} onAdd={addVisit} />)}
+          {days.map((day, index) => (
+            <ItineraryDay
+              key={day.date}
+              day={day}
+              summary={summary.days[index]}
+              violations={violations}
+              onChange={changeDay}
+              onAdd={addVisit}
+            />
+          ))}
         </div>
-        <CheckResults result={result} violations={violations} />
+        <div className={styles.sidebar}>
+          <ItinerarySummary summary={summary.trip} />
+          <CheckResults result={result} violations={violations} />
+        </div>
       </div>
     </section>
   )
