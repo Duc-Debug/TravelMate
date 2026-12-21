@@ -24,7 +24,9 @@ export function createItineraryChecker(baseUrl, fetcher = fetch) {
   return {
     checkItinerary,
     async isFeasible(fixture, plan) {
-      return (await checkItinerary(fixture, plan)).length === 0
+      const violations = await checkItinerary(fixture, plan)
+      const hasVisits = plan.some(({ visits, attractionIds }) => (visits ?? attractionIds).length > 0)
+      return hasVisits && violations.length === 0
     },
   }
 }

@@ -30,6 +30,17 @@ test('baseline awaits feasibility results from the backend', async () => {
   ])
 })
 
+test('an empty itinerary has zero violations and is infeasible', async () => {
+  const checker = createItineraryChecker('http://localhost:8080', async () => Response.json({ violations: [] }))
+  const emptyDays = [{ date, attractionIds: [] }, { date: '2027-06-08', visits: [] }]
+  assert.deepEqual(await checker.checkItinerary(fixture, emptyDays), [])
+  assert.equal(await checker.isFeasible(fixture, []), false)
+  assert.equal(await checker.isFeasible(fixture, emptyDays), false)
+  assert.equal(await checker.isFeasible(fixture, [
+    emptyDays[0], { date: '2027-06-08', visits: [{ attractionId: 'A', start: '09:00' }] },
+  ]), true)
+})
+
 test('HTTP failure aborts the comparison instead of rejecting a candidate', async () => {
   const checker = createItineraryChecker('http://localhost:8080', async () => new Response(null, { status: 503 }))
   await assert.rejects(buildBaseline(fixture, ['A'], checker.isFeasible), /HTTP 503/)
