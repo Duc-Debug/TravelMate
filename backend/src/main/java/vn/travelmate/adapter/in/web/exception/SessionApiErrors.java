@@ -26,7 +26,7 @@ public class SessionApiErrors {
         String field = switch (exception.code()) {
             case "INVALID_CITY_NAME", "INVALID_ATTRACTION_NAME" -> "name";
             case "INVALID_CITY_ID" -> "cityId";
-            case "INVALID_ATTRACTION_INTEREST" -> "interest";
+            case "INVALID_ATTRACTION_INTEREST" -> "interestId";
             case "INVALID_VISIT_MINUTES" -> "visitMinutes";
             case "INVALID_ESTIMATED_COST" -> "estimatedCostVnd";
             default -> null;

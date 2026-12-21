@@ -1,12 +1,12 @@
 import { request, requestHeader } from '../../../shared/api/httpClient.js'
 
 export async function getCatalog(signal) {
-  const [cities, attractions] = await Promise.all(
-    ['cities', 'attractions'].map(async resource =>
+  const [cities, attractions, interests] = await Promise.all(
+    ['cities', 'attractions', 'interests'].map(async resource =>
       (await request('/api/' + resource, { signal })).json()
     )
   )
-  return { cities, attractions }
+  return { cities, attractions, interests }
 }
 
 export async function writeCatalog(resource, id, data) {

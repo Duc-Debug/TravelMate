@@ -166,7 +166,7 @@ class SessionApiTest {
         var cityId = idOf(created);
         var cityPath = "/api/cities/" + cityId;
         var point = """
-                {"cityId":"%s","name":"Bảo tàng","interest":"Văn hóa","visitMinutes":45,"estimatedCostVnd":0}
+                {"cityId":"%s","name":"Bảo tàng","interestId":"culture","visitMinutes":45,"estimatedCostVnd":0}
                 """.formatted(cityId);
         var free = write("POST", "/api/attractions", admin, point);
         assertThat(free.statusCode()).isEqualTo(201);
@@ -193,7 +193,7 @@ class SessionApiTest {
         assertThat(write("POST", "/api/attractions", admin, point).statusCode()).isEqualTo(404);
 
         String changed = """
-                {"name":"Tên mới","interest":"Văn hóa","visitMinutes":45,"estimatedCostVnd":0}
+                {"name":"Tên mới","interestId":"culture","visitMinutes":45,"estimatedCostVnd":0}
                 """;
         assertThat(write("PUT", "/api/attractions/museum", admin, changed).statusCode()).isEqualTo(200);
         assertThat(write("PATCH", "/api/attractions/museum", admin, inactive).statusCode()).isEqualTo(204);
@@ -210,9 +210,11 @@ class SessionApiTest {
         var admin = cookie(signIn(ADMIN_EMAIL, ADMIN_PASSWORD));
         var before = get("/api/attractions", null).body();
         var valid = """
-                {"cityId":"danang","name":"A","interest":"Văn hóa","visitMinutes":45,"estimatedCostVnd":0}
+                {"cityId":"danang","name":"A","interestId":"culture","visitMinutes":45,"estimatedCostVnd":0}
                 """;
-        assertFieldError(admin, valid.replace("Văn hóa", " "), "interest");
+        assertFieldError(admin, valid.replace("culture", " "), "interestId");
+        assertFieldError(admin, valid.replace("culture", "unknown"), "interestId");
+        assertFieldError(admin, valid.replace("interestId", "interest"), "interestId");
         assertFieldError(admin, valid.replace("45", "0"), "visitMinutes");
         assertFieldError(admin, valid.replace(":0}", ":-0.5}"), "estimatedCostVnd");
         assertFieldError(admin, valid.replace(":0}", ":-1}"), "estimatedCostVnd");
@@ -220,6 +222,28 @@ class SessionApiTest {
                 .header("Content-Type", "application/json").POST(BodyPublishers.ofString(valid)).build())
                 .statusCode()).isEqualTo(403);
         assertThat(get("/api/attractions", null).body()).isEqualTo(before);
+    }
+
+    @Test
+    void readsInterestsAndUpdatesById() throws Exception {
+        var admin = cookie(signIn(ADMIN_EMAIL, ADMIN_PASSWORD));
+        var groups = get("/api/interests", null);
+        assertThat(groups.statusCode()).isEqualTo(200);
+        assertThat(groups.body()).contains("culture", "Văn hóa", "food", "Ẩm thực", "beach", "Biển", "nature", "Thiên nhiên");
+        var city = write("POST", "/api/cities", admin, """
+                {"name":"Huế"}
+                """);
+        var payload = """
+                {"cityId":"%s","name":"Chợ","interestId":"culture","visitMinutes":45,"estimatedCostVnd":0}
+                """.formatted(idOf(city));
+        var point = write("POST", "/api/attractions", admin, payload);
+        assertThat(point.body()).contains("culture", "Văn hóa");
+        var path = "/api/attractions/" + idOf(point);
+        var changed = write("PUT", path, admin, payload.replace("culture", "food"));
+        assertThat(changed.statusCode()).isEqualTo(200);
+        assertThat(changed.body()).contains("food", "Ẩm thực").doesNotContain("Văn hóa");
+        assertThat(write("PUT", path, admin, payload.replace("culture", "unknown")).statusCode()).isEqualTo(400);
+        assertThat(get("/api/attractions", null).body()).contains(changed.body());
     }
 
     private void assertFieldError(String admin, String payload, String field) throws Exception {

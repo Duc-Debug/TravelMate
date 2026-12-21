@@ -26,6 +26,13 @@ public class CatalogController {
         if (!"1".equals(header)) throw SessionApiException.csrfRejected();
     }
 
+    public record InterestResponse(String id, String name) {}
+
+    @GetMapping("/interests")
+    public List<InterestResponse> interests() {
+        return catalog.interests().stream().map(i -> new InterestResponse(i.id(), i.name())).toList();
+    }
+
     @GetMapping("/cities")
     public List<CityResponse> cities() {
         return catalog.cities().stream().map(CityResponse::from).toList();
@@ -62,7 +69,7 @@ public class CatalogController {
                                      @PathVariable String id, @RequestBody AttractionRequest request) {
         requireHeader(header);
         return AttractionResponse.from(catalog.saveAttraction(id, request.cityId(), request.name(),
-                request.interest(), integer(request.visitMinutes(), "visitMinutes"),
+                request.interestId(), integer(request.visitMinutes(), "visitMinutes"),
                 integer(request.estimatedCostVnd(), "estimatedCostVnd")));
     }
 
@@ -98,7 +105,7 @@ public class CatalogController {
         }
     }
 
-    public record AttractionRequest(String cityId, String name, String interest,
+    public record AttractionRequest(String cityId, String name, String interestId,
                                     BigDecimal visitMinutes, BigDecimal estimatedCostVnd) {}
 
     private int integer(BigDecimal value, String field) {
@@ -110,10 +117,12 @@ public class CatalogController {
         }
     }
 
-    public record AttractionResponse(String id, String name, String interest, int visitMinutes,
+    public record AttractionResponse(String id, String name, String interestId, String interest,
+                                     int visitMinutes,
                                      int estimatedCostVnd, String cityId) {
         static AttractionResponse from(Attraction a) {
-            return new AttractionResponse(a.id(), a.name(), a.interest(), a.visitMinutes(), a.estimatedCostVnd(), a.cityId());
+            return new AttractionResponse(a.id(), a.name(), a.interest().id(), a.interest().name(),
+                    a.visitMinutes(), a.estimatedCostVnd(), a.cityId());
         }
     }
 }

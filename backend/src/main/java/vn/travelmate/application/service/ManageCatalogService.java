@@ -2,8 +2,10 @@ package vn.travelmate.application.service;
 
 import java.util.List;
 import vn.travelmate.domain.model.Attraction;
+import vn.travelmate.domain.model.Interest;
 import vn.travelmate.domain.model.City;
 import java.util.UUID;
+import vn.travelmate.domain.exception.DomainException;
 import vn.travelmate.application.exception.ApplicationException;
 import vn.travelmate.application.port.in.CurrentSessionUseCase;
 import vn.travelmate.application.port.in.ManageCatalogUseCase;
@@ -24,6 +26,11 @@ public record ManageCatalogService(CatalogStore store, CurrentSessionUseCase ses
     }
 
     @Override
+    public List<Interest> interests() {
+        return store.interests();
+    }
+
+    @Override
     public List<City> cities() {
         return store.cities();
     }
@@ -37,12 +44,15 @@ public record ManageCatalogService(CatalogStore store, CurrentSessionUseCase ses
     }
 
     @Override
-    public Attraction saveAttraction(String id, String cityId, String name, String interest, int minutes, int fee) {
+    public Attraction saveAttraction(String id, String cityId, String name, String interestId, int minutes, int fee) {
         requireAdmin();
         if (id != null && cityId == null) {
             cityId = store.findAll().stream().filter(a -> a.id().equals(id))
                     .map(Attraction::cityId).findFirst().orElseThrow(this::missing);
         }
+        var interest = store.interests().stream().filter(item -> item.id().equals(interestId))
+                .findFirst().orElseThrow(() -> new DomainException(
+                        "INVALID_ATTRACTION_INTEREST", "Hãy chọn nhóm sở thích có trong danh sách."));
         var attraction = new Attraction(id == null ? UUID.randomUUID().toString() : id,
                 name, interest, minutes, fee, cityId);
         if (!store.saveAttraction(attraction, id == null)) throw missing();

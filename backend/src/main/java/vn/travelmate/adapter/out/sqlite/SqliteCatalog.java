@@ -1,12 +1,15 @@
 package vn.travelmate.adapter.out.sqlite;
 
+import java.sql.Connection;
 import java.sql.ResultSet;
+import vn.travelmate.adapter.out.memory.InMemoryAttractionCatalog;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 import javax.sql.DataSource;
 import vn.travelmate.application.port.out.CatalogStore;
 import vn.travelmate.domain.model.Attraction;
+import vn.travelmate.domain.model.Interest;
 import vn.travelmate.domain.model.City;
 
 public final class SqliteCatalog implements CatalogStore {
@@ -20,21 +23,16 @@ public final class SqliteCatalog implements CatalogStore {
                     CREATE TABLE IF NOT EXISTS cities (
                         id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1)
                     """);
-            statement.executeUpdate("""
-                    CREATE TABLE IF NOT EXISTS attractions (
-                        id TEXT PRIMARY KEY NOT NULL, city_id TEXT NOT NULL REFERENCES cities(id),
-                        name TEXT NOT NULL, interest TEXT NOT NULL, minutes INTEGER NOT NULL CHECK(minutes > 0),
-                        fee INTEGER NOT NULL CHECK(fee >= 0), active INTEGER NOT NULL DEFAULT 1)
-                    """);
+            initializeInterests(connection);
             statement.executeUpdate("INSERT OR IGNORE INTO cities(id,name) VALUES('danang','Đà Nẵng')");
             try (var seed = connection.prepareStatement("""
-                    INSERT OR IGNORE INTO attractions(id,city_id,name,interest,minutes,fee) VALUES(?,?,?,?,?,?)
+                    INSERT OR IGNORE INTO attractions(id,city_id,name,interest_id,minutes,fee) VALUES(?,?,?,?,?,?)
                     """)) {
                 for (var a : samples) {
                     seed.setString(1, a.id());
                     seed.setString(2, a.cityId());
                     seed.setString(3, a.name());
-                    seed.setString(4, a.interest());
+                    seed.setString(4, a.interest().id());
                     seed.setInt(5, a.visitMinutes());
                     seed.setInt(6, a.estimatedCostVnd());
                     seed.executeUpdate();
@@ -42,6 +40,55 @@ public final class SqliteCatalog implements CatalogStore {
             }
             connection.commit();
         }
+    }
+
+    private void initializeInterests(Connection connection) throws SQLException {
+        try (var sql = connection.createStatement()) {
+            sql.executeUpdate("""
+                    CREATE TABLE IF NOT EXISTS interests (
+                        id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL UNIQUE)
+                    """);
+            try (var seed = connection.prepareStatement("INSERT OR IGNORE INTO interests(id,name) VALUES(?,?)")) {
+                for (var item : InMemoryAttractionCatalog.INTERESTS) {
+                    seed.setString(1, item.id());
+                    seed.setString(2, item.name());
+                    seed.executeUpdate();
+                }
+            }
+            boolean legacy;
+            try (var rows = sql.executeQuery("SELECT 1 FROM pragma_table_info('attractions') WHERE name='interest'")) {
+                legacy = rows.next();
+            }
+            if (legacy) {
+                sql.executeUpdate("ALTER TABLE attractions RENAME TO legacy_attractions");
+                sql.executeUpdate("""
+                        INSERT OR IGNORE INTO interests(id,name)
+                        SELECT 'legacy-' || hex(trim(interest)), trim(interest) FROM legacy_attractions
+                        """);
+            }
+            sql.executeUpdate("""
+                    CREATE TABLE IF NOT EXISTS attractions (
+                        id TEXT PRIMARY KEY NOT NULL, city_id TEXT NOT NULL REFERENCES cities(id),
+                        name TEXT NOT NULL, interest_id TEXT NOT NULL REFERENCES interests(id),
+                        minutes INTEGER NOT NULL CHECK(minutes > 0), fee INTEGER NOT NULL CHECK(fee >= 0),
+                        active INTEGER NOT NULL DEFAULT 1)
+                    """);
+            if (legacy) {
+                sql.executeUpdate("""
+                        INSERT INTO attractions(id,city_id,name,interest_id,minutes,fee,active)
+                        SELECT a.id,a.city_id,a.name,i.id,a.minutes,a.fee,a.active
+                        FROM legacy_attractions a LEFT JOIN interests i ON i.name=trim(a.interest)
+                        ORDER BY a.rowid
+                        """);
+                sql.executeUpdate("DROP TABLE legacy_attractions");
+            }
+        }
+    }
+
+    @Override
+    public List<Interest> interests() {
+        return query("SELECT id,name FROM interests ORDER BY rowid",
+                row -> new Interest(row.getString(1), row.getString(2)));
     }
 
     @FunctionalInterface
@@ -78,9 +125,11 @@ public final class SqliteCatalog implements CatalogStore {
     @Override
     public List<Attraction> findAll() {
         return query("""
-                SELECT a.id,a.name,a.interest,a.minutes,a.fee,a.city_id FROM attractions a
+                SELECT a.id,a.name,i.id,a.minutes,a.fee,a.city_id,i.name FROM attractions a
+                JOIN interests i ON i.id=a.interest_id
                 JOIN cities c ON c.id=a.city_id WHERE a.active=1 AND c.active=1 ORDER BY a.rowid
-                """, row -> new Attraction(row.getString(1), row.getString(2), row.getString(3),
+                """, row -> new Attraction(row.getString(1), row.getString(2),
+                new Interest(row.getString(3), row.getString(7)),
                 row.getInt(4), row.getInt(5), row.getString(6)));
     }
 
@@ -93,13 +142,13 @@ public final class SqliteCatalog implements CatalogStore {
     @Override
     public boolean saveAttraction(Attraction a, boolean create) {
         return update(create ? """
-                INSERT INTO attractions(name,interest,minutes,fee,city_id,id)
+                INSERT INTO attractions(name,interest_id,minutes,fee,city_id,id)
                 SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM cities WHERE id=? AND active=1)
                 """ : """
-                UPDATE attractions SET name=?,interest=?,minutes=?,fee=?,city_id=?
+                UPDATE attractions SET name=?,interest_id=?,minutes=?,fee=?,city_id=?
                 WHERE id=? AND active=1 AND city_id IN (SELECT id FROM cities WHERE active=1)
                 AND EXISTS(SELECT 1 FROM cities WHERE id=? AND active=1)
-                """, a.name(), a.interest(), a.visitMinutes(), a.estimatedCostVnd(), a.cityId(), a.id(), a.cityId());
+                """, a.name(), a.interest().id(), a.visitMinutes(), a.estimatedCostVnd(), a.cityId(), a.id(), a.cityId());
     }
 
     @Override

@@ -51,6 +51,7 @@ mvn spring-boot:run
 | --- | --- | --- |
 | GET | `/api/health` | Trạng thái API |
 | GET | `/api/attractions` | Điểm đang hoạt động thuộc thành phố đang hoạt động, gồm cả `cityId` |
+| GET | `/api/interests` | Nhóm sở thích gồm `id` và `name` dùng để chọn và lọc điểm |
 | GET | `/api/cities` | Thành phố đang hoạt động |
 | POST | `/api/cities`, `/api/attractions` | Thêm thành phố hoặc điểm, trả `201` |
 | PUT | `/api/cities/{id}`, `/api/attractions/{id}` | Sửa thành phố hoặc điểm, trả `200` |
@@ -63,7 +64,8 @@ mvn spring-boot:run
 Các thao tác ghi danh mục yêu cầu phiên quản trị viên, JSON và header `X-TravelMate-Request: 1`. Thiếu phiên trả `401`, sai quyền hoặc thiếu header trả `403`, mục không còn hoạt động trả `404`. Lỗi dữ liệu trả `400` kèm `fields`.
 
 - Thành phố nhận `{"name":"Thành phố X"}`. Dùng `id` trả về làm `cityId` khi thêm điểm.
-- Ví dụ điểm tại Đà Nẵng dùng `{"cityId":"danang","name":"Bảo tàng","interest":"Văn hóa","visitMinutes":45,"estimatedCostVnd":0}`. Số phút là số nguyên dương, phí là số nguyên VND không âm. Khi sửa có thể bỏ qua `cityId` để giữ thành phố cũ.
+- Khi tạo hoặc sửa điểm, chọn `interestId` từ `GET /api/interests`. API trả cả `interestId` và tên hiển thị `interest`. Chỉ gửi tên như phiên bản cũ sẽ nhận lỗi `400` tại `fields.interestId`.
+- Ví dụ điểm tại Đà Nẵng dùng `{"cityId":"danang","name":"Bảo tàng","interestId":"culture","visitMinutes":45,"estimatedCostVnd":0}`. Số phút là số nguyên dương, phí là số nguyên VND không âm. Khi sửa có thể bỏ qua `cityId` để giữ thành phố cũ.
 - Ngừng thành phố ẩn các điểm trực thuộc khỏi danh mục đang hoạt động. Nội dung lịch cũ giữ nguyên. Lịch mẫu mới lưu cả tên và phí tại thời điểm tạo. Lịch cũ thiếu phí không tự lấy giá hiện tại.
 
 Gửi `X-TravelMate-Request: 1` với `POST` và `DELETE /api/session`. API riêng trả `401` với mã `SIGN_IN_REQUIRED` khi thiếu phiên hợp lệ. Sai thông tin đăng nhập trả `401` với mã `INVALID_CREDENTIALS`. Lỗi của các API này có các trường `status`, `code`, `message` và `fields`.
@@ -97,7 +99,7 @@ React → REST controller → ListAttractionsUseCase
 - Backend, chạy `mvn test` rồi `mvn package` trong `backend/`. Maven xuất JAR trong `backend/target/`.
 - Frontend, chạy `npm run build` trong `frontend/`. Vite xuất web tĩnh vào `frontend/dist/`. Khi triển khai, cấu hình máy chủ chuyển `/api` sang backend.
 
-SQLite tự tạo bảng `cities` và `attractions` khi khởi động. Danh mục Đà Nẵng có sẵn cả khi tắt tài khoản demo. Khởi động lại không ghi đè thay đổi hoặc kích hoạt lại dữ liệu đã ngừng.
+SQLite tự tạo bảng `cities`, `interests` và `attractions` khi khởi động. Bốn nhóm mặc định là Văn hóa, Biển, Thiên nhiên và Ẩm thực. Khi nâng cấp, ứng dụng chuyển tên nhóm cũ sang khóa ngoại `attractions.interest_id` trong một giao dịch, giữ cả nhóm riêng và các điểm đã ngừng. Sao lưu tệp SQLite trước khi nâng cấp nếu cần quay về phiên bản dùng cột `interest`. Danh mục Đà Nẵng có sẵn cả khi tắt tài khoản demo. Khởi động lại không ghi đè thay đổi hoặc kích hoạt lại dữ liệu đã ngừng.
 
 ## Tạo repo GitHub
 

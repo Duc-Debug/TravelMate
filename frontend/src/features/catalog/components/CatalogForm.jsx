@@ -1,4 +1,4 @@
-export default function CatalogForm({ editor, cities, error, pending, onSave, onCancel }) {
+export default function CatalogForm({ editor, cities, interests, error, pending, onSave, onCancel }) {
   const { resource, item } = editor
   const isCity = resource === 'cities'
   const fields = error?.fields ?? {}
@@ -8,7 +8,6 @@ export default function CatalogForm({ editor, cities, error, pending, onSave, on
     const data = Object.fromEntries(new FormData(event.currentTarget))
     data.name = data.name.trim()
     if (!isCity) {
-      data.interest = data.interest.trim()
       data.visitMinutes = Number(data.visitMinutes)
       data.estimatedCostVnd = Number(data.estimatedCostVnd)
     }
@@ -39,7 +38,14 @@ export default function CatalogForm({ editor, cities, error, pending, onSave, on
           </select>
           {fields.cityId && <span role="alert">{fields.cityId}</span>}
         </label>
-        {input('interest', 'Nhóm sở thích')}
+        <label>Nhóm sở thích
+          <select name="interestId" required defaultValue={item.interestId ?? ''}
+            aria-invalid={!!fields.interestId}>
+            <option value="" disabled>Chọn nhóm sở thích</option>
+            {interests.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+          </select>
+          {fields.interestId && <span role="alert">{fields.interestId}</span>}
+        </label>
         {input('visitMinutes', 'Thời lượng (phút)', 1)}
         {input('estimatedCostVnd', 'Phí tham quan (VND)', 0)}
       </>}

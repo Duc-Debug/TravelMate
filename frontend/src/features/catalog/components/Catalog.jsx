@@ -5,7 +5,7 @@ import CatalogForm from './CatalogForm.jsx'
 import { getCatalog, writeCatalog } from '../api/catalogApi.js'
 
 const currency = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
-const emptyCatalog = { cities: [], attractions: [] }
+const emptyCatalog = { cities: [], attractions: [], interests: [] }
 
 export default function Catalog({ onSessionEnded }) {
   const { status, data, retry } = useAsyncResource(getCatalog, { initialData: emptyCatalog })
@@ -18,9 +18,10 @@ export default function Catalog({ onSessionEnded }) {
   const attractions = data.attractions.filter(item => item.cityId === city?.id)
   const [interest, setInterest] = useState('')
 
-  const interests = [...new Set(attractions.map((attraction) => attraction.interest))]
+  const availableIds = new Set(attractions.map((item) => item.interestId))
+  const interests = data.interests.filter((item) => availableIds.has(item.id))
   const visibleAttractions = interest
-    ? attractions.filter((attraction) => attraction.interest === interest)
+    ? attractions.filter((attraction) => attraction.interestId === interest)
     : attractions
 
   const handleRetry = useCallback(() => {
@@ -94,7 +95,7 @@ export default function Catalog({ onSessionEnded }) {
             {city && <button className="btn-primary" disabled={pending || !!editor}
               onClick={() => edit('attractions', { cityId: city.id })}>Thêm điểm</button>}
           </div>
-          {editor && <CatalogForm editor={editor} cities={data.cities} error={error}
+          {editor && <CatalogForm editor={editor} cities={data.cities} interests={data.interests} error={error}
             pending={pending} onSave={save} onCancel={() => edit(null)} />}
         </section>
       )}
@@ -120,7 +121,7 @@ export default function Catalog({ onSessionEnded }) {
                 onChange={(event) => setInterest(event.target.value)}
               >
                 <option value="">Tất cả</option>
-                {interests.map((item) => <option key={item} value={item}>{item}</option>)}
+                {interests.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
               </select>
             </div>
             {interest && (
