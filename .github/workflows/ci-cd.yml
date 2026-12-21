@@ -23,21 +23,20 @@ jobs:
           BASE_BRANCH: ${{ github.base_ref }}
           HEAD_BRANCH: ${{ github.head_ref }}
           HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
         shell: bash
         run: |
           printf 'Checking %s -> %s\n' "$HEAD_BRANCH" "$BASE_BRANCH"
           if [[ "$BASE_BRANCH" == main && "$HEAD_BRANCH" == develop && "$HEAD_REPOSITORY" == "$GITHUB_REPOSITORY" ]]; then
             exit 0
           fi
-          if [[ "$BASE_BRANCH" == develop && "$HEAD_BRANCH" == feature/* ]]; then
-            exit 0
+          if [[ "$BASE_BRANCH" == develop ]]; then
+            case "$HEAD_BRANCH" in
+              feature/?*|fix/?*|hotfix/?*|docs/?*|chore/?*|refactor/?*|test/?*|ci/?*|build/?*|perf/?*|style/?*|revert/?*)
+                exit 0
+                ;;
+            esac
           fi
-          # Allow the existing setup PR to introduce this workflow.
-          if [[ "$BASE_BRANCH" == develop && "$HEAD_BRANCH" == ci/travelmate-cicd && "$PR_NUMBER" == 14 && "$HEAD_REPOSITORY" == "$GITHUB_REPOSITORY" ]]; then
-            exit 0
-          fi
-          echo "::error::Open feature/* pull requests to develop and promote develop to main."
+          echo "::error::Use feature/, fix/, hotfix/, docs/, chore/, refactor/, test/, ci/, build/, perf/, style/, or revert/ branches for develop. Use the repository's develop branch for main."
           exit 1
 
   backend:

@@ -10,7 +10,7 @@ Follow this document together with `AGENTS.md`, `docs/issue-workflow.md`, and th
 
 ## Branches and commits
 
-Only create or switch a branch after user authorization. For a fresh story branch use `feature/us-NN-short-name`; for a fix use `fix/us-NN-short-name`; base a new branch on `origin/main` after confirming it is appropriate. Prefer the existing branch for the same issue.
+Only create or switch a branch after user authorization. Use the [branch naming convention](../docs/issue-workflow.md#2-gợi-ý-hoặc-tạo-nhánh) and base a new work branch on `origin/develop`. Prefer the existing branch for the same issue.
 
 Only commit after authorization. Review both `git diff` and `git diff --staged`, stage only task files, and use a Conventional Commit-style message:
 

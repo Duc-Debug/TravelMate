@@ -21,7 +21,7 @@ git diff --cached --stat
 
 ## 2. Gợi ý hoặc tạo nhánh
 
-Đặt tên theo mẫu `feature/us-04-authentication`. Khi chỉ được nhờ kiểm tra hoặc gợi ý, AI báo nhánh hiện tại và tên nhánh đề xuất. Khi đã nhận triển khai trên nhánh mới, tạo nhánh từ `origin/develop` sau khi kiểm tra cây làm việc.
+Chọn tiền tố theo loại công việc, ví dụ `feature/us-04-authentication`, `fix/session-expiry`, `docs/update-readme` hoặc `chore/update-issue-script`. CI cũng chấp nhận `hotfix/`, `refactor/`, `test/`, `ci/`, `build/`, `perf/`, `style/` và `revert/` cho PR vào `develop`. Khi chỉ được nhờ kiểm tra hoặc gợi ý, AI báo nhánh hiện tại và tên nhánh đề xuất. Khi đã nhận triển khai trên nhánh mới, tạo nhánh từ `origin/develop` sau khi kiểm tra cây làm việc.
 
 ```powershell
 git fetch origin develop
