@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { generateItinerary } from '../api/itineraryApi.js'
 import { useItineraryCheck } from '../hooks/useItineraryCheck.js'
 import { summarizeItinerary } from '../model/itinerarySummary.js'
 import { describeViolation, formatDay, formatVnd } from '../model/itineraryWarnings.js'
@@ -55,6 +56,8 @@ export default function ItineraryEditor({ onBack }) {
   const [days, setDays] = useState(createSampleDays)
   const [budgetInput, setBudgetInput] = useState(String(sampleFixture.trip.budgetVnd))
   const [lastValidBudget, setLastValidBudget] = useState(sampleFixture.trip.budgetVnd)
+  const [generateState, setGenerateState] = useState({ pending: false, error: null })
+  const [confirmed, setConfirmed] = useState(false)
   const nextVisit = useRef(0)
   const title = useRef(null)
 
@@ -70,6 +73,8 @@ export default function ItineraryEditor({ onBack }) {
   const summary = useMemo(() => summarizeItinerary(activeFixture, days), [activeFixture, days])
   const result = useItineraryCheck(activeFixture, days)
   const violations = result.violations ?? []
+  const totalVisits = days.reduce((sum, day) => sum + day.visits.length, 0)
+  const canConfirm = totalVisits > 0 && result.status === 'ready' && violations.length === 0
 
   useEffect(() => { title.current.focus() }, [])
 
@@ -78,11 +83,13 @@ export default function ItineraryEditor({ onBack }) {
     setBudgetInput(nextValue)
     const nextBudget = parseBudgetInput(nextValue)
     if (nextBudget !== null) setLastValidBudget(nextBudget)
+    setConfirmed(false)
   }
 
   function changeDay(date, update) {
+    setConfirmed(false)
     setDays((current) => current.map((day) =>
-      day.date === date ? { ...day, visits: update(day.visits) } : day))
+      day.date === date ? { ...day, emptyReason: undefined, visits: update(day.visits) } : day))
   }
 
   function addVisit(date) {
@@ -90,6 +97,40 @@ export default function ItineraryEditor({ onBack }) {
     changeDay(date, (visits) => [
       ...visits, { key, attractionId: sampleFixture.attractions[0].id, start: '' },
     ])
+  }
+
+  async function handleGenerate() {
+    setGenerateState({ pending: true, error: null })
+    setConfirmed(false)
+    try {
+      const rankedIds = activeFixture.attractions
+        .filter((item) => item.active)
+        .map((item) => item.id)
+      const generated = await generateItinerary(activeFixture, rankedIds)
+      setDays(generated.days.map((day) => {
+        const templateDay = activeFixture.trip.days.find((d) => d.date === day.date)
+        return {
+          date: day.date,
+          start: templateDay?.start ?? '08:00',
+          end: templateDay?.end ?? '17:00',
+          emptyReason: day.emptyReason,
+          visits: day.visits.map((visit) => ({
+            key: ++nextVisit.current,
+            attractionId: visit.attractionId,
+            start: visit.start.slice(0, 5),
+            end: visit.end.slice(0, 5),
+            legMinutes: visit.legMinutes,
+            waitMinutes: visit.waitMinutes,
+          })),
+        }
+      }))
+      setGenerateState({ pending: false, error: null })
+    } catch (error) {
+      setGenerateState({
+        pending: false,
+        error: error?.message || 'Không thể sinh lịch trình. Vui lòng thử lại.',
+      })
+    }
   }
 
   return (
@@ -118,6 +159,37 @@ export default function ItineraryEditor({ onBack }) {
           )}
         </div>
         <p className={styles.muted}>Thay đổi trên màn hình này chỉ dùng để kiểm tra lịch mẫu.</p>
+        <div className={styles.actions}>
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={generateState.pending}
+            onClick={handleGenerate}
+          >
+            {generateState.pending ? 'Đang sinh lịch…' : 'Sinh lịch khả thi'}
+          </button>
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={!canConfirm}
+            onClick={() => setConfirmed(true)}
+          >
+            Xác nhận lịch
+          </button>
+        </div>
+        {generateState.error && (
+          <p className="alert alert-danger" role="alert">{generateState.error}</p>
+        )}
+        {totalVisits === 0 && (
+          <p className="alert alert-warning" role="status">
+            Lịch đang trống, không thể xác nhận lịch rỗng.
+          </p>
+        )}
+        {confirmed && (
+          <p className="alert alert-success" role="status">
+            Đã xác nhận phương án lịch trình khả thi.
+          </p>
+        )}
       </header>
       <div className={styles.layout}>
         <div className={styles.days}>

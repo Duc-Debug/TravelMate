@@ -38,11 +38,15 @@ export default function ItineraryDay({ day, summary, violations, onChange, onAdd
           {' '}Tham quan {summary.visitMinutes} phút · Phí ngày {formatVnd(summary.totalCostVnd)}
         </p>
       )}
-      {day.visits.length === 0 ? <p className={styles.muted}>Chưa có lượt tham quan.</p> : (
+      {day.visits.length === 0 ? (
+        <p className={styles.muted}>
+          {day.emptyReason || 'Chưa có lượt tham quan.'}
+        </p>
+      ) : (
         <ol className={styles.visits}>
           {day.visits.map((visit, index) => {
             const attraction = sampleFixture.attractions.find(({ id }) => id === visit.attractionId)
-            const hours = attraction.openingWindowsByDate[day.date]
+            const hours = (attraction.openingWindowsByDate[day.date] ?? [])
               .map(([start, end]) => `${start}–${end}`).join(', ')
             const warningIds = violations.flatMap((violation, position) =>
               violation.date === day.date && violation.visit === index + 1 ? [`warning-${position}`] : [])
@@ -54,7 +58,7 @@ export default function ItineraryDay({ day, summary, violations, onChange, onAdd
                   <label>
                     Điểm tham quan
                     <select value={visit.attractionId}
-                      onChange={(event) => changeVisit(visit.key, { attractionId: event.target.value })}>
+                      onChange={(event) => changeVisit(visit.key, { attractionId: event.target.value, end: undefined, legMinutes: undefined, waitMinutes: undefined })}>
                       {sampleFixture.attractions.map(({ id }) =>
                         <option key={id} value={id}>{attractionNames[id]}</option>)}
                     </select>
@@ -62,11 +66,15 @@ export default function ItineraryDay({ day, summary, violations, onChange, onAdd
                   <label>
                     Giờ bắt đầu
                     <input type="time" required value={visit.start}
-                      onChange={(event) => changeVisit(visit.key, { start: event.target.value })} />
+                      onChange={(event) => changeVisit(visit.key, { start: event.target.value, end: undefined, legMinutes: undefined, waitMinutes: undefined })} />
                   </label>
                 </div>
                 <p className={styles.muted}>
-                  Mở cửa {hours} · {attraction.visitMinutes} phút · {formatVnd(attraction.feeVnd)}
+                  Lượt {index + 1}
+                  {visit.end ? ` · ${visit.start}–${visit.end}` : ''}
+                  {Number.isInteger(visit.legMinutes) ? ` · Đi ${visit.legMinutes} phút` : ''}
+                  {Number.isInteger(visit.waitMinutes) && visit.waitMinutes > 0 ? ` · Chờ ${visit.waitMinutes} phút` : ''}
+                  {' · '}Mở cửa {hours || 'Đóng cửa'} · {attraction.visitMinutes} phút · {formatVnd(attraction.feeVnd)}
                 </p>
                 <div className={styles.visitActions}>
                   <button type="button" className="btn-ghost" disabled={index === 0}
