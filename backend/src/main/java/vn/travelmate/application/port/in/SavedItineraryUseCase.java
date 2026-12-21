@@ -12,5 +12,7 @@ public interface SavedItineraryUseCase {
 
     Result save(long tripId, long revision, List<PlanDay> plan);
 
-    record Result(long revision, List<Violation> violations) {}
+    Result confirm(long tripId, long revision);
+
+    record Result(long revision, SavedItinerary.Status status, List<Violation> violations) {}
 }

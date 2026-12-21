@@ -1,0 +1,28 @@
+.dock {
+  --width:min(350px, calc(100vw - 32px), 100cqw);
+  position:relative; width:var(--width); height:64px; margin-inline:auto;
+  font:600 14px var(--tm-font); color:var(--tm-ink);
+  border-radius:var(--tm-pill); box-shadow:var(--tm-shadow);
+}
+.decor {position:absolute; inset:0; pointer-events:none; overflow:hidden; border-radius:inherit}
+.measure {display:block; width:var(--width); height:64px}
+.actions {
+  box-sizing:border-box; position:relative; height:100%; display:flex; align-items:center;
+  padding:var(--tm-sm); gap:var(--tm-xs); background:var(--tm-paper);
+  border:1px solid var(--tm-edge); border-radius:inherit;
+}
+.dock[data-material="css"] .actions {
+  background:var(--tm-glass); backdrop-filter:var(--tm-blur); -webkit-backdrop-filter:var(--tm-blur);
+}
+.dock[data-material="liquid"] .actions {background:var(--tm-glass)}
+.actions > :is(button,a) {
+  flex:1; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:var(--tm-xs);
+  font:inherit; color:inherit; background:transparent; border:0; min-height:44px;
+  border-radius:var(--tm-pill); padding:0; text-decoration:none;
+}
+.actions > :is(button,a):hover {background:var(--tm-strong)}
+.dock .actions > :is([aria-current="page"],[aria-pressed="true"]) {
+  background:var(--tm-hover); color:var(--tm-paper);
+}
+.actions > :is(button,a):focus-visible {outline:3px solid var(--tm-focus); outline-offset:2px}
+@media(max-width:360px){.actions svg{display:none}}

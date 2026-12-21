@@ -67,8 +67,19 @@ class SqliteTravelStoreTest {
         assertThat(reopened.findItinerary("traveler@example.test", 1)).hasValueSatisfying(draft -> {
             assertThat(draft.plan()).isEqualTo(changed);
             assertThat(draft.revision()).isEqualTo(1);
+            assertThat(draft.status()).isEqualTo(vn.travelmate.domain.model.SavedItinerary.Status.DRAFT);
             assertThat(draft.rules()).isEqualTo(original.rules());
         });
+        assertThat(reopened.confirmItinerary("traveler@example.test", 1, 1)).isTrue();
+        assertThat(new SqliteTravelStore(dataSource(database)).findItinerary("traveler@example.test", 1))
+                .hasValueSatisfying(confirmed -> {
+                    assertThat(confirmed.status()).isEqualTo(vn.travelmate.domain.model.SavedItinerary.Status.CONFIRMED);
+                    assertThat(confirmed.revision()).isEqualTo(2);
+                });
+        assertThat(reopened.updateItinerary("traveler@example.test", 1, 2, changed, "10:15 · Bảo tàng")).isTrue();
+        assertThat(new SqliteTravelStore(dataSource(database)).findItinerary("traveler@example.test", 1))
+                .hasValueSatisfying(reset -> assertThat(reset.status())
+                        .isEqualTo(vn.travelmate.domain.model.SavedItinerary.Status.DRAFT));
         assertThat(reopened.findByOwner("traveler@example.test"))
                 .filteredOn(trip -> trip.id() != DemoSavedItinerary.TRANSFER_TRIP_ID).extracting(trip -> trip.itinerary())
                 .containsExactly("Văn bản cũ", "10:15 · Bảo tàng");
