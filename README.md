@@ -56,6 +56,8 @@ mvn spring-boot:run
 | GET | `/api/session` | Trả danh tính, vai trò và thời điểm hết hạn của phiên hiện tại |
 | DELETE | `/api/session` | Hủy phiên hiện tại, xóa cookie phiên và trả `204` |
 | GET | `/api/trips` | Trả các chuyến đã lưu của tài khoản trong phiên, gồm `id`, `title`, `date`, `itinerary` |
+| GET | `/api/trips/{id}` | Trả một chuyến đã lưu thuộc tài khoản trong phiên. Chuyến không tồn tại hoặc ngoài quyền trả `404`. |
+| PUT | `/api/trips/{id}` | Cập nhật chuyến của tài khoản trong phiên bằng JSON `title`, `date` (`YYYY-MM-DD`), `itinerary`. Gửi `X-TravelMate-Request: 1`. Chuyến không tồn tại hoặc ngoài quyền trả `404`. |
 
 Gửi `X-TravelMate-Request: 1` với `POST` và `DELETE /api/session`. API riêng trả `401` với mã `SIGN_IN_REQUIRED` khi thiếu phiên hợp lệ. Sai thông tin đăng nhập trả `401` với mã `INVALID_CREDENTIALS`. Lỗi của các API này có các trường `status`, `code`, `message` và `fields`.
 
@@ -88,7 +90,7 @@ React → REST controller → ListAttractionsUseCase
 - Backend, chạy `mvn test` rồi `mvn package` trong `backend/`. Maven xuất JAR trong `backend/target/`.
 - Frontend, chạy `npm run build` trong `frontend/`. Vite xuất web tĩnh vào `frontend/dist/`. Khi triển khai, cấu hình máy chủ chuyển `/api` sang backend.
 
-Danh mục điểm tham quan mẫu nằm trong bộ nhớ. SQLite lưu tài khoản và lịch mẫu chỉ đọc để chạy thử vòng đời phiên.
+Danh mục điểm tham quan mẫu nằm trong bộ nhớ. SQLite lưu tài khoản và chuyến đi đã lưu, bao gồm các chỉnh sửa của chủ chuyến.
 
 ## Tạo repo GitHub
 

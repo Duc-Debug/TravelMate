@@ -8,6 +8,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.nio.file.Path;
+import java.sql.DriverManager;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -168,6 +169,37 @@ class SessionApiTest {
         assertThat(saved.statusCode()).isEqualTo(200);
         assertThat(saved.body()).contains("Updated museum");
         assertThat(get("/api/attractions", null).body()).contains("Updated museum");
+    }
+
+    @Test
+    void ownerCanUpdateAndReopenASavedTrip() throws Exception {
+        try (var connection = DriverManager.getConnection("jdbc:sqlite:" + directory.resolve("session-test.sqlite3"));
+             var statement = connection.prepareStatement("""
+                     INSERT INTO saved_trips (id, owner_email, title, trip_date, itinerary)
+                     VALUES (2, ?, 'Original trip', '2027-06-05', 'Morning itinerary')
+                     """)) {
+            statement.setString(1, TRAVELER_EMAIL);
+            statement.executeUpdate();
+        }
+        String owner = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        String path = "/api/trips/2";
+
+        var original = get(path, owner);
+        assertThat(original.statusCode()).isEqualTo(200);
+        assertThat(original.body()).contains("Original trip", "Morning itinerary");
+
+        var saved = put(path, owner, """
+                {"title":"Updated trip","date":"2027-06-06","itinerary":"Afternoon itinerary"}
+                """);
+        assertThat(saved.statusCode()).isEqualTo(200);
+        assertThat(saved.body()).contains("Updated trip", "2027-06-06", "Afternoon itinerary");
+
+        String newSession = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        var reopened = get(path, newSession);
+        assertThat(reopened.statusCode()).isEqualTo(200);
+        assertThat(reopened.body()).isEqualTo(saved.body());
+        assertThat(reopened.headers().firstValue("Cache-Control")).contains("no-store");
+        assertThat(get("/api/trips", newSession).body()).contains("Updated trip");
     }
 
     private HttpResponse<String> put(String path, String cookie, String json) throws Exception {
