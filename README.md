@@ -49,14 +49,16 @@ mvn spring-boot:run
 - `TRAVELMATE_SESSION_LIFETIME` mặc định là `30m` kể từ khi đăng nhập. Phiên nằm phía máy chủ và kết thúc khi đăng xuất, hết hạn hoặc backend khởi động lại. Tài khoản và lịch vẫn nằm trong SQLite.
 - Chỉ dùng tài khoản mẫu cho local/test. Khi chạy qua reverse proxy HTTPS, cấu hình máy chủ nhận diện HTTPS từ proxy tin cậy để cookie phiên có cờ `Secure`.
 
-### Thử chỉnh lịch mẫu cho US-06
+### Mở, sửa và lưu lịch trong SQLite
 
-1. Đăng nhập với `traveler@example.test` và chọn **Chỉnh lịch mẫu Đà Nẵng**. Lịch ban đầu phải hiện **Không phát hiện vi phạm**.
-2. Đổi giờ bắt đầu của Bảo tàng Điêu khắc Chăm thành **16:45**. Giao diện tự kiểm tra và hiển thị cảnh báo giờ mở cửa và khung giờ ngày. Đổi lại **09:00** để xóa cảnh báo.
-3. Đổi giờ bắt đầu của Chợ Hàn thành **09:15** để thấy cảnh báo trùng giờ và thiếu 40 phút di chuyển. Đổi lại **10:15** để xóa cảnh báo.
-4. Thêm **Ngũ Hành Sơn** vào ngày thứ hai lúc **10:00**. Giao diện báo vượt ngân sách 10.000 đồng. Xóa lượt mới để xóa cảnh báo.
+1. Đăng nhập với `traveler@example.test` và chọn **Mở lịch trình** trên chuyến **Một ngày ở Đà Nẵng**.
+2. Đổi giờ bắt đầu của Bảo tàng Điêu khắc Chăm từ **09:00** thành **16:45**. Giao diện báo vi phạm giờ mở cửa và khung giờ ngày.
+3. Chọn **Lưu bản nháp**. Quay lại danh sách rồi mở chuyến để thấy giờ **16:45** và các cảnh báo được tính lại.
+4. Sửa giờ thành **09:30**, thêm **Chợ Hàn** lúc **10:45** và lưu lại. Mở trang lại để kiểm tra cả hai lượt.
 
-Màn hình dùng dữ liệu mẫu có giờ mở cửa, phí và các chặng di chuyển để gọi API US-06. Các chỉnh sửa chỉ tồn tại trong màn hình hiện tại.
+Backend tự dùng giờ mở cửa, các chặng và ngân sách của chuyến để kiểm tra. Bản nháp có thể lưu khi còn cảnh báo. Nếu phiên khác đã thay đổi lịch, mở lại chuyến để lấy phiên bản mới nhất.
+
+Khi khởi động, SQLite tạo bảng `saved_trip_itineraries` bổ sung cho chuyến đã lưu. Bản ghi mẫu Đà Nẵng ban đầu được bổ sung dữ liệu có cấu trúc tự động. Các chuyến cũ chỉ có văn bản vẫn hiển thị phần tóm tắt gốc.
 
 ## API
 
@@ -77,9 +79,12 @@ Màn hình dùng dữ liệu mẫu có giờ mở cửa, phí và các chặng d
 | GET | `/api/trip-requirements/options` | Danh sách thành phố đang hoạt động, các điểm xuất phát theo thành phố và nhóm sở thích. |
 | POST | `/api/trip-requirements` | Lưu yêu cầu chuyến của tài khoản khách trong phiên. Gửi header `X-TravelMate-Request: 1`. |
 | GET | `/api/trip-requirements`, `/api/trip-requirements/{id}` | Liệt kê hoặc mở lại yêu cầu chuyến của tài khoản khách hiện tại. |
-| GET | `/api/trips` | Trả các chuyến đã lưu của tài khoản trong phiên, gồm `id`, `title`, `date`, `itinerary` |
+| GET | `/api/trips` | Trả các chuyến của tài khoản trong phiên, gồm `id`, `title`, `date`, `itinerary` và `editable` |
 | GET | `/api/trips/{id}` | Trả một chuyến đã lưu thuộc tài khoản trong phiên. Chuyến không tồn tại hoặc ngoài quyền trả `404`. |
 | PUT | `/api/trips/{id}` | Cập nhật chuyến của tài khoản trong phiên bằng JSON `title`, `date` (`YYYY-MM-DD`), `itinerary`. Gửi `X-TravelMate-Request: 1`. Chuyến không tồn tại hoặc ngoài quyền trả `404`. |
+| GET | `/api/trips/{tripId}/itinerary` | Mở lịch có cấu trúc của khách sở hữu chuyến, kèm phiên bản và danh sách điểm |
+| POST | `/api/trips/{tripId}/itinerary/check` | Kiểm tra `{ revision, plan }` theo dữ liệu đã lưu và trả danh sách vi phạm |
+| PUT | `/api/trips/{tripId}/itinerary` | Lưu bản nháp `{ revision, plan }`, trả phiên bản mới và danh sách vi phạm. Gửi `X-TravelMate-Request: 1`. |
 | POST | `/api/itineraries/check` | Nhận lịch đề xuất và dữ liệu chuyến đi, trả danh sách vi phạm. Xem [hợp đồng kiểm tra lịch](evaluation/README.md#kiểm-tra-vi-phạm-lịch). |
 
 Các thao tác ghi danh mục yêu cầu phiên quản trị viên, JSON và header `X-TravelMate-Request: 1`. Thiếu phiên trả `401`, sai quyền hoặc thiếu header trả `403`, mục không còn hoạt động trả `404`. Lỗi dữ liệu trả `400` kèm `fields`.
@@ -131,7 +136,7 @@ Xem [đặc tả yêu cầu](docs/srs.md) và [sơ đồ use case, sơ đồ l�
 - Frontend, chạy `npm run build` trong `frontend/`. Vite xuất web tĩnh vào `frontend/dist/`. Khi triển khai, cấu hình máy chủ chuyển `/api` sang backend.
 - Kiểm tra adapter US-06 của frontend bằng `node --test src/features/planner/api/itineraryApi.test.js` trong `frontend/`.
 
-SQLite tự tạo bảng `cities`, `interests` và `attractions` khi khởi động. Bốn nhóm mặc định là Văn hóa, Biển, Thiên nhiên và Ẩm thực. Khi nâng cấp, ứng dụng chuyển tên nhóm cũ sang khóa ngoại `attractions.interest_id` trong một giao dịch, giữ cả nhóm riêng và các điểm đã ngừng. Sao lưu tệp SQLite trước khi nâng cấp nếu cần quay về phiên bản dùng cột `interest`. Danh mục Đà Nẵng có sẵn cả khi tắt tài khoản demo. Khởi động lại không ghi đè thay đổi hoặc kích hoạt lại dữ liệu đã ngừng. SQLite cũng lưu tài khoản và chuyến đi đã lưu, bao gồm các chỉnh sửa của chủ chuyến.
+SQLite tự tạo bảng `cities`, `interests` và `attractions` khi khởi động. Bốn nhóm mặc định là Văn hóa, Biển, Thiên nhiên và Ẩm thực. Khi nâng cấp, ứng dụng chuyển tên nhóm cũ sang khóa ngoại `attractions.interest_id` trong một giao dịch, giữ cả nhóm riêng và các điểm đã ngừng. Sao lưu tệp SQLite trước khi nâng cấp nếu cần quay về phiên bản dùng cột `interest`. Danh mục Đà Nẵng có sẵn cả khi tắt tài khoản demo. Khởi động lại không ghi đè thay đổi hoặc kích hoạt lại dữ liệu đã ngừng. SQLite cũng lưu tài khoản, tóm tắt chuyến đi và bản nháp lịch có cấu trúc.
 
 ## Tạo repo GitHub
 

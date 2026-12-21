@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import vn.travelmate.adapter.in.web.controller.CatalogController;
 import vn.travelmate.adapter.in.web.controller.ItineraryCheckController;
+import vn.travelmate.adapter.in.web.controller.SavedItineraryController;
 import vn.travelmate.adapter.in.web.controller.SavedTripController;
 import vn.travelmate.adapter.in.web.controller.SessionController;
 import vn.travelmate.adapter.in.web.controller.TravelerRegistrationController;
@@ -20,8 +21,9 @@ import vn.travelmate.domain.exception.DomainException;
 import vn.travelmate.domain.exception.InvalidTripRequirements;
 
 @RestControllerAdvice(assignableTypes = {
-        SessionController.class, SavedTripController.class, CatalogController.class,
-        TravelerRegistrationController.class, ItineraryCheckController.class, TripRequirementsController.class
+        SessionController.class, SavedTripController.class, TravelerRegistrationController.class,
+        ItineraryCheckController.class, CatalogController.class, SavedItineraryController.class,
+        TripRequirementsController.class
 })
 public class SessionApiErrors {
     @ExceptionHandler(SessionApiException.class)
@@ -62,7 +64,8 @@ public class SessionApiErrors {
         var status = switch (exception.code()) {
             case "SIGN_IN_REQUIRED" -> HttpStatus.UNAUTHORIZED;
             case "FORBIDDEN" -> HttpStatus.FORBIDDEN;
-            case "NOT_FOUND" -> HttpStatus.NOT_FOUND;
+            case "NOT_FOUND", "ITINERARY_NOT_FOUND" -> HttpStatus.NOT_FOUND;
+            case "STALE_ITINERARY" -> HttpStatus.CONFLICT;
             default -> HttpStatus.BAD_REQUEST;
         };
         return error(status, exception.code(), exception.getMessage(), Map.of());

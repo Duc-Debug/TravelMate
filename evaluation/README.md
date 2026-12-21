@@ -60,7 +60,7 @@ Test baseline dùng bộ kiểm tra giả để cô lập hành vi thử vị tr
 
 ## Kiểm tra vi phạm lịch
 
-Web và bộ đánh giá dùng API `POST /api/itineraries/check` với JSON `{ "fixture": ..., "plan": [...] }`. API gọi use case Java để chạy quy tắc trong domain. `fixture` dùng cấu trúc bộ ca ở trên. Mỗi ngày trong `plan` có `date` và một trong hai trường: `attractionIds` để thử xếp theo giờ hợp lệ sớm nhất, hoặc `visits` gồm `attractionId` và `start` theo định dạng `HH:mm` để kiểm tra lịch đã có giờ.
+Bộ đánh giá dùng API `POST /api/itineraries/check` với JSON `{ "fixture": ..., "plan": [...] }`. API gọi use case Java để chạy quy tắc trong domain. `fixture` dùng cấu trúc bộ ca ở trên. Mỗi ngày trong `plan` có `date` và một trong hai trường: `attractionIds` để thử xếp theo giờ hợp lệ sớm nhất, hoặc `visits` gồm `attractionId` và `start` theo định dạng `HH:mm` để kiểm tra lịch đã có giờ. [Màn hình chỉnh lịch đã lưu](../README.md#mở-sửa-và-lưu-lịch-trong-sqlite) gọi cùng use case với dữ liệu chuyến lấy từ SQLite.
 
 Mỗi ngày trong `fixture.trip.days` có thể khai báo `startPointId` riêng. Nếu ngày bỏ trường này, API dùng `fixture.trip.startPointId`. Có thể bỏ điểm xuất phát cấp chuyến khi mọi ngày đều có điểm xuất phát riêng. Khai báo các chặng đầu theo đúng hướng từ điểm xuất phát của từng ngày. Các khung giờ mở cửa trong cùng ngày được phép tiếp giáp. Nếu chúng chồng lấn, API trả HTTP 400.
 

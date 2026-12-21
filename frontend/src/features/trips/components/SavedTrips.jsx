@@ -12,7 +12,7 @@ function TripDate({ date }) {
   return <time dateTime={date}>{dateFormat.format(value)}</time>
 }
 
-export default function SavedTrips({ onSessionEnded, onEditSample, onCreateTrip }) {
+export default function SavedTrips({ onSessionEnded, onOpenTrip, onCreateTrip }) {
   const { status, data: trips, retry } = useAsyncResource(getTrips, {
     initialData: emptyTrips,
     onUnauthorized: onSessionEnded,
@@ -31,7 +31,6 @@ export default function SavedTrips({ onSessionEnded, onEditSample, onCreateTrip 
       </div>
       <div className={styles.actions}>
         <button className="btn-primary" type="button" onClick={onCreateTrip}>Tạo chuyến</button>
-        <button className="btn-secondary" type="button" onClick={onEditSample}>Chỉnh lịch mẫu Đà Nẵng</button>
       </div>
       <AsyncState
         status={status}
@@ -51,6 +50,11 @@ export default function SavedTrips({ onSessionEnded, onEditSample, onCreateTrip 
               <h2>{trip.title}</h2>
               <TripDate date={trip.date} />
               <p className="card-itinerary">{trip.itinerary}</p>
+              {trip.editable ? (
+                <button className="btn-secondary" type="button" onClick={() => onOpenTrip(trip.id)}>
+                  Mở lịch trình
+                </button>
+              ) : <span className="badge badge-neutral">Chỉ có bản tóm tắt</span>}
             </li>
           ))}
         </ul>

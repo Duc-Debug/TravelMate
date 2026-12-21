@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { saveItinerary } from '../api/itineraryApi.js'
 import { useItineraryCheck } from '../hooks/useItineraryCheck.js'
 import { summarizeItinerary } from '../model/itinerarySummary.js'
 import { describeViolation, formatDay, formatVnd } from '../model/itineraryWarnings.js'
-import { attractionNames, createSampleDays, sampleFixture } from '../model/sampleItinerary.js'
 import ItineraryDay from './ItineraryDay.jsx'
 import ItinerarySummary from './ItinerarySummary.jsx'
 import styles from './ItineraryEditor.module.css'
 
-function CheckResults({ result, violations }) {
+function CheckResults({ result, violations, attractionNames }) {
   return (
     <aside className={`glass-panel ${styles.results}`} aria-labelledby="itinerary-check-title">
       <h2 id="itinerary-check-title">Kiểm tra lịch</h2>
@@ -16,7 +16,7 @@ function CheckResults({ result, violations }) {
         {result.status === 'incomplete' && <p className="alert alert-info">Nhập giờ bắt đầu cho các lượt tham quan.</p>}
         {result.status === 'empty' && <p className="alert alert-info">Thêm điểm tham quan để kiểm tra lịch.</p>}
         {result.status === 'error' && (
-          <p className="alert alert-danger">Không thể kiểm tra lịch. Vui lòng thử lại.</p>
+          <p className="alert alert-danger">{result.message ?? 'Không thể kiểm tra lịch. Vui lòng thử lại.'}</p>
         )}
         {result.status === 'ready' && (violations.length === 0 ? (
           <p className="alert alert-success">Không phát hiện vi phạm.</p>
@@ -37,7 +37,7 @@ function CheckResults({ result, violations }) {
           </>
         ))}
       </div>
-      {result.status === 'error' && (
+      {result.status === 'error' && !result.message && (
         <button type="button" className="btn-secondary" onClick={result.retry}>Thử lại</button>
       )}
     </aside>
@@ -47,29 +47,37 @@ function CheckResults({ result, violations }) {
 function parseBudgetInput(value) {
   if (value.trim() === '') return null
   const parsed = Number(value)
-  if (!Number.isInteger(parsed) || parsed < 0) return null
-  return parsed
+  return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null
 }
 
-export default function ItineraryEditor({ onBack }) {
-  const [days, setDays] = useState(createSampleDays)
-  const [budgetInput, setBudgetInput] = useState(String(sampleFixture.trip.budgetVnd))
-  const [lastValidBudget, setLastValidBudget] = useState(sampleFixture.trip.budgetVnd)
+export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
+  const [days, setDays] = useState(() => {
+    const planByDate = new Map(itinerary.plan.map((day) => [day.date, day.visits]))
+    return itinerary.days.map((day) => ({
+      ...day,
+      visits: (planByDate.get(day.date) ?? []).map((visit, index) => ({
+        ...visit, key: `saved-${index}`,
+      })),
+    }))
+  })
+  const [savedDays, setSavedDays] = useState(days)
+  const [revision, setRevision] = useState(itinerary.revision)
+  const [budgetInput, setBudgetInput] = useState(String(itinerary.budgetVnd))
+  const [lastValidBudget, setLastValidBudget] = useState(itinerary.budgetVnd)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const [stale, setStale] = useState(false)
   const nextVisit = useRef(0)
   const title = useRef(null)
-
-  const parsedBudget = parseBudgetInput(budgetInput)
-  const budgetVnd = parsedBudget ?? lastValidBudget
-  const budgetInvalid = parsedBudget === null
-
-  const activeFixture = useMemo(() => ({
-    ...sampleFixture,
-    trip: { ...sampleFixture.trip, budgetVnd },
-  }), [budgetVnd])
-
-  const summary = useMemo(() => summarizeItinerary(activeFixture, days), [activeFixture, days])
-  const result = useItineraryCheck(activeFixture, days)
+  const result = useItineraryCheck(itinerary.tripId, revision, days, onSessionEnded)
+  const budgetInvalid = parseBudgetInput(budgetInput) === null
+  const summary = useMemo(() => summarizeItinerary({
+    trip: { budgetVnd: lastValidBudget },
+    attractions: itinerary.attractions,
+    travelLegs: itinerary.travelLegs,
+  }, days), [itinerary, lastValidBudget, days])
   const violations = result.violations ?? []
+  const attractionNames = Object.fromEntries(itinerary.attractions.map(({ id, name }) => [id, name]))
 
   useEffect(() => { title.current.focus() }, [])
 
@@ -81,6 +89,7 @@ export default function ItineraryEditor({ onBack }) {
   }
 
   function changeDay(date, update) {
+    setSaveError('')
     setDays((current) => current.map((day) =>
       day.date === date ? { ...day, visits: update(day.visits) } : day))
   }
@@ -88,53 +97,61 @@ export default function ItineraryEditor({ onBack }) {
   function addVisit(date) {
     const key = ++nextVisit.current
     changeDay(date, (visits) => [
-      ...visits, { key, attractionId: sampleFixture.attractions[0].id, start: '' },
+      ...visits, { key, attractionId: itinerary.attractions[0].id, start: '' },
     ])
+  }
+
+  async function save() {
+    if (saving || stale || savedDays === days || result.status === 'incomplete') return
+    setSaving(true)
+    setSaveError('')
+    try {
+      const response = await saveItinerary(itinerary.tripId, revision, days)
+      setRevision(response.revision)
+      setSavedDays(days)
+    } catch (error) {
+      if (error.status === 401) return onSessionEnded()
+      if (error.status === 409) setStale(true)
+      setSaveError(error.message)
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
     <section className={styles.editor} aria-labelledby="itinerary-editor-title">
       <header className={styles.header}>
-        <button className="btn-ghost" type="button" onClick={onBack}>← Chuyến đi của tôi</button>
+        <button className="btn-ghost" type="button" disabled={saving} onClick={onBack}>← Chuyến đi của tôi</button>
         <h1 id="itinerary-editor-title" tabIndex={-1} ref={title}>Chỉnh lịch trình</h1>
-        <p>Đà Nẵng · Lịch mẫu · Ngân sách {formatVnd(budgetVnd)}</p>
+        <p>{itinerary.title} · Ngân sách đã lưu {formatVnd(itinerary.budgetVnd)}</p>
         <div className={styles.budgetControl}>
-          <label htmlFor="trip-budget-input">Ngân sách toàn chuyến (VND)</label>
-          <input
-            id="trip-budget-input"
-            type="number"
-            min="0"
-            step="1000"
-            inputMode="numeric"
-            value={budgetInput}
-            aria-invalid={budgetInvalid}
-            aria-describedby={budgetInvalid ? 'trip-budget-error' : undefined}
-            onChange={handleBudgetChange}
-          />
-          {budgetInvalid && (
-            <span id="trip-budget-error" className={styles.fieldError} role="alert">
-              Nhập số nguyên không âm (ví dụ 100000 hoặc 70000).
-            </span>
-          )}
+          <label htmlFor="trip-budget-input">Thử ngân sách trong bảng tổng hợp (VND)</label>
+          <input id="trip-budget-input" type="number" min="0" step="1" inputMode="numeric"
+            value={budgetInput} aria-invalid={budgetInvalid}
+            aria-describedby={budgetInvalid ? 'trip-budget-error' : 'trip-budget-hint'}
+            onChange={handleBudgetChange} />
+          <p id="trip-budget-hint" className={styles.muted}>Kiểm tra lịch và lưu bản nháp dùng ngân sách đã lưu.</p>
+          {budgetInvalid && <span id="trip-budget-error" className={styles.fieldError} role="alert">
+            Nhập ngân sách là số nguyên không âm.
+          </span>}
         </div>
-        <p className={styles.muted}>Thay đổi trên màn hình này chỉ dùng để kiểm tra lịch mẫu.</p>
+        <button className="btn-primary" type="button" onClick={save}
+          disabled={saving || stale || savedDays === days || result.status === 'incomplete'}>
+          {saving ? 'Đang lưu…' : 'Lưu bản nháp'}
+        </button>
+        {saveError && <p className="alert alert-danger" role="alert">{saveError}</p>}
+        {savedDays === days && revision > itinerary.revision && (
+          <p className="alert alert-success" role="status">Đã lưu bản nháp.</p>
+        )}
       </header>
       <div className={styles.layout}>
-        <div className={styles.days}>
-          {days.map((day, index) => (
-            <ItineraryDay
-              key={day.date}
-              day={day}
-              summary={summary.days[index]}
-              violations={violations}
-              onChange={changeDay}
-              onAdd={addVisit}
-            />
-          ))}
-        </div>
+        <fieldset className={styles.days} disabled={saving}>
+          {days.map((day, index) => <ItineraryDay key={day.date} day={day} summary={summary.days[index]} violations={violations}
+            attractions={itinerary.attractions} onChange={changeDay} onAdd={addVisit} />)}
+        </fieldset>
         <div className={styles.sidebar}>
+          <CheckResults result={result} violations={violations} attractionNames={attractionNames} />
           <ItinerarySummary summary={summary.trip} />
-          <CheckResults result={result} violations={violations} />
         </div>
       </div>
     </section>
