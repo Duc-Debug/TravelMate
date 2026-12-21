@@ -28,6 +28,14 @@ export async function signIn(email, password) {
   }))
 }
 
+export async function registerTraveler(email, password) {
+  await request('/api/accounts', {
+    method: 'POST',
+    headers: { ...requestHeader, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  })
+}
+
 export async function signOut() {
   await request(sessionPath, { method: 'DELETE', headers: requestHeader })
 }

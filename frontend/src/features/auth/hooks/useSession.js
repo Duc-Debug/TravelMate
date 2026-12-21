@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { getSession, signOut } from '../api/authApi.js'
 
 function screenPath(session) {
-  if (!session) return '/sign-in'
+  if (!session) return window.location.pathname === '/register' ? '/register' : '/sign-in'
   return session.role === 'ADMINISTRATOR' ? '/catalog' : '/trips'
 }
 

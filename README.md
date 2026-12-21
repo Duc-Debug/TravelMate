@@ -56,6 +56,7 @@ mvn spring-boot:run
 | POST | `/api/cities`, `/api/attractions` | Thêm thành phố hoặc điểm, trả `201` |
 | PUT | `/api/cities/{id}`, `/api/attractions/{id}` | Sửa thành phố hoặc điểm, trả `200` |
 | PATCH | `/api/cities/{id}`, `/api/attractions/{id}` | Ngừng sử dụng với `{"active":false}`, trả `204` |
+| POST | `/api/accounts` | Khách chưa đăng nhập gửi JSON `email` và `password` để tạo tài khoản. Trả `201` khi tạo thành công và `409 EMAIL_ALREADY_REGISTERED` nếu email đã tồn tại. |
 | POST | `/api/session` | Nhận JSON `email`, `password`. Trả `email`, `role`, `expiresAt` và cookie phiên khi thành công |
 | GET | `/api/session` | Trả danh tính, vai trò và thời điểm hết hạn của phiên hiện tại |
 | DELETE | `/api/session` | Hủy phiên hiện tại, xóa cookie phiên và trả `204` |
@@ -68,7 +69,7 @@ Các thao tác ghi danh mục yêu cầu phiên quản trị viên, JSON và hea
 - Ví dụ điểm tại Đà Nẵng dùng `{"cityId":"danang","name":"Bảo tàng","interestId":"culture","visitMinutes":45,"estimatedCostVnd":0}`. Số phút là số nguyên dương, phí là số nguyên VND không âm. Khi sửa có thể bỏ qua `cityId` để giữ thành phố cũ.
 - Ngừng thành phố ẩn các điểm trực thuộc khỏi danh mục đang hoạt động. Nội dung lịch cũ giữ nguyên. Lịch mẫu mới lưu cả tên và phí tại thời điểm tạo. Lịch cũ thiếu phí không tự lấy giá hiện tại.
 
-Gửi `X-TravelMate-Request: 1` với `POST` và `DELETE /api/session`. API riêng trả `401` với mã `SIGN_IN_REQUIRED` khi thiếu phiên hợp lệ. Sai thông tin đăng nhập trả `401` với mã `INVALID_CREDENTIALS`. Lỗi của các API này có các trường `status`, `code`, `message` và `fields`.
+Gửi `X-TravelMate-Request: 1` với `POST /api/accounts`, `POST /api/session` và `DELETE /api/session`. Đăng ký tạo tài khoản `TRAVELER`. Người dùng đăng nhập riêng qua `/api/session`. API riêng trả `401` với mã `SIGN_IN_REQUIRED` khi thiếu phiên hợp lệ. Sai thông tin đăng nhập trả `401` với mã `INVALID_CREDENTIALS`. Lỗi của các API này có các trường `status`, `code`, `message` và `fields`.
 
 ## Kiến trúc backend
 
