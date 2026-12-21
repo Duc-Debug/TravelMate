@@ -6,6 +6,7 @@ import {
   saveOpeningHours,
   saveTravelLegs,
 } from '../api/catalogApi.js'
+import styles from './Catalog.module.css'
 
 const dayLabels = {
   MONDAY: 'Thứ Hai',
@@ -140,16 +141,25 @@ export default function ScheduleDataPanel({ city, attractions, onSessionEnded })
   if (!city) return null
 
   const sources = [
-    ...(legsData?.startPoints ?? []).map((point) => ({ kind: 'START_POINT', id: point.id, label: `Xuất phát: ${point.name}` })),
-    ...(legsData?.attractions ?? []).map((item) => ({ kind: 'ATTRACTION', id: item.id, label: item.name })),
+    ...(legsData?.startPoints ?? []).map((point) => ({
+      kind: 'START_POINT',
+      id: point.id,
+      label: `Xuất phát: ${point.name}`,
+    })),
+    ...(legsData?.attractions ?? []).map((item) => ({
+      kind: 'ATTRACTION',
+      id: item.id,
+      label: item.name,
+    })),
   ]
 
   return (
     <section className="catalog stack-lg" aria-labelledby="schedule-data-title">
       <div className="catalog-header">
         <div>
+          <span className="badge">Dữ liệu lập lịch · {city.name}</span>
           <h2 id="schedule-data-title">Giờ mở cửa và chặng di chuyển</h2>
-          <p>Khai báo khung giờ mở cửa theo thứ, ngày nghỉ và thời gian di chuyển có hướng cho {city.name}.</p>
+          <p>Khai báo khung giờ mở cửa theo thứ, ngày nghỉ và thời gian di chuyển có hướng.</p>
         </div>
       </div>
 
@@ -158,8 +168,11 @@ export default function ScheduleDataPanel({ city, attractions, onSessionEnded })
 
       {attractions.length > 0 && (
         <form className="glass-panel stack" onSubmit={submitOpeningHours}>
-          <div className="catalog-header">
-            <h3>Khung mở cửa theo điểm tham quan</h3>
+          <div className="section-header">
+            <div>
+              <h3>Khung mở cửa theo điểm tham quan</h3>
+              <p>Hỗ trợ nhiều khung giờ mỗi ngày hoặc đánh dấu nghỉ cả ngày.</p>
+            </div>
             <label className="filter">
               Điểm tham quan
               <select
@@ -172,28 +185,57 @@ export default function ScheduleDataPanel({ city, attractions, onSessionEnded })
               </select>
             </label>
           </div>
+
           <div className="stack-sm">
             {days.map((day) => (
-              <div key={day.dayOfWeek} className="cluster">
-                <strong>{dayLabels[day.dayOfWeek] ?? day.dayOfWeek}</strong>
-                <label className="cluster">
-                  <input
-                    type="checkbox"
-                    checked={day.closed}
-                    onChange={(event) =>
-                      updateDay(day.dayOfWeek, (current) => ({
-                        ...current,
-                        closed: event.target.checked,
-                        windows: event.target.checked ? [] : current.windows,
-                      }))
-                    }
-                  />
-                  Nghỉ cả ngày
-                </label>
-                {!day.closed && (
-                  <>
+              <div key={day.dayOfWeek} className={`surface-subtle ${styles.scheduleDayRow}`}>
+                <div className={styles.scheduleDayHead}>
+                  <div className="cluster">
+                    <strong>{dayLabels[day.dayOfWeek] ?? day.dayOfWeek}</strong>
+                    {day.closed ? (
+                      <span className="badge badge-neutral">Nghỉ cả ngày</span>
+                    ) : day.windows.length > 0 ? (
+                      <span className="badge badge-success">{day.windows.length} khung mở</span>
+                    ) : (
+                      <span className="badge badge-warning">Chưa khai báo</span>
+                    )}
+                  </div>
+                  <div className="cluster">
+                    <label className="checkbox-pill">
+                      <input
+                        type="checkbox"
+                        checked={day.closed}
+                        onChange={(event) =>
+                          updateDay(day.dayOfWeek, (current) => ({
+                            ...current,
+                            closed: event.target.checked,
+                            windows: event.target.checked ? [] : current.windows,
+                          }))
+                        }
+                      />
+                      Nghỉ cả ngày
+                    </label>
+                    {!day.closed && (
+                      <button
+                        type="button"
+                        className="btn-secondary btn-sm"
+                        onClick={() =>
+                          updateDay(day.dayOfWeek, (current) => ({
+                            ...current,
+                            windows: [...current.windows, { openTime: '08:00', closeTime: '17:00' }],
+                          }))
+                        }
+                      >
+                        + Khung giờ
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {!day.closed && day.windows.length > 0 && (
+                  <div className={styles.scheduleWindows}>
                     {day.windows.map((window, index) => (
-                      <span key={index} className="cluster">
+                      <span key={index} className={styles.windowChip}>
                         <input
                           type="time"
                           aria-label={`${dayLabels[day.dayOfWeek]} mở ${index + 1}`}
@@ -235,41 +277,46 @@ export default function ScheduleDataPanel({ city, attractions, onSessionEnded })
                         </button>
                       </span>
                     ))}
-                    <button
-                      type="button"
-                      className="btn-secondary btn-sm"
-                      onClick={() =>
-                        updateDay(day.dayOfWeek, (current) => ({
-                          ...current,
-                          windows: [...current.windows, { openTime: '08:00', closeTime: '17:00' }],
-                        }))
-                      }
-                    >
-                      + Khung giờ
-                    </button>
-                  </>
+                  </div>
                 )}
               </div>
             ))}
           </div>
-          <div>
+
+          <div className="panel-footer">
+            <span className="field-hint">Các khung giờ trong cùng ngày không được chồng lên nhau.</span>
             <button type="submit" className="btn-primary" disabled={status === 'saving'}>
-              Lưu giờ mở cửa
+              {status === 'saving' ? 'Đang lưu…' : 'Lưu giờ mở cửa'}
             </button>
           </div>
         </form>
       )}
 
       <div className="glass-panel stack">
-        <h3>Điểm xuất phát và chặng di chuyển</h3>
-        <form className="cluster" onSubmit={addStartPoint}>
-          <label className="filter">
+        <div className="section-header">
+          <div>
+            <h3>Điểm xuất phát và chặng di chuyển</h3>
+            <p>Khai báo số phút di chuyển theo từng chiều. Chặng để trống sẽ được đánh dấu thiếu.</p>
+          </div>
+        </div>
+
+        {(legsData?.startPoints ?? []).length > 0 && (
+          <div className="cluster">
+            <span className="field-hint">Điểm xuất phát hiện có:</span>
+            {legsData.startPoints.map((point) => (
+              <span key={point.id} className="badge badge-neutral">{point.name}</span>
+            ))}
+          </div>
+        )}
+
+        <form className={styles.startPointForm} onSubmit={addStartPoint}>
+          <label className={`filter ${styles.startPointField}`}>
             Thêm điểm xuất phát mới
             <input
               type="text"
               value={newStartPoint}
               onChange={(event) => setNewStartPoint(event.target.value)}
-              placeholder="Ví dụ: Ga Đà Nẵng"
+              placeholder="Ví dụ: Ga Đà Nẵng, Sân bay…"
             />
           </label>
           <button type="submit" className="btn-secondary" disabled={status === 'saving'}>
@@ -284,33 +331,45 @@ export default function ScheduleDataPanel({ city, attractions, onSessionEnded })
                 Còn {legsData.missingLegs.length} chặng chưa khai báo số phút (khác với chặng 0 phút).
               </p>
             )}
-            <div className="stack-sm">
+            <div className={styles.legGrid}>
               {sources.map((from) =>
                 legsData.attractions
                   .filter((to) => !(from.kind === 'ATTRACTION' && from.id === to.id))
                   .map((to) => {
                     const key = `${from.kind}:${from.id}->${to.id}`
+                    const rawValue = legInputs[key] ?? ''
+                    const isConfigured = rawValue.trim() !== ''
                     return (
-                      <label key={key} className="cluster">
-                        <span>{from.label} → {to.name} (phút)</span>
-                        <input
-                          type="number"
-                          min="0"
-                          step="1"
-                          placeholder="Chưa nhập"
-                          value={legInputs[key] ?? ''}
-                          onChange={(event) =>
-                            setLegInputs((previous) => ({ ...previous, [key]: event.target.value }))
-                          }
-                        />
+                      <label key={key} className={`surface-subtle ${styles.legCard}`}>
+                        <span className={styles.legRoute}>
+                          <span>{from.label} → {to.name}</span>
+                          <span className={isConfigured ? 'badge badge-success' : 'badge badge-warning'}>
+                            {isConfigured ? 'Đã nhập' : 'Thiếu'}
+                          </span>
+                        </span>
+                        <span className={styles.legInputRow}>
+                          <input
+                            type="number"
+                            min="0"
+                            step="1"
+                            className={styles.legInput}
+                            placeholder="Chưa nhập"
+                            value={rawValue}
+                            onChange={(event) =>
+                              setLegInputs((previous) => ({ ...previous, [key]: event.target.value }))
+                            }
+                          />
+                          <span className={styles.legUnit}>phút</span>
+                        </span>
                       </label>
                     )
                   })
               )}
             </div>
-            <div>
+            <div className="panel-footer">
+              <span className="field-hint">Nhập 0 nếu hai điểm nằm cạnh nhau; để trống nếu chưa có dữ liệu.</span>
               <button type="submit" className="btn-primary" disabled={status === 'saving'}>
-                Lưu chặng di chuyển
+                {status === 'saving' ? 'Đang lưu…' : 'Lưu chặng di chuyển'}
               </button>
             </div>
           </form>

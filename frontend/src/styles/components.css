@@ -425,3 +425,54 @@ dd {
   background: var(--color-brand);
   border: 2px solid var(--color-bg);
 }
+
+.surface-subtle {
+  padding: var(--space-4);
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.checkbox-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height-sm);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-raised);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.checkbox-pill:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-hover);
+}
+
+.checkbox-pill input[type="checkbox"] {
+  width: 1.05rem;
+  height: 1.05rem;
+  min-height: auto;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--color-brand);
+}
+
+.panel-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+input[type="time"],
+input[type="number"] {
+  font-variant-numeric: tabular-nums;
+}
