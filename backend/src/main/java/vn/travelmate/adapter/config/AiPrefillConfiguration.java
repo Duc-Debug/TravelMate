@@ -6,8 +6,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import tools.jackson.databind.ObjectMapper;
+import vn.travelmate.application.port.in.PrefillTripRequirementsUseCase;
+import vn.travelmate.application.port.in.TripRequirementsUseCase;
 import vn.travelmate.adapter.out.ai.ChatCompletionsTripRequirementsExtractor;
 import vn.travelmate.application.port.out.TripRequirementsExtractor;
+import vn.travelmate.application.service.PrefillTripRequirementsService;
+import vn.travelmate.domain.policy.TripPrefillPolicy;
 
 @Configuration(proxyBeanMethods = false)
 public class AiPrefillConfiguration {
@@ -20,5 +24,10 @@ public class AiPrefillConfiguration {
             ObjectMapper mapper) {
         var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
         return new ChatCompletionsTripRequirementsExtractor(client, mapper, endpoint, apiKey, model, timeout);
+    }
+
+    @Bean
+    PrefillTripRequirementsUseCase prefillTripRequirements(TripRequirementsUseCase trips, TripRequirementsExtractor extractor) {
+        return new PrefillTripRequirementsService(trips, extractor, new TripPrefillPolicy());
     }
 }
