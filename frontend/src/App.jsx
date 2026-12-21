@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ArrowRight, LockKeyhole, MapPin, Send } from 'lucide-react'
 import AttractionCards from './AttractionCards.jsx'
 import CatalogAdmin from './CatalogAdmin.jsx'
 import { SavedItineraryPage, SavedItineraries } from './SavedItineraries.jsx'
@@ -17,13 +18,15 @@ export default function App() {
     <>
       <header className="site-header">
         <div className="container site-header-inner">
-          <a className="brand" href="/"><span className="brand-mark" aria-hidden="true">T</span>TravelMate</a>
+          <a className="brand" href="/"><span className="brand-mark"><Send aria-hidden="true" /></span>TravelMate</a>
           <nav className="site-nav" aria-label="Điều hướng chính">
             <a href="/" aria-current={path === '' ? 'page' : undefined}>Khám phá</a>
             <a href="/goi-y" aria-current={path === '/goi-y' ? 'page' : undefined}>Gợi ý</a>
             <a href="/lich-trinh" aria-current={path === '/lich-trinh' || itinerary ? 'page' : undefined}>Lịch đã lưu</a>
-            <a href="/quan-tri" aria-current={path === '/quan-tri' ? 'page' : undefined}>Quản trị danh mục</a>
           </nav>
+          <a className="admin-nav" href="/quan-tri" aria-current={path === '/quan-tri' ? 'page' : undefined}>
+            <LockKeyhole aria-hidden="true" /> Quản trị danh mục
+          </a>
         </div>
       </header>
       <main className="container">{page}</main>
@@ -68,22 +71,28 @@ function PublicCatalog() {
   return (
     <>
       <section className="intro" aria-labelledby="destination-title">
-        <h1 id="destination-title">Khám phá cùng TravelMate</h1>
-        <p>Xem các điểm tham quan theo sở thích, thời lượng và chi phí dự kiến.</p>
+        <div className="intro-content">
+          <span className="hero-location"><MapPin aria-hidden="true" /> Đà Nẵng, Việt Nam</span>
+          <h1 id="destination-title">Khám phá cùng<br />TravelMate</h1>
+          <p>Tìm điểm tham quan theo sở thích, thời lượng và chi phí dự kiến.</p>
+          <a className="button button-lime" href="/goi-y"><ArrowRight aria-hidden="true" /> Tạo lịch của bạn</a>
+        </div>
       </section>
       <section className="catalog" aria-labelledby="catalog-title">
         <div className="catalog-header">
           <div>
             <h2 id="catalog-title">Điểm tham quan</h2>
+            {request.status === 'ready' && <p>{visibleAttractions.length} điểm trong danh mục</p>}
           </div>
           {request.status === 'ready' && interests.length > 0 && (
-            <label className="filter">
-              Sở thích
-              <select value={interest} onChange={(event) => setInterest(event.target.value)}>
-                <option value="">Tất cả</option>
-                {interests.map((item) => <option key={item} value={item}>{item}</option>)}
-              </select>
-            </label>
+            <div className="interest-filters" role="group" aria-label="Sở thích">
+              <span aria-hidden="true">Sở thích</span>
+              {['', ...interests].map((item) => (
+                <button type="button" key={item} aria-pressed={interest === item} onClick={() => setInterest(item)}>
+                  {item || 'Tất cả'}
+                </button>
+              ))}
+            </div>
           )}
         </div>
         {request.status === 'loading' && <p role="status">Đang tải danh mục…</p>}

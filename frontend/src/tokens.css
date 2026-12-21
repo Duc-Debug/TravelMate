@@ -1,0 +1,28 @@
+:root {
+  --font-body: 'Inter Variable', system-ui, sans-serif;
+  --font-display: var(--font-body);
+  --color-page: oklch(0.973 0.009 173);
+  --color-surface: oklch(1 0 0);
+  --color-ink: oklch(0.276 0.041 179);
+  --color-muted: oklch(0.465 0.041 175);
+  --color-line: oklch(0.907 0.024 174);
+  --color-green: oklch(0.284 0.052 178);
+  --color-green-hover: oklch(0.364 0.062 176);
+  --color-green-tint: oklch(0.404 0.065 175);
+  --color-link: oklch(0.414 0.089 174);
+  --color-mint: oklch(0.943 0.026 171);
+  --color-lime: oklch(0.921 0.173 126);
+  --color-focus: oklch(0.53 0.124 169);
+  --color-on-dark: oklch(0.929 0.018 172);
+  --color-danger: oklch(0.452 0.147 30);
+  --color-danger-bg: oklch(0.953 0.027 34);
+  --color-culture: oklch(0.423 0.098 286);
+  --color-culture-bg: oklch(0.942 0.031 286);
+  --color-food: oklch(0.441 0.104 53);
+  --color-food-bg: oklch(0.948 0.047 67);
+  --color-scrim: oklch(0.25 0.048 181 / 0.97);
+  --color-scrim-light: oklch(0.25 0.048 181 / 0.18);
+  --radius-panel: 1.125rem;
+  --radius-field: 0.625rem;
+  --radius-pill: 100vmax;
+}

@@ -48,6 +48,11 @@ Nhập mã vừa tạo tại [Quản trị danh mục](http://localhost:5173/qua
 
 Danh mục được lưu mặc định tại `backend/data/travelmate.mv.db` khi chạy từ `backend/`. Điểm đến và ba điểm tham quan mẫu ở Đà Nẵng được tạo khi khởi tạo cơ sở dữ liệu.
 
+### Nguồn ảnh
+
+- Ảnh Cầu Rồng do Daderot chụp, được chuyển sang WebP từ [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Dragon_Bridge_at_night_(Danang)_-_DSC02098.JPG), giấy phép [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- Ảnh Mỹ Khê, Bảo tàng Đà Nẵng và Chợ Cồn là hình minh họa tạo bằng AI.
+
 ## REST API
 
 | Phương thức | Đường dẫn | Kết quả |
