@@ -3,6 +3,7 @@ package vn.travelmate.adapter.out.sqlite;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 import vn.travelmate.adapter.out.memory.InMemoryAttractionCatalog;
 import vn.travelmate.domain.model.Attraction;
 import vn.travelmate.domain.model.ItineraryCheck.AttractionRules;
@@ -22,6 +23,22 @@ final class DemoSavedItinerary {
     static final Rules RULES = rules(place(MUSEUM.id(), MUSEUM.name(), MUSEUM.estimatedCostVnd(), MUSEUM.visitMinutes(), 1020));
     static final Rules LEGACY_RULES = rules(place("museum", "Bảo tàng Điêu khắc Chăm", 60000, 45, 1020));
     static final List<PlanDay> PLAN = List.of(new PlanDay(DATE, List.of(new Visit(MUSEUM.id(), 540))));
+    static final long TRANSFER_TRIP_ID = 8008;
+    static final String TRANSFER_TITLE = "Hai ngày ở Đà Nẵng";
+    private static final LocalDate NEXT_DATE = DATE.plusDays(1);
+    static final Rules TRANSFER_RULES = new Rules(RULES.budgetVnd(),
+            Map.of(DATE, RULES.days().get(DATE), NEXT_DATE, new DayRules("station", new Window(540, 560))),
+            RULES.attractions().stream().map(place -> {
+                var attraction = place.rules();
+                var windows = attraction.openingWindows().get(DATE);
+                return new Place(place.id(), place.name(), new AttractionRules(attraction.active(),
+                        attraction.visitMinutes(), attraction.feeVnd(), Map.of(DATE, windows, NEXT_DATE, windows)));
+            }).toList(),
+            Stream.concat(RULES.travelLegs().stream(),
+                    Stream.of(new TravelLeg("station", MUSEUM.id(), 0),
+                            new TravelLeg("station", "market", 10), new TravelLeg("station", "mountain", 25))).toList());
+    static final List<PlanDay> TRANSFER_PLAN =
+            List.of(PLAN.getFirst(), new PlanDay(NEXT_DATE, List.of()));
 
     private DemoSavedItinerary() {}
 

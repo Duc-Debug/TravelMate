@@ -37,7 +37,7 @@ class SqliteTravelStoreTest {
         reopened.seedDemo(UUID.randomUUID().toString(), administratorPassword);
         assertThat(reopened.authenticate("traveler@example.test", travelerPassword)).hasValueSatisfying(
                 identity -> assertThat(identity.role()).isEqualTo(Role.TRAVELER));
-        assertThat(reopened.findByOwner("traveler@example.test")).singleElement().satisfies(
+        assertThat(reopened.findByOwner("traveler@example.test")).filteredOn(trip -> trip.id() == 1).singleElement().satisfies(
                 trip -> assertThat(trip.itinerary()).isEqualTo("Lịch đã lưu"));
         assertThat(reopened.findByOwner("admin@example.test")).isEmpty();
     }
@@ -69,7 +69,8 @@ class SqliteTravelStoreTest {
             assertThat(draft.revision()).isEqualTo(1);
             assertThat(draft.rules()).isEqualTo(original.rules());
         });
-        assertThat(reopened.findByOwner("traveler@example.test")).extracting(trip -> trip.itinerary())
+        assertThat(reopened.findByOwner("traveler@example.test"))
+                .filteredOn(trip -> trip.id() != DemoSavedItinerary.TRANSFER_TRIP_ID).extracting(trip -> trip.itinerary())
                 .containsExactly("Văn bản cũ", "10:15 · Bảo tàng");
         assertThat(reopened.findItinerary("traveler@example.test", 2)).isEmpty();
     }

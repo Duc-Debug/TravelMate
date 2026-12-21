@@ -79,6 +79,7 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
                 statement.executeUpdate();
             }
             createDemoItineraryIfPresent(connection);
+            seedTransferDemo(connection);
             connection.commit();
         }
     }
@@ -99,6 +100,28 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
             statement.setString(6, DemoSavedItinerary.SUMMARY);
             statement.setString(7, DemoSavedItinerary.LEGACY_SUMMARY);
             statement.executeUpdate();
+        }
+    }
+
+    private void seedTransferDemo(Connection connection) throws SQLException {
+        try (var trip = connection.prepareStatement("""
+                INSERT INTO saved_trips (id, owner_email, title, trip_date, itinerary)
+                VALUES (?, 'traveler@example.test', ?, ?, ?)
+                ON CONFLICT(id) DO NOTHING
+                """)) {
+            trip.setLong(1, DemoSavedItinerary.TRANSFER_TRIP_ID);
+            trip.setString(2, DemoSavedItinerary.TRANSFER_TITLE);
+            trip.setString(3, DemoSavedItinerary.DATE.toString());
+            trip.setString(4, DemoSavedItinerary.SUMMARY);
+            if (trip.executeUpdate() == 0) return;
+        }
+        try (var itinerary = connection.prepareStatement("""
+                INSERT INTO saved_trip_itineraries (trip_id, rules_json, plan_json) VALUES (?, ?, ?)
+                """)) {
+            itinerary.setLong(1, DemoSavedItinerary.TRANSFER_TRIP_ID);
+            itinerary.setString(2, JSON.writeValueAsString(DemoSavedItinerary.TRANSFER_RULES));
+            itinerary.setString(3, JSON.writeValueAsString(DemoSavedItinerary.TRANSFER_PLAN));
+            itinerary.executeUpdate();
         }
     }
 
