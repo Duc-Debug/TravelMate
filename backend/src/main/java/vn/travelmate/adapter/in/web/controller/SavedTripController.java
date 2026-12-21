@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.travelmate.adapter.in.web.exception.SessionApiException;
+import vn.travelmate.adapter.in.web.validation.SavedTripRequestValidator;
 import vn.travelmate.adapter.in.web.validation.WriteRequestValidator;
 import vn.travelmate.application.port.in.ListSavedTripsUseCase;
 import vn.travelmate.application.port.in.ManageSavedTripUseCase;
@@ -47,11 +48,12 @@ public class SavedTripController {
             @RequestHeader(name = WriteRequestValidator.HEADER, required = false) String requestHeader,
             @RequestBody TripUpdateRequest request) {
         WriteRequestValidator.requireHeader(requestHeader);
-        var saved = trip.update(id, new UpdateTrip(request.title(), request.date(), request.itinerary()));
+        LocalDate date = SavedTripRequestValidator.validateDate(request.date());
+        var saved = trip.update(id, new UpdateTrip(request.title(), date, request.itinerary()));
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(TripResponse.from(saved));
     }
 
-    public record TripUpdateRequest(String title, LocalDate date, String itinerary) {
+    public record TripUpdateRequest(String title, String date, String itinerary) {
     }
 
     public record TripResponse(long id, String title, LocalDate date, String itinerary) {
