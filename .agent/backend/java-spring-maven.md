@@ -6,13 +6,13 @@ These rules apply to `backend/`. Use Java 21, Spring Boot 4.1, and Maven as alre
 
 ## Implementation rules
 
-- Keep the package layout defined in [../architecture/hexagonal.md](../architecture/hexagonal.md).
-- Use constructor injection. Configuration creates or composes dependencies; application services remain framework-free.
-- Keep controllers thin: validate and map HTTP input, call one input port, and map the result to the documented response.
-- Keep request/response DTOs in the inbound HTTP adapter. Never expose persistence entities or external SDK models as an API contract.
+- Keep the package layout defined in [../architecture/hexagonal.md](../architecture/hexagonal.md) (`domain.{model,validation,exception,policy}`, `application.{port.in,port.out,service,exception}`, `adapter.{in.web.{controller,dto,validation,exception},out.{sqlite,memory,security},config}`).
+- Use constructor injection. Configuration creates or composes dependencies; domain and application services remain framework-free.
+- Keep controllers thin in `adapter.in.web.controller`: delegate transport validation to `adapter.in.web.validation`, call one input port, and map the result to the documented response.
+- Keep request/response DTOs in the inbound HTTP adapter (`adapter.in.web.dto` or nested in controllers). Never expose persistence entities or external SDK models as an API contract.
 - Use descriptive names, immutable values where practical, and focused methods. Do not add code comments or commented-out code.
-- Validate external input at the inbound boundary and preserve domain invariants in domain types.
-- Map failures to a consistent HTTP error contract defined in [../quality/api-contracts.md](../quality/api-contracts.md).
+- Validate transport input at the inbound boundary (`adapter.in.web.validation`) and enforce domain invariants in `domain.model` / `domain.validation`.
+- Map failures to a consistent HTTP error contract in `adapter.in.web.exception` as defined in [../quality/api-contracts.md](../quality/api-contracts.md).
 
 ## Verification
 

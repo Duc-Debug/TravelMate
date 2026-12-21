@@ -1,11 +1,11 @@
-package vn.travelmate.adapter.in.web;
+package vn.travelmate.adapter.in.web.controller;
 
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.travelmate.application.port.in.ListAttractionsUseCase;
-import vn.travelmate.domain.Attraction;
+import vn.travelmate.domain.model.Attraction;
 
 @RestController
 @RequestMapping("/api/attractions")

@@ -1,10 +1,10 @@
-# TravelMate agent playbook
+# TravelMate Agent Playbook
 
 This directory defines how AI agents work in TravelMate. It applies to every repository task unless a higher-priority user instruction or `AGENTS.md` rule conflicts. Preserve existing user changes and keep work inside the requested scope.
 
 ## Start here
 
-1. Read `AGENTS.md`, then [governance.md](governance.md).
+1. Read [AGENTS.md](../AGENTS.md), then [governance.md](governance.md).
 2. Read [roles.md](roles.md) before delegating or acting as a subagent.
 3. Select the documents that match the change:
    - Backend: [backend/java-spring-maven.md](backend/java-spring-maven.md), [architecture/hexagonal.md](architecture/hexagonal.md), and [architecture/solid.md](architecture/solid.md).
@@ -24,12 +24,28 @@ When rules conflict or requirements are ambiguous, stop the affected work and as
 
 ## Project map
 
-| Area | Location | Stack |
+| Area | Location | Stack & Structure |
 | --- | --- | --- |
-| API | `backend/` | Java 21, Spring Boot 4.1, Maven |
-| Web app | `frontend/` | React 19, JavaScript, Vite 8 |
-| Backend architecture | `backend/src/main/java/vn/travelmate/` | Hexagonal Architecture |
+| API | `backend/` | Java 21, Spring Boot 4.1, Maven, SQLite |
+| Backend Architecture | `backend/src/main/java/vn/travelmate/` | Hexagonal + DDD (`domain.{model,validation,exception,policy}`, `application.{port.in,port.out,service,exception}`, `adapter.{in.web.{controller,dto,validation,exception},out.{sqlite,memory,security},config}`) |
+| Web App | `frontend/` | React 19, JavaScript, Vite 8 |
+| Frontend Architecture | `frontend/src/` | Feature-based (`app/`, `features/{auth,trips,catalog,...}/`, `shared/{api,hooks,ui}/`, `styles/{tokens,base,layout,components}.css`) |
+| Backlog & AC Source | `TravelMate_Scrum_Backlog_V2.xlsx` | Scrum backlog, tasks, business rules (BR), acceptance criteria (AC), and 20-case evaluation matrix |
 
-## Reference material
+## Reference material (adapted to TravelMate)
 
-These repositories inform the rules but are not copied as project dependencies: [Java Spring AGENTS template](https://github.com/Taiizor/agents-md-cookbook/tree/main/templates/java-spring), [Bulletproof React](https://github.com/alan2207/bulletproof-react), [Hexagonal Architecture Template](https://github.com/kamilmazurek/hexagonal-architecture-template), and [Java SOLID examples](https://github.com/CodelyTV/java-solid-examples).
+These repositories inform TravelMate's architecture, multi-agent workflow, and UI/UX conventions without being added as runtime dependencies:
+
+- **Hexagonal & DDD (Java/Spring):**
+  - [Hexagonal Architecture Template](https://github.com/kamilmazurek/hexagonal-architecture-template)
+  - [Designing Hexagonal Architecture with Java Spring Boot](https://github.com/educostadev/Designing-Hexagonal-Architecture-with-Java-SpringBoot)
+  - [Java Spring AGENTS template](https://github.com/Taiizor/agents-md-cookbook/tree/main/templates/java-spring)
+- **SOLID & Clean Code:**
+  - [Java SOLID examples](https://github.com/CodelyTV/java-solid-examples)
+- **Multi-agent Roles & `AGENTS.md`:**
+  - [Awesome Claude Code Subagents](https://github.com/VoltAgent/awesome-claude-code-subagents)
+  - [Awesome AGENTS.md](https://github.com/Ischca/awesome-agents-md)
+- **Frontend Architecture & Apple Liquid Glass UI/UX:**
+  - [Bulletproof React](https://github.com/alan2207/bulletproof-react)
+  - [Open Glass UI (CSS-first Liquid Glass)](https://github.com/moekoelueker/open-glass-ui)
+  - [Liquid Glass (CSS + SVG refraction)](https://github.com/nikdelvin/liquid-glass)

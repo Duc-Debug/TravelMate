@@ -3,7 +3,7 @@ package vn.travelmate.application.service;
 import java.util.List;
 import vn.travelmate.application.port.in.ListAttractionsUseCase;
 import vn.travelmate.application.port.out.AttractionCatalog;
-import vn.travelmate.domain.Attraction;
+import vn.travelmate.domain.model.Attraction;
 
 public final class ListAttractionsService implements ListAttractionsUseCase {
     private final AttractionCatalog catalog;
