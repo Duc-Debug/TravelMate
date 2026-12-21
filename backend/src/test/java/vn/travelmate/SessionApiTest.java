@@ -203,6 +203,23 @@ class SessionApiTest {
     }
 
     @Test
+    void invalidTripDatesAreRejectedAndLeaveTheSavedTripUnchanged() throws Exception {
+        String owner = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        String path = "/api/trips/1";
+        var original = get(path, owner);
+        assertThat(original.statusCode()).isEqualTo(200);
+
+        for (String date : new String[] {"+300000-06-05", "2027-6-05", "2027-02-29"}) {
+            var invalid = put(path, owner, """
+                    {"title":"Invalid update","date":"%s","itinerary":"Changed itinerary"}
+                    """.formatted(date));
+            assertThat(invalid.statusCode()).isEqualTo(400);
+            assertThat(invalid.body()).contains("INVALID_TRIP_DATE", "\"date\"", "Nhập ngày hợp lệ theo định dạng YYYY-MM-DD.");
+            assertThat(get(path, owner).body()).isEqualTo(original.body());
+        }
+    }
+
+    @Test
     void anotherTravelerCannotReadOrUpdateAnOwnersTrip() throws Exception {
         String otherTraveler = "other-traveler@example.test";
         try (var connection = DriverManager.getConnection("jdbc:sqlite:" + directory.resolve("session-test.sqlite3"));
