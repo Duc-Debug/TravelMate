@@ -2,7 +2,7 @@ package vn.travelmate.adapter.out.memory;
 
 import java.util.List;
 import vn.travelmate.application.port.out.AttractionCatalog;
-import vn.travelmate.domain.Attraction;
+import vn.travelmate.domain.model.Attraction;
 
 public final class InMemoryAttractionCatalog implements AttractionCatalog {
     private static final List<Attraction> SAMPLE_ATTRACTIONS = List.of(

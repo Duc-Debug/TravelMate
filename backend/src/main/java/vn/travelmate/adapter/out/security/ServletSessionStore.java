@@ -4,7 +4,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
 import java.util.Optional;
 import vn.travelmate.application.port.out.SessionStore;
-import vn.travelmate.domain.AuthenticatedSession;
+import vn.travelmate.domain.model.AuthenticatedSession;
 
 public final class ServletSessionStore implements SessionStore {
     private static final String IDENTITY = AuthenticatedSession.class.getName();

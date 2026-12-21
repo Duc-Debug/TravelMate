@@ -1,4 +1,4 @@
-package vn.travelmate.adapter.in.web;
+package vn.travelmate.adapter.in.web.controller;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;

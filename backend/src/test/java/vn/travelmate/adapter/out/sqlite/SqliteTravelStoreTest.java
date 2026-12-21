@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteDataSource;
-import vn.travelmate.domain.AccountIdentity.Role;
+import vn.travelmate.domain.model.AccountIdentity.Role;
 
 class SqliteTravelStoreTest {
     @TempDir

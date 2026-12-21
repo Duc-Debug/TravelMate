@@ -5,7 +5,7 @@ import java.util.Optional;
 import vn.travelmate.application.port.in.CurrentSessionUseCase;
 import vn.travelmate.application.port.in.ListSavedTripsUseCase;
 import vn.travelmate.application.port.out.SavedTripStore;
-import vn.travelmate.domain.SavedTrip;
+import vn.travelmate.domain.model.SavedTrip;
 
 public final class ListSavedTripsService implements ListSavedTripsUseCase {
     private final CurrentSessionUseCase sessions;

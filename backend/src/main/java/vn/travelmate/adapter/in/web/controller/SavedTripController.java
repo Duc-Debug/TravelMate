@@ -1,4 +1,4 @@
-package vn.travelmate.adapter.in.web;
+package vn.travelmate.adapter.in.web.controller;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import vn.travelmate.adapter.in.web.exception.SessionApiException;
 import vn.travelmate.application.port.in.ListSavedTripsUseCase;
 
 @RestController

@@ -8,7 +8,7 @@ import vn.travelmate.application.port.in.SignInUseCase;
 import vn.travelmate.application.port.in.SignOutUseCase;
 import vn.travelmate.application.port.out.AccountAuthenticator;
 import vn.travelmate.application.port.out.SessionStore;
-import vn.travelmate.domain.AuthenticatedSession;
+import vn.travelmate.domain.model.AuthenticatedSession;
 
 public final class SessionService implements SignInUseCase, SignOutUseCase, CurrentSessionUseCase {
     private final AccountAuthenticator accounts;

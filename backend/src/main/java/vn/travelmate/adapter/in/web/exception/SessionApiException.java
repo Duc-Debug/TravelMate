@@ -1,9 +1,9 @@
-package vn.travelmate.adapter.in.web;
+package vn.travelmate.adapter.in.web.exception;
 
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 
-final class SessionApiException extends RuntimeException {
+public final class SessionApiException extends RuntimeException {
     final HttpStatus status;
     final String code;
     final Map<String, String> fields;
@@ -15,22 +15,22 @@ final class SessionApiException extends RuntimeException {
         this.fields = fields;
     }
 
-    static SessionApiException invalidField(String field, String message) {
+    public static SessionApiException invalidField(String field, String message) {
         return new SessionApiException(HttpStatus.BAD_REQUEST, "INVALID_INPUT", "Kiểm tra thông tin đăng nhập.",
                 Map.of(field, message));
     }
 
-    static SessionApiException invalidCredentials() {
+    public static SessionApiException invalidCredentials() {
         return new SessionApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS",
                 "Email hoặc mật khẩu không đúng.", Map.of());
     }
 
-    static SessionApiException signInRequired() {
+    public static SessionApiException signInRequired() {
         return new SessionApiException(HttpStatus.UNAUTHORIZED, "SIGN_IN_REQUIRED",
                 "Vui lòng đăng nhập để tiếp tục.", Map.of());
     }
 
-    static SessionApiException csrfRejected() {
+    public static SessionApiException csrfRejected() {
         return new SessionApiException(HttpStatus.FORBIDDEN, "REQUEST_REJECTED",
                 "Yêu cầu thay đổi phiên không hợp lệ.", Map.of());
     }

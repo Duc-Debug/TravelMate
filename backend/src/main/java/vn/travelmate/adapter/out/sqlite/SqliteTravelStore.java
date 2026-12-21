@@ -9,9 +9,9 @@ import java.util.Optional;
 import org.sqlite.SQLiteDataSource;
 import vn.travelmate.application.port.out.AccountAuthenticator;
 import vn.travelmate.application.port.out.SavedTripStore;
-import vn.travelmate.domain.AccountIdentity;
-import vn.travelmate.domain.AccountIdentity.Role;
-import vn.travelmate.domain.SavedTrip;
+import vn.travelmate.domain.model.AccountIdentity;
+import vn.travelmate.domain.model.AccountIdentity.Role;
+import vn.travelmate.domain.model.SavedTrip;
 
 public final class SqliteTravelStore implements AccountAuthenticator, SavedTripStore {
     private final SQLiteDataSource dataSource;
