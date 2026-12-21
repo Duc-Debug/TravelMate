@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.travelmate.adapter.in.web.exception.SessionApiException;
-import vn.travelmate.adapter.in.web.validation.SignInRequestValidator;
+import vn.travelmate.adapter.in.web.validation.CredentialsRequestValidator;
 import vn.travelmate.application.port.in.CurrentSessionUseCase;
 import vn.travelmate.application.port.in.SignInUseCase;
 import vn.travelmate.application.port.in.SignOutUseCase;
@@ -24,8 +24,6 @@ import vn.travelmate.domain.model.AuthenticatedSession;
 @RestController
 @RequestMapping("/api/session")
 public class SessionController {
-    static final String REQUEST_HEADER = "X-TravelMate-Request";
-
     private final SignInUseCase signIn;
     private final SignOutUseCase signOut;
     private final CurrentSessionUseCase sessions;
@@ -38,11 +36,11 @@ public class SessionController {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<SessionResponse> create(
-            @RequestHeader(name = REQUEST_HEADER, required = false) String requestHeader,
+            @RequestHeader(name = CredentialsRequestValidator.REQUEST_HEADER, required = false) String requestHeader,
             @RequestBody SignInRequest credentials) {
-        SignInRequestValidator.requireRequestHeader(requestHeader);
-        String email = SignInRequestValidator.normalizeAndValidateEmail(credentials.email());
-        String password = SignInRequestValidator.validatePassword(credentials.password());
+        CredentialsRequestValidator.requireSessionHeader(requestHeader);
+        String email = CredentialsRequestValidator.normalizeAndValidateEmail(credentials.email());
+        String password = CredentialsRequestValidator.validatePassword(credentials.password());
         var session = signIn.signIn(email, password).orElseThrow(SessionApiException::invalidCredentials);
         return sessionResponse(session);
     }
@@ -54,9 +52,9 @@ public class SessionController {
 
     @DeleteMapping
     public ResponseEntity<Void> delete(
-            @RequestHeader(name = REQUEST_HEADER, required = false) String requestHeader,
+            @RequestHeader(name = CredentialsRequestValidator.REQUEST_HEADER, required = false) String requestHeader,
             HttpServletRequest request) {
-        SignInRequestValidator.requireRequestHeader(requestHeader);
+        CredentialsRequestValidator.requireSessionHeader(requestHeader);
         signOut.signOut();
         var cookie = ResponseCookie.from("TRAVELMATE_SESSION", "").path("/").httpOnly(true)
                 .secure(request.isSecure()).sameSite("Lax").maxAge(0).build();
