@@ -74,6 +74,9 @@ Màn hình dùng dữ liệu mẫu có giờ mở cửa, phí và các chặng d
 | POST | `/api/session` | Nhận JSON `email`, `password`. Trả `email`, `role`, `expiresAt` và cookie phiên khi thành công |
 | GET | `/api/session` | Trả danh tính, vai trò và thời điểm hết hạn của phiên hiện tại |
 | DELETE | `/api/session` | Hủy phiên hiện tại, xóa cookie phiên và trả `204` |
+| GET | `/api/trip-requirements/options` | Danh sách thành phố đang hoạt động, các điểm xuất phát theo thành phố và nhóm sở thích. |
+| POST | `/api/trip-requirements` | Lưu yêu cầu chuyến của tài khoản khách trong phiên. Gửi header `X-TravelMate-Request: 1`. |
+| GET | `/api/trip-requirements`, `/api/trip-requirements/{id}` | Liệt kê hoặc mở lại yêu cầu chuyến của tài khoản khách hiện tại. |
 | GET | `/api/trips` | Trả các chuyến đã lưu của tài khoản trong phiên, gồm `id`, `title`, `date`, `itinerary` |
 | GET | `/api/trips/{id}` | Trả một chuyến đã lưu thuộc tài khoản trong phiên. Chuyến không tồn tại hoặc ngoài quyền trả `404`. |
 | PUT | `/api/trips/{id}` | Cập nhật chuyến của tài khoản trong phiên bằng JSON `title`, `date` (`YYYY-MM-DD`), `itinerary`. Gửi `X-TravelMate-Request: 1`. Chuyến không tồn tại hoặc ngoài quyền trả `404`. |
@@ -87,6 +90,12 @@ Các thao tác ghi danh mục yêu cầu phiên quản trị viên, JSON và hea
 - Ngừng thành phố ẩn các điểm trực thuộc khỏi danh mục đang hoạt động. Nội dung lịch cũ giữ nguyên. Lịch mẫu mới lưu cả tên và phí tại thời điểm tạo. Lịch cũ thiếu phí không tự lấy giá hiện tại.
 
 Gửi `X-TravelMate-Request: 1` với `POST /api/accounts`, `POST /api/session` và `DELETE /api/session`. Đăng ký tạo tài khoản `TRAVELER`. Người dùng đăng nhập riêng qua `/api/session`. API riêng trả `401` với mã `SIGN_IN_REQUIRED` khi thiếu phiên hợp lệ. Sai thông tin đăng nhập trả `401` với mã `INVALID_CREDENTIALS`. Lỗi của các API này có các trường `status`, `code`, `message` và `fields`.
+
+## Tạo chuyến
+
+Trong **Chuyến đi của tôi**, chọn **Tạo chuyến**. Backend dùng dữ liệu mẫu có điểm xuất phát theo thành phố ở Huế và Đà Nẵng. Yêu cầu đã lưu xuất hiện trong **Yêu cầu chuyến đã lưu**.
+
+API tạo yêu cầu nhận `cityId`, `startDate`, `endDate`, `budgetVnd`, `interests` (mã nhóm và trọng số nguyên 1–5) và `days` (mỗi ngày có `date`, `departurePointId`, `startTime`, `endTime`). Ngày có dạng `YYYY-MM-DD`, giờ địa phương có dạng `HH:mm`. Ngân sách 0 hợp lệ. Khi kiểm tra thất bại, `400 INVALID_TRIP_REQUIREMENTS` chứa các trường sai trong `fields`. Tạo thành công trả `201` và địa chỉ đọc lại ở header `Location`.
 
 ## Kiến trúc backend
 

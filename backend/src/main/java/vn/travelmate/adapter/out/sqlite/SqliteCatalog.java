@@ -18,13 +18,22 @@ public final class SqliteCatalog implements CatalogStore {
     public SqliteCatalog(DataSource source, List<Attraction> samples) throws SQLException {
         this.source = source;
         try (var connection = source.getConnection(); var statement = connection.createStatement()) {
+            statement.executeUpdate("PRAGMA foreign_keys = OFF");
             connection.setAutoCommit(false);
             statement.executeUpdate("""
                     CREATE TABLE IF NOT EXISTS cities (
                         id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1)
                     """);
+            if (!hasColumn(connection, "cities", "active")) {
+                statement.executeUpdate("ALTER TABLE cities ADD COLUMN active INTEGER NOT NULL DEFAULT 1");
+            }
             initializeInterests(connection);
+            statement.executeUpdate("""
+                    INSERT OR IGNORE INTO cities(id,name,active)
+                    SELECT 'danang',name,active FROM cities WHERE id='da-nang'
+                    """);
             statement.executeUpdate("INSERT OR IGNORE INTO cities(id,name) VALUES('danang','Đà Nẵng')");
+            mergeLegacyCity(connection);
             try (var seed = connection.prepareStatement("""
                     INSERT OR IGNORE INTO attractions(id,city_id,name,interest_id,minutes,fee) VALUES(?,?,?,?,?,?)
                     """)) {
@@ -38,7 +47,35 @@ public final class SqliteCatalog implements CatalogStore {
                     seed.executeUpdate();
                 }
             }
+            try (var violations = statement.executeQuery("PRAGMA foreign_key_check")) {
+                if (violations.next()) {
+                    throw new SQLException("Catalog migration would leave invalid foreign keys");
+                }
+            }
             connection.commit();
+        }
+    }
+
+    private static boolean hasColumn(Connection connection, String table, String column) throws SQLException {
+        try (var statement = connection.prepareStatement("SELECT 1 FROM pragma_table_info(?) WHERE name=?")) {
+            statement.setString(1, table);
+            statement.setString(2, column);
+            try (var rows = statement.executeQuery()) {
+                return rows.next();
+            }
+        }
+    }
+
+    private static void mergeLegacyCity(Connection connection) throws SQLException {
+        try (var sql = connection.createStatement()) {
+            sql.executeUpdate("UPDATE attractions SET city_id='danang' WHERE city_id='da-nang'");
+            if (hasColumn(connection, "trip_requirements", "city_id")) {
+                sql.executeUpdate("UPDATE trip_requirements SET city_id='danang' WHERE city_id='da-nang'");
+            }
+            if (hasColumn(connection, "trip_departure_points", "city_id")) {
+                sql.executeUpdate("UPDATE trip_departure_points SET city_id='danang' WHERE city_id='da-nang'");
+            }
+            sql.executeUpdate("DELETE FROM cities WHERE id='da-nang'");
         }
     }
 
@@ -55,32 +92,33 @@ public final class SqliteCatalog implements CatalogStore {
                     seed.executeUpdate();
                 }
             }
-            boolean legacy;
-            try (var rows = sql.executeQuery("SELECT 1 FROM pragma_table_info('attractions') WHERE name='interest'")) {
-                legacy = rows.next();
-            }
+            boolean legacy = hasColumn(connection, "attractions", "interest");
+            boolean oldMinutes = hasColumn(connection, "attractions", "visit_minutes");
+            boolean oldActive = hasColumn(connection, "attractions", "active");
             if (legacy) {
-                sql.executeUpdate("ALTER TABLE attractions RENAME TO legacy_attractions");
                 sql.executeUpdate("""
                         INSERT OR IGNORE INTO interests(id,name)
-                        SELECT 'legacy-' || hex(trim(interest)), trim(interest) FROM legacy_attractions
+                        SELECT 'legacy-' || hex(trim(interest)), trim(interest) FROM attractions
                         """);
             }
+            String target = legacy ? "upgraded_attractions" : "attractions";
             sql.executeUpdate("""
-                    CREATE TABLE IF NOT EXISTS attractions (
+                    CREATE TABLE IF NOT EXISTS %s (
                         id TEXT PRIMARY KEY NOT NULL, city_id TEXT NOT NULL REFERENCES cities(id),
                         name TEXT NOT NULL, interest_id TEXT NOT NULL REFERENCES interests(id),
                         minutes INTEGER NOT NULL CHECK(minutes > 0), fee INTEGER NOT NULL CHECK(fee >= 0),
                         active INTEGER NOT NULL DEFAULT 1)
-                    """);
+                    """.formatted(target));
             if (legacy) {
                 sql.executeUpdate("""
-                        INSERT INTO attractions(id,city_id,name,interest_id,minutes,fee,active)
-                        SELECT a.id,a.city_id,a.name,i.id,a.minutes,a.fee,a.active
-                        FROM legacy_attractions a LEFT JOIN interests i ON i.name=trim(a.interest)
+                        INSERT INTO upgraded_attractions(id,city_id,name,interest_id,minutes,fee,active)
+                        SELECT a.id,a.city_id,a.name,i.id,%s,%s,%s
+                        FROM attractions a LEFT JOIN interests i ON i.name=trim(a.interest)
                         ORDER BY a.rowid
-                        """);
-                sql.executeUpdate("DROP TABLE legacy_attractions");
+                        """.formatted(oldMinutes ? "a.visit_minutes" : "a.minutes",
+                        oldMinutes ? "a.estimated_cost_vnd" : "a.fee", oldActive ? "a.active" : "1"));
+                sql.executeUpdate("DROP TABLE attractions");
+                sql.executeUpdate("ALTER TABLE upgraded_attractions RENAME TO attractions");
             }
         }
     }
