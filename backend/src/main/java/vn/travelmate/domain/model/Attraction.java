@@ -7,9 +7,15 @@ public record Attraction(
         String name,
         String interest,
         int visitMinutes,
-        int estimatedCostVnd
+        int estimatedCostVnd,
+        String cityId
 ) {
+    public String visitSnapshot() {
+        return name + " · " + estimatedCostVnd + " VND";
+    }
+
     public Attraction {
+        cityId = DomainGuards.requireNonBlank(cityId, "INVALID_CITY_ID", "Hãy chọn thành phố.");
         id = DomainGuards.requireNonBlank(id, "INVALID_ATTRACTION_ID", "Mã điểm tham quan không được để trống.");
         name = DomainGuards.requireNonBlank(name, "INVALID_ATTRACTION_NAME", "Tên điểm tham quan không được để trống.");
         interest = DomainGuards.requireNonBlank(interest, "INVALID_ATTRACTION_INTEREST", "Sở thích không được để trống.");

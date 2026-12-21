@@ -11,6 +11,7 @@ import vn.travelmate.application.port.out.AccountAuthenticator;
 import vn.travelmate.application.port.out.SavedTripStore;
 import vn.travelmate.domain.model.AccountIdentity;
 import vn.travelmate.domain.model.AccountIdentity.Role;
+import vn.travelmate.adapter.out.memory.InMemoryAttractionCatalog;
 import vn.travelmate.domain.model.SavedTrip;
 
 public final class SqliteTravelStore implements AccountAuthenticator, SavedTripStore {
@@ -51,12 +52,14 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
             connection.setAutoCommit(false);
             addDemoAccount(connection, "traveler@example.test", Role.TRAVELER, travelerPassword);
             addDemoAccount(connection, "admin@example.test", Role.ADMINISTRATOR, administratorPassword);
+            var museum = InMemoryAttractionCatalog.MUSEUM;
             try (var statement = connection.prepareStatement("""
                     INSERT INTO saved_trips (id, owner_email, title, trip_date, itinerary)
                     VALUES (1, 'traveler@example.test', 'Một ngày ở Đà Nẵng', '2027-06-05',
-                            '09:00 · Bảo tàng Điêu khắc Chăm')
+                            ?)
                     ON CONFLICT(id) DO NOTHING
                     """)) {
+                statement.setString(1, "09:00 · " + museum.visitSnapshot());
                 statement.executeUpdate();
             }
             connection.commit();

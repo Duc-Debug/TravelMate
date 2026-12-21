@@ -149,6 +149,95 @@ class SessionApiTest {
         assertThat(get("/api/session", second).body()).contains(ADMIN_EMAIL);
     }
 
+    @Test
+    void managesCitiesAndAttractionsAndKeepsTheOwnersHistory() throws Exception {
+        var admin = cookie(signIn(ADMIN_EMAIL, ADMIN_PASSWORD));
+        var traveler = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        var history = get("/api/trips", traveler).body();
+        assertThat(history).contains("Bảo tàng Điêu khắc Chăm · 50000 VND");
+        String city = """
+                {"name":"Thành phố X"}
+                """;
+        assertThat(write("POST", "/api/cities", null, city).statusCode()).isEqualTo(401);
+        assertThat(write("POST", "/api/cities", traveler, city).statusCode()).isEqualTo(403);
+        assertThat(get("/api/cities", null).body()).doesNotContain("Thành phố X");
+        var created = write("POST", "/api/cities", admin, city);
+        assertThat(created.statusCode()).isEqualTo(201);
+        var cityId = idOf(created);
+        var cityPath = "/api/cities/" + cityId;
+        var point = """
+                {"cityId":"%s","name":"Bảo tàng","interest":"Văn hóa","visitMinutes":45,"estimatedCostVnd":0}
+                """.formatted(cityId);
+        var free = write("POST", "/api/attractions", admin, point);
+        assertThat(free.statusCode()).isEqualTo(201);
+        var pointPath = "/api/attractions/" + idOf(free);
+        var paid = point.replace(":0}", ":50000}");
+        var edited = write("PUT", pointPath, admin, paid);
+        assertThat(edited.statusCode()).isEqualTo(200);
+        assertThat(new tools.jackson.databind.ObjectMapper().readTree(edited.body())
+                .get("estimatedCostVnd").asInt()).isEqualTo(50000);
+        assertThat(get("/api/attractions", null).body()).contains(idOf(free), "50000", "Bảo tàng");
+        var second = write("POST", "/api/attractions", admin, point.replace("Bảo tàng", "Điểm B"));
+        assertThat(second.statusCode()).isEqualTo(201);
+        String inactive = """
+                {"active":false}
+                """;
+        assertThat(write("PATCH", pointPath, traveler, inactive).statusCode()).isEqualTo(403);
+        assertThat(write("PATCH", pointPath, admin, inactive).statusCode()).isEqualTo(204);
+        assertThat(get("/api/attractions", null).body()).doesNotContain(idOf(free)).contains(idOf(second));
+        assertThat(write("PUT", cityPath, admin, city.replace("X", "Y")).statusCode()).isEqualTo(200);
+        assertThat(get("/api/cities", null).body()).contains("Thành phố Y");
+        assertThat(write("PATCH", cityPath, admin, inactive).statusCode()).isEqualTo(204);
+        assertThat(get("/api/cities", null).body()).doesNotContain(cityId);
+        assertThat(get("/api/attractions", null).body()).doesNotContain(idOf(second));
+        assertThat(write("POST", "/api/attractions", admin, point).statusCode()).isEqualTo(404);
+
+        String changed = """
+                {"name":"Tên mới","interest":"Văn hóa","visitMinutes":45,"estimatedCostVnd":0}
+                """;
+        assertThat(write("PUT", "/api/attractions/museum", admin, changed).statusCode()).isEqualTo(200);
+        assertThat(write("PATCH", "/api/attractions/museum", admin, inactive).statusCode()).isEqualTo(204);
+        assertThat(get("/api/attractions", null).body()).doesNotContain("museum");
+        assertThat(get("/api/trips", traveler).body()).isEqualTo(history);
+        assertThat(write("PATCH", "/api/cities/danang", admin, inactive).statusCode()).isEqualTo(204);
+        assertThat(get("/api/cities", null).body()).doesNotContain("danang");
+        assertThat(get("/api/trips", traveler).body()).isEqualTo(history);
+        assertThat(get("/api/trips", admin).body()).isEqualTo("[]");
+    }
+
+    @Test
+    void invalidCatalogFieldsDoNotChangeTheCatalog() throws Exception {
+        var admin = cookie(signIn(ADMIN_EMAIL, ADMIN_PASSWORD));
+        var before = get("/api/attractions", null).body();
+        var valid = """
+                {"cityId":"danang","name":"A","interest":"Văn hóa","visitMinutes":45,"estimatedCostVnd":0}
+                """;
+        assertFieldError(admin, valid.replace("Văn hóa", " "), "interest");
+        assertFieldError(admin, valid.replace("45", "0"), "visitMinutes");
+        assertFieldError(admin, valid.replace(":0}", ":-0.5}"), "estimatedCostVnd");
+        assertFieldError(admin, valid.replace(":0}", ":-1}"), "estimatedCostVnd");
+        assertThat(send(request("/api/attractions").header("Cookie", admin)
+                .header("Content-Type", "application/json").POST(BodyPublishers.ofString(valid)).build())
+                .statusCode()).isEqualTo(403);
+        assertThat(get("/api/attractions", null).body()).isEqualTo(before);
+    }
+
+    private void assertFieldError(String admin, String payload, String field) throws Exception {
+        var result = write("POST", "/api/attractions", admin, payload);
+        assertThat(result.statusCode()).isEqualTo(400);
+        assertThat(new tools.jackson.databind.ObjectMapper().readTree(result.body()).path("fields").has(field)).isTrue();
+    }
+
+    private String idOf(HttpResponse<String> response) {
+        return new tools.jackson.databind.ObjectMapper().readTree(response.body()).get("id").asString();
+    }
+
+    private HttpResponse<String> write(String method, String path, String cookie, String payload) throws Exception {
+        var builder = request(path).header("Content-Type", "application/json").header("X-TravelMate-Request", "1");
+        if (cookie != null) builder.header("Cookie", cookie);
+        return send(builder.method(method, BodyPublishers.ofString(payload)).build());
+    }
+
     private HttpResponse<String> signIn(String email, String password) throws Exception {
         return send(request("/api/session").header("Content-Type", "application/json")
                 .header("X-TravelMate-Request", "1")

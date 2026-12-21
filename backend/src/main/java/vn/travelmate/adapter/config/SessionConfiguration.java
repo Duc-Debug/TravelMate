@@ -24,15 +24,19 @@ import vn.travelmate.application.service.SessionService;
 @Configuration
 public class SessionConfiguration {
     @Bean
-    SqliteTravelStore sqliteTravelStore(
-            @Value("${travelmate.sqlite.path}") String databasePath,
-            @Value("${travelmate.demo.enabled}") boolean demoEnabled,
-            @Value("${travelmate.demo.traveler-password}") String travelerPassword,
-            @Value("${travelmate.demo.administrator-password}") String administratorPassword) throws SQLException {
+    SQLiteDataSource travelDataSource(@Value("${travelmate.sqlite.path}") String databasePath) {
         var config = new SQLiteConfig();
         config.enforceForeignKeys(true);
         var dataSource = new SQLiteDataSource(config);
         dataSource.setUrl("jdbc:sqlite:" + databasePath);
+        return dataSource;
+    }
+
+    @Bean
+    SqliteTravelStore sqliteTravelStore(SQLiteDataSource dataSource,
+            @Value("${travelmate.demo.enabled}") boolean demoEnabled,
+            @Value("${travelmate.demo.traveler-password}") String travelerPassword,
+            @Value("${travelmate.demo.administrator-password}") String administratorPassword) throws SQLException {
         var store = new SqliteTravelStore(dataSource);
         if (demoEnabled) {
             store.seedDemo(travelerPassword, administratorPassword);

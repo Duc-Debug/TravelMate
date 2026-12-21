@@ -3,6 +3,9 @@ package vn.travelmate.adapter.out.sqlite;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.file.Path;
+import java.util.List;
+import vn.travelmate.domain.model.City;
+import vn.travelmate.domain.model.Attraction;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -33,6 +36,22 @@ class SqliteTravelStoreTest {
         assertThat(reopened.findByOwner("traveler@example.test")).singleElement().satisfies(
                 trip -> assertThat(trip.itinerary()).isEqualTo("Lịch đã lưu"));
         assertThat(reopened.findByOwner("admin@example.test")).isEmpty();
+    }
+
+    @Test
+    void reopeningPreservesCatalogEditsAndHiddenEntries() throws Exception {
+        var source = dataSource(directory.resolve("catalog.sqlite3"));
+        var samples = List.of(new Attraction("A", "Bảo tàng", "Văn hóa", 45, 0, "danang"));
+        var catalog = new SqliteCatalog(source, samples);
+        var edited = new Attraction("A", "Bảo tàng", "Văn hóa", 45, 50000, "danang");
+        assertThat(catalog.saveAttraction(edited, false)).isTrue();
+        assertThat(new SqliteCatalog(source, samples).findAll()).containsExactly(edited);
+        assertThat(catalog.saveCity(new City("X", "Thành phố X"), true)).isTrue();
+        assertThat(catalog.deactivateAttraction("A")).isTrue();
+        assertThat(catalog.deactivateCity("X")).isTrue();
+        var reopened = new SqliteCatalog(source, samples);
+        assertThat(reopened.findAll()).isEmpty();
+        assertThat(reopened.cities()).containsExactly(new City("danang", "Đà Nẵng"));
     }
 
     private SQLiteDataSource dataSource(Path file) {

@@ -40,7 +40,7 @@ mvn spring-boot:run
 ```
 
 - `traveler@example.test` mở danh sách chuyến của khách, gồm một lịch Đà Nẵng đã lưu.
-- `admin@example.test` mở danh mục điểm tham quan.
+- `admin@example.test` quản lý thành phố và điểm tham quan.
 - `TRAVELMATE_SQLITE_PATH` mặc định là `travelmate.sqlite3` trong thư mục chạy backend. Dữ liệu mẫu chỉ được thêm khi bật `TRAVELMATE_DEMO_ENABLED`. Nạp lại vào cùng tệp giữ nguyên tài khoản, mật khẩu đã băm và lịch hiện có. Dùng đường dẫn đến một tệp SQLite mới nếu cần bộ dữ liệu mẫu mới.
 - `TRAVELMATE_SESSION_LIFETIME` mặc định là `30m` kể từ khi đăng nhập. Phiên nằm phía máy chủ và kết thúc khi đăng xuất, hết hạn hoặc backend khởi động lại. Tài khoản và lịch vẫn nằm trong SQLite.
 - Chỉ dùng tài khoản mẫu cho local/test. Khi chạy qua reverse proxy HTTPS, cấu hình máy chủ nhận diện HTTPS từ proxy tin cậy để cookie phiên có cờ `Secure`.
@@ -50,11 +50,21 @@ mvn spring-boot:run
 | Phương thức | Đường dẫn | Kết quả |
 | --- | --- | --- |
 | GET | `/api/health` | Trạng thái API |
-| GET | `/api/attractions` | Danh sách điểm tham quan mẫu, nhóm sở thích, thời lượng và chi phí ước tính |
+| GET | `/api/attractions` | Điểm đang hoạt động thuộc thành phố đang hoạt động, gồm cả `cityId` |
+| GET | `/api/cities` | Thành phố đang hoạt động |
+| POST | `/api/cities`, `/api/attractions` | Thêm thành phố hoặc điểm, trả `201` |
+| PUT | `/api/cities/{id}`, `/api/attractions/{id}` | Sửa thành phố hoặc điểm, trả `200` |
+| PATCH | `/api/cities/{id}`, `/api/attractions/{id}` | Ngừng sử dụng với `{"active":false}`, trả `204` |
 | POST | `/api/session` | Nhận JSON `email`, `password`. Trả `email`, `role`, `expiresAt` và cookie phiên khi thành công |
 | GET | `/api/session` | Trả danh tính, vai trò và thời điểm hết hạn của phiên hiện tại |
 | DELETE | `/api/session` | Hủy phiên hiện tại, xóa cookie phiên và trả `204` |
 | GET | `/api/trips` | Trả các chuyến đã lưu của tài khoản trong phiên, gồm `id`, `title`, `date`, `itinerary` |
+
+Các thao tác ghi danh mục yêu cầu phiên quản trị viên, JSON và header `X-TravelMate-Request: 1`. Thiếu phiên trả `401`, sai quyền hoặc thiếu header trả `403`, mục không còn hoạt động trả `404`. Lỗi dữ liệu trả `400` kèm `fields`.
+
+- Thành phố nhận `{"name":"Thành phố X"}`. Dùng `id` trả về làm `cityId` khi thêm điểm.
+- Ví dụ điểm tại Đà Nẵng dùng `{"cityId":"danang","name":"Bảo tàng","interest":"Văn hóa","visitMinutes":45,"estimatedCostVnd":0}`. Số phút là số nguyên dương, phí là số nguyên VND không âm. Khi sửa có thể bỏ qua `cityId` để giữ thành phố cũ.
+- Ngừng thành phố ẩn các điểm trực thuộc khỏi danh mục đang hoạt động. Nội dung lịch cũ giữ nguyên. Lịch mẫu mới lưu cả tên và phí tại thời điểm tạo. Lịch cũ thiếu phí không tự lấy giá hiện tại.
 
 Gửi `X-TravelMate-Request: 1` với `POST` và `DELETE /api/session`. API riêng trả `401` với mã `SIGN_IN_REQUIRED` khi thiếu phiên hợp lệ. Sai thông tin đăng nhập trả `401` với mã `INVALID_CREDENTIALS`. Lỗi của các API này có các trường `status`, `code`, `message` và `fields`.
 
@@ -77,17 +87,17 @@ React → REST controller → ListAttractionsUseCase
                                 ↑ implements
                          ListAttractionsService → AttractionCatalog
                                                        ↑ implements
-                                               InMemoryAttractionCatalog
+                                               SqliteCatalog
 ```
 
-`domain` và `application` dùng Java thuần. `SessionConfiguration` nối các use case phiên và danh sách chuyến với adapter SQLite và Servlet. `CatalogConfiguration` nối danh mục mẫu với adapter bộ nhớ. Khi làm tính năng lập lịch, đặt quy tắc giờ mở cửa, thời gian và ngân sách trong `domain`, còn use case lập lịch nằm trong `application`. Tích hợp AI điền biểu mẫu qua một port trong `application.port.out` và triển khai port trong `adapter.out`.
+`domain` và `application` dùng Java thuần. `SessionConfiguration` nối các use case phiên và danh sách chuyến với adapter SQLite và Servlet. `CatalogConfiguration` nối danh mục với SQLite qua `CatalogStore` và `ManageCatalogUseCase`. Khi làm tính năng lập lịch, đặt quy tắc giờ mở cửa, thời gian và ngân sách trong `domain`, còn use case lập lịch nằm trong `application`. Tích hợp AI điền biểu mẫu qua một port trong `application.port.out` và triển khai port trong `adapter.out`.
 
 ## Build
 
 - Backend, chạy `mvn test` rồi `mvn package` trong `backend/`. Maven xuất JAR trong `backend/target/`.
 - Frontend, chạy `npm run build` trong `frontend/`. Vite xuất web tĩnh vào `frontend/dist/`. Khi triển khai, cấu hình máy chủ chuyển `/api` sang backend.
 
-Danh mục điểm tham quan mẫu nằm trong bộ nhớ. SQLite lưu tài khoản và lịch mẫu chỉ đọc để chạy thử vòng đời phiên.
+SQLite tự tạo bảng `cities` và `attractions` khi khởi động. Danh mục Đà Nẵng có sẵn cả khi tắt tài khoản demo. Khởi động lại không ghi đè thay đổi hoặc kích hoạt lại dữ liệu đã ngừng.
 
 ## Tạo repo GitHub
 
