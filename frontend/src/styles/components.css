@@ -409,35 +409,3 @@ dd {
   background: var(--color-brand);
   border: 2px solid var(--color-bg);
 }
-
-.catalog-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  margin-block: 0.75rem;
-}
-
-.catalog-form {
-  display: grid;
-  gap: 1rem;
-  max-width: 38rem;
-  margin-block: 1rem;
-}
-
-.catalog-form label,
-.catalog-actions label {
-  display: grid;
-  gap: 0.4rem;
-  min-width: 0;
-}
-
-.catalog-form input,
-.catalog-form select,
-.catalog-actions select {
-  padding: 0.7rem;
-  font: inherit;
-  border: 1px solid #879b99;
-  border-radius: 0.75rem;
-  max-width: 100%;
-}
