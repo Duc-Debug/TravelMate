@@ -90,6 +90,7 @@ class SqliteTripRequirementsStoreTest {
         var previous = new SqliteTripRequirementsStore(dataSource);
         try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
             sql.executeUpdate("UPDATE trip_departure_points SET city_id='da-nang' WHERE city_id='danang'");
+            sql.executeUpdate("UPDATE start_points SET city_id='da-nang' WHERE city_id='danang'");
             sql.executeUpdate("DELETE FROM cities WHERE id='danang'");
         }
         var start = LocalDate.of(2027, 6, 1);
@@ -98,6 +99,7 @@ class SqliteTripRequirementsStoreTest {
         long id = previous.create("owner@example.test", requirements).orElseThrow();
 
         var catalog = new SqliteCatalog(dataSource, List.of());
+        var schedules = new SqliteScheduleDataStore(dataSource);
         var reopened = new SqliteTripRequirementsStore(dataSource);
         assertThat(catalog.findAll()).hasSize(2).allSatisfy(attraction -> assertThat(attraction.cityId()).isEqualTo("danang"));
         assertThat(reopened.findOwnedBy("owner@example.test", id)).hasValueSatisfying(saved -> {
@@ -107,7 +109,7 @@ class SqliteTripRequirementsStoreTest {
             assertThat(saved.requirements().budgetVnd()).isZero();
         });
         try (var connection = dataSource.getConnection(); var sql = connection.createStatement()) {
-            try (var rows = sql.executeQuery("SELECT travel_minutes FROM travel_legs WHERE from_attraction_id='A' AND to_attraction_id='B'")) {
+            try (var rows = sql.executeQuery("SELECT minutes FROM travel_legs WHERE from_id='A' AND to_attraction_id='B'")) {
                 assertThat(rows.next()).isTrue();
                 assertThat(rows.getInt(1)).isEqualTo(10);
             }

@@ -49,7 +49,7 @@ export default function GeneratedItinerary({ tripId, onBack, onSessionEnded }) {
         <button type="button" className="btn-ghost" onClick={onBack}>← Yêu cầu chuyến</button>
         <h1 id="generated-itinerary-title">Lịch trình đề xuất</h1>
         {data && <p>{data.cityName} · Ngân sách {formatVnd(data.budgetVnd)}</p>}
-        <p className={styles.muted}>Giờ mở cửa và thời gian di chuyển hiện dùng dữ liệu mẫu đã khai báo.</p>
+        <p className={styles.muted}>Lịch dựa trên giờ mở cửa và các chặng di chuyển đã khai báo trong danh mục.</p>
       </header>
       <AsyncState status={status} isEmpty={!data} loadingMessage="Đang sinh lịch trình…"
         errorMessage="Không thể sinh lịch trình. Vui lòng thử lại." emptyMessage="Chưa có kết quả." onRetry={retry}>

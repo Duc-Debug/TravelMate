@@ -8,8 +8,7 @@ import vn.travelmate.application.port.in.GenerateSavedItineraryUseCase;
 import vn.travelmate.application.port.in.RankAttractionsUseCase;
 import vn.travelmate.application.port.in.TripRequirementsUseCase;
 import vn.travelmate.application.port.out.CatalogStore;
-import vn.travelmate.application.port.out.PlanningTravelLegs;
-import vn.travelmate.adapter.out.memory.SamplePlanningTravelLegs;
+import vn.travelmate.application.port.out.ScheduleDataStore;
 import vn.travelmate.application.service.CheckItineraryService;
 import vn.travelmate.application.service.GenerateItineraryService;
 import vn.travelmate.application.service.GenerateSavedItineraryService;
@@ -29,13 +28,8 @@ public class ItineraryConfiguration {
     }
 
     @Bean
-    PlanningTravelLegs planningTravelLegs() {
-        return new SamplePlanningTravelLegs();
-    }
-
-    @Bean
     GenerateSavedItineraryUseCase generateSavedItineraryUseCase(TripRequirementsUseCase trips,
-            RankAttractionsUseCase ranking, CatalogStore catalog, PlanningTravelLegs legs, GenerateItineraryUseCase generator) {
-        return new GenerateSavedItineraryService(trips, ranking, catalog, legs, generator);
+            RankAttractionsUseCase ranking, CatalogStore catalog, ScheduleDataStore schedules, GenerateItineraryUseCase generator) {
+        return new GenerateSavedItineraryService(trips, ranking, catalog, schedules, generator);
     }
 }

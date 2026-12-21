@@ -85,6 +85,11 @@ public final class SqliteTripRequirementsStore implements TripPlanningCatalog, T
                             ('da-nang-airport', 'danang', 'Sân bay Đà Nẵng')
                         ON CONFLICT(id) DO NOTHING
                         """);
+                SqliteScheduleDataStore.initializeStartPoints(connection);
+                statement.executeUpdate("""
+                        INSERT OR IGNORE INTO start_points(id,city_id,name)
+                        SELECT id,city_id,name FROM trip_departure_points
+                        """);
                 connection.commit();
             } catch (SQLException exception) {
                 connection.rollback();
@@ -98,7 +103,7 @@ public final class SqliteTripRequirementsStore implements TripPlanningCatalog, T
         try (var connection = dataSource.getConnection();
              var statement = connection.prepareStatement("""
                      SELECT c.id, c.name, p.id, p.name FROM cities c
-                     LEFT JOIN trip_departure_points p ON p.city_id = c.id
+                     LEFT JOIN start_points p ON p.city_id = c.id AND p.active = 1
                      WHERE c.active = 1 ORDER BY c.id, p.id
                      """);
              var rows = statement.executeQuery()) {
@@ -153,6 +158,7 @@ public final class SqliteTripRequirementsStore implements TripPlanningCatalog, T
                     }
                     id = result.getLong(1);
                 }
+                saveDeparturePoints(connection, requirements);
                 saveDetails(connection, id, requirements);
                 connection.commit();
                 return Optional.of(id);
@@ -162,6 +168,22 @@ public final class SqliteTripRequirementsStore implements TripPlanningCatalog, T
             }
         } catch (SQLException exception) {
             throw new IllegalStateException("Cannot save trip requirements", exception);
+        }
+    }
+
+    private static void saveDeparturePoints(Connection connection, TripRequirements requirements) throws SQLException {
+        try (var statement = connection.prepareStatement("""
+                INSERT INTO trip_departure_points(id,city_id,name)
+                SELECT id,city_id,name FROM start_points WHERE id=? AND city_id=? AND active=1
+                ON CONFLICT(id) DO UPDATE SET name=excluded.name
+                """)) {
+            for (Day day : requirements.days()) {
+                statement.setString(1, day.departurePointId());
+                statement.setString(2, requirements.cityId());
+                if (statement.executeUpdate() != 1) {
+                    throw new SQLException("Departure point is no longer available");
+                }
+            }
         }
     }
 

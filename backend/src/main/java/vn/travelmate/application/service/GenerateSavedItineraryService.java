@@ -11,11 +11,13 @@ import vn.travelmate.application.port.in.GenerateSavedItineraryUseCase;
 import vn.travelmate.application.port.in.RankAttractionsUseCase;
 import vn.travelmate.application.port.in.TripRequirementsUseCase;
 import vn.travelmate.application.port.out.CatalogStore;
-import vn.travelmate.application.port.out.PlanningTravelLegs;
+import vn.travelmate.application.port.out.ScheduleDataStore;
+import vn.travelmate.domain.model.DayOpeningSchedule;
 import vn.travelmate.domain.model.InterestPreference;
 import vn.travelmate.domain.model.ItineraryCheck;
 import vn.travelmate.domain.model.ItineraryCheck.AttractionRules;
 import vn.travelmate.domain.model.ItineraryCheck.DayRules;
+import vn.travelmate.domain.model.ItineraryCheck.Leg;
 import vn.travelmate.domain.model.ItineraryCheck.Window;
 import vn.travelmate.domain.model.RecommendationRequest;
 import vn.travelmate.domain.model.TripPlanningOptions.Selection;
@@ -24,15 +26,15 @@ public final class GenerateSavedItineraryService implements GenerateSavedItinera
     private final TripRequirementsUseCase trips;
     private final RankAttractionsUseCase ranking;
     private final CatalogStore catalog;
-    private final PlanningTravelLegs legs;
+    private final ScheduleDataStore schedules;
     private final GenerateItineraryUseCase generator;
 
     public GenerateSavedItineraryService(TripRequirementsUseCase trips, RankAttractionsUseCase ranking,
-            CatalogStore catalog, PlanningTravelLegs legs, GenerateItineraryUseCase generator) {
+            CatalogStore catalog, ScheduleDataStore schedules, GenerateItineraryUseCase generator) {
         this.trips = trips;
         this.ranking = ranking;
         this.catalog = catalog;
-        this.legs = legs;
+        this.schedules = schedules;
         this.generator = generator;
     }
 
@@ -57,29 +59,21 @@ public final class GenerateSavedItineraryService implements GenerateSavedItinera
         var names = new HashMap<>(saved.departurePointNames());
         for (var item : ranked) {
             var attraction = item.attraction();
-            var windows = openingWindows(attraction.openingHours());
+            var openingHours = schedules.openingHours(attraction.id()).stream()
+                    .collect(Collectors.toMap(DayOpeningSchedule::dayOfWeek, day -> day.windows().stream()
+                            .map(window -> new Window(minutes(window.openTime()), minutes(window.closeTime()))).toList()));
             var byDate = new HashMap<LocalDate, List<Window>>();
-            days.keySet().forEach(date -> byDate.put(date, windows));
+            days.keySet().forEach(date -> byDate.put(date, openingHours.getOrDefault(date.getDayOfWeek(), List.of())));
             attractions.put(attraction.id(), new AttractionRules(attraction.active(), attraction.visitMinutes(),
                     attraction.estimatedCostVnd(), Map.copyOf(byDate)));
             names.put(attraction.id(), attraction.name());
         }
+        var travel = new HashMap<Leg, Integer>();
+        schedules.travelLegs(requirements.cityId()).forEach(leg -> travel.put(new Leg(leg.fromId(), leg.toAttractionId()), leg.minutes()));
         var input = new ItineraryCheck(requirements.budgetVnd(), Map.copyOf(days), Map.copyOf(attractions),
-                legs.forCity(requirements.cityId()), List.of());
+                Map.copyOf(travel), List.of());
         var result = generator.generate(input, ranked.stream().map(item -> item.attraction().id()).toList());
         return new Result(result, Map.copyOf(days), Map.copyOf(names), requirements.budgetVnd(), saved.cityName());
-    }
-
-    private static List<Window> openingWindows(String hours) {
-        try {
-            String[] bounds = hours.split("–", -1);
-            if (bounds.length != 2) return List.of();
-            int start = minutes(LocalTime.parse(bounds[0].trim()));
-            int end = minutes(LocalTime.parse(bounds[1].trim()));
-            return start < end ? List.of(new Window(start, end)) : List.of();
-        } catch (java.time.format.DateTimeParseException invalid) {
-            return List.of();
-        }
     }
 
     private static int minutes(LocalTime time) {

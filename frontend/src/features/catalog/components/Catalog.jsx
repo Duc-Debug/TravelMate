@@ -4,6 +4,7 @@ import AsyncState from '../../../shared/ui/AsyncState.jsx'
 import { getCatalog, writeCatalog } from '../api/catalogApi.js'
 import CatalogForm from './CatalogForm.jsx'
 import ConfirmDeactivateModal from './ConfirmDeactivateModal.jsx'
+import ScheduleDataPanel from './ScheduleDataPanel.jsx'
 import styles from './Catalog.module.css'
 
 const currency = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
@@ -304,6 +305,10 @@ export default function Catalog({ onSessionEnded }) {
           </ul>
         </AsyncState>
       </section>
+
+      {status === 'ready' && city && (
+        <ScheduleDataPanel city={city} attractions={attractions} onSessionEnded={onSessionEnded} />
+      )}
 
       {editor && (
         <CatalogForm

@@ -70,19 +70,35 @@ class ItineraryGenerationApiTest {
 
     @Test
     void generatesFromSavedRequirementsAndRestrictsAccessToTheOwner() throws Exception {
+        var adminSignIn = post("/api/session", "{\"email\":\"admin@example.test\",\"password\":\"demo-administrator-password\"}", null);
+        var admin = adminSignIn.headers().firstValue("Set-Cookie").orElseThrow().split(";", 2)[0];
+        var startPoint = post("/api/cities/danang/start-points", "{\"name\":\"Điểm xuất phát kiểm thử\"}", admin);
+        assertThat(startPoint.statusCode()).isEqualTo(201);
+        var origin = json.readTree(startPoint.body()).get("id").asString();
+        assertThat(write("PUT", "/api/attractions/museum/opening-hours", """
+                {"days":[{"dayOfWeek":"MONDAY","closed":false,"windows":[{"openTime":"09:00","closeTime":"12:00"}]}]}
+                """, admin).statusCode()).isEqualTo(200);
+        assertThat(write("PUT", "/api/cities/danang/travel-legs", """
+                {"legs":[{"fromKind":"START_POINT","fromId":"%s","toAttractionId":"museum","minutes":20}]}
+                """.formatted(origin), admin).statusCode()).isEqualTo(200);
         var signedIn = post("/api/session", "{\"email\":\"traveler@example.test\",\"password\":\"demo-traveler-password\"}", null);
         var owner = signedIn.headers().firstValue("Set-Cookie").orElseThrow().split(";", 2)[0];
         var created = post("/api/trip-requirements", """
                 {"cityId":"danang","startDate":"2027-06-07","endDate":"2027-06-07","budgetVnd":50000,
-                 "interests":{"culture":5},"days":[{"date":"2027-06-07","departurePointId":"da-nang-station","startTime":"08:00","endTime":"12:00"}]}
-                """, owner);
+                 "interests":{"culture":5},"days":[{"date":"2027-06-07","departurePointId":"%s","startTime":"08:00","endTime":"12:00"}]}
+                """.formatted(origin), owner);
         assertThat(created.statusCode()).isEqualTo(201);
         var path = created.headers().firstValue("Location").orElseThrow() + "/itinerary/generate";
         var response = post(path, "", owner);
         assertThat(response.statusCode()).isEqualTo(200);
         var result = json.readTree(response.body());
         assertThat(result.get("canConfirm").asBoolean()).isTrue();
-        assertThat(result.get("days").get(0).get("startPointId").asString()).isEqualTo("da-nang-station");
+        assertThat(result.get("days").get(0).get("startPointId").asString()).isEqualTo(origin);
+        var visits = result.get("days").get(0).get("visits");
+        assertThat(visits.size()).isEqualTo(1);
+        assertThat(visits.get(0).get("attractionId").asString()).isEqualTo("museum");
+        assertThat(visits.get(0).get("start").asString()).isEqualTo("09:00");
+        assertThat(visits.get(0).get("waitingMinutes").asInt()).isEqualTo(40);
         assertThat(result.get("violations").size()).isZero();
         assertThat(result.get("totalFeeVnd").asLong()).isLessThanOrEqualTo(50000);
         assertThat(post(path, "", null).statusCode()).isEqualTo(401);
@@ -91,14 +107,24 @@ class ItineraryGenerationApiTest {
         var otherSignIn = post("/api/session", "{\"email\":\"other@example.test\",\"password\":\"other-password\"}", null);
         var other = otherSignIn.headers().firstValue("Set-Cookie").orElseThrow().split(";", 2)[0];
         assertThat(post(path, "", other).statusCode()).isEqualTo(404);
+        assertThat(write("PUT", "/api/attractions/museum/opening-hours", """
+                {"days":[{"dayOfWeek":"MONDAY","closed":true,"windows":[]}]}
+                """, admin).statusCode()).isEqualTo(200);
+        var closed = json.readTree(post(path, "", owner).body());
+        assertThat(closed.get("canConfirm").asBoolean()).isFalse();
+        assertThat(closed.get("days").get(0).get("visits").size()).isZero();
     }
 
     private HttpResponse<String> post(String path, String body, String cookie) throws Exception {
+        return write("POST", path, body, cookie);
+    }
+
+    private HttpResponse<String> write(String method, String path, String body, String cookie) throws Exception {
         var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
                 .header("Content-Type", "application/json").header("X-TravelMate-Request", "1");
         if (cookie != null) request.header("Cookie", cookie);
         try (var client = HttpClient.newHttpClient()) {
-            return client.send(request.POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
+            return client.send(request.method(method, HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
         }
     }
 }

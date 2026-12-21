@@ -1,8 +1,7 @@
 import { formatDay, formatVnd } from '../model/itineraryWarnings.js'
-import { attractionNames, sampleFixture } from '../model/sampleItinerary.js'
 import styles from './ItineraryEditor.module.css'
 
-export default function ItineraryDay({ day, summary, violations, onChange, onAdd }) {
+export default function ItineraryDay({ day, attractions, summary, violations, onChange, onAdd }) {
   function changeVisit(key, changes) {
     onChange(day.date, (visits) => visits.map((visit) =>
       visit.key === key ? { ...visit, ...changes } : visit))
@@ -28,7 +27,8 @@ export default function ItineraryDay({ day, summary, violations, onChange, onAdd
           <h2 id={`day-${day.date}`}>{formatDay(day.date)}</h2>
           <p className={styles.muted}>Khung giờ {day.start}–{day.end}</p>
         </div>
-        <button className="btn-secondary" type="button" onClick={() => onAdd(day.date)}>
+        <button className="btn-secondary" type="button" disabled={attractions.length === 0}
+          onClick={() => onAdd(day.date)}>
           Thêm điểm
         </button>
       </div>
@@ -41,8 +41,8 @@ export default function ItineraryDay({ day, summary, violations, onChange, onAdd
       {day.visits.length === 0 ? <p className={styles.muted}>Chưa có lượt tham quan.</p> : (
         <ol className={styles.visits}>
           {day.visits.map((visit, index) => {
-            const attraction = sampleFixture.attractions.find(({ id }) => id === visit.attractionId)
-            const hours = attraction.openingWindowsByDate[day.date]
+            const attraction = attractions.find(({ id }) => id === visit.attractionId)
+            const hours = (attraction.openingWindowsByDate[day.date] ?? [])
               .map(([start, end]) => `${start}–${end}`).join(', ')
             const warningIds = violations.flatMap((violation, position) =>
               violation.date === day.date && violation.visit === index + 1 ? [`warning-${position}`] : [])
@@ -55,8 +55,7 @@ export default function ItineraryDay({ day, summary, violations, onChange, onAdd
                     Điểm tham quan
                     <select value={visit.attractionId}
                       onChange={(event) => changeVisit(visit.key, { attractionId: event.target.value })}>
-                      {sampleFixture.attractions.map(({ id }) =>
-                        <option key={id} value={id}>{attractionNames[id]}</option>)}
+                      {attractions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
                     </select>
                   </label>
                   <label>
@@ -66,7 +65,7 @@ export default function ItineraryDay({ day, summary, violations, onChange, onAdd
                   </label>
                 </div>
                 <p className={styles.muted}>
-                  Mở cửa {hours} · {attraction.visitMinutes} phút · {formatVnd(attraction.feeVnd)}
+                  {hours ? `Mở cửa ${hours}` : 'Đóng cửa'} · {attraction.visitMinutes} phút · {formatVnd(attraction.feeVnd)}
                 </p>
                 <div className={styles.visitActions}>
                   <button type="button" className="btn-ghost" disabled={index === 0}

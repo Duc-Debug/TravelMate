@@ -75,6 +75,12 @@ public final class SqliteCatalog implements CatalogStore {
             if (hasColumn(connection, "trip_departure_points", "city_id")) {
                 sql.executeUpdate("UPDATE trip_departure_points SET city_id='danang' WHERE city_id='da-nang'");
             }
+            if (hasColumn(connection, "start_points", "city_id")) {
+                sql.executeUpdate("UPDATE start_points SET city_id='danang' WHERE city_id='da-nang'");
+            }
+            if (hasColumn(connection, "travel_legs", "city_id")) {
+                sql.executeUpdate("UPDATE travel_legs SET city_id='danang' WHERE city_id='da-nang'");
+            }
             sql.executeUpdate("DELETE FROM cities WHERE id='da-nang'");
         }
     }
