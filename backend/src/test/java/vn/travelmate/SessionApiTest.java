@@ -755,6 +755,70 @@ class SessionApiTest {
                 .POST(BodyPublishers.ofString(body)).build());
     }
 
+    @Test
+    void revisesRequirementsAndDraftTogetherAndRequiresConsentToRemoveVisits() throws Exception {
+        String admin = cookie(signIn(ADMIN_EMAIL, ADMIN_PASSWORD));
+        String owner = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        assertThat(put("/api/attractions/museum/opening-hours", admin, """
+                {"days":[{"dayOfWeek":"SUNDAY","windows":[{"openTime":"08:00","closeTime":"17:00"}]}]}
+                """).statusCode()).isEqualTo(200);
+        assertThat(put("/api/cities/danang/travel-legs", admin, """
+                {"legs":[{"fromKind":"START_POINT","fromId":"da-nang-station","toAttractionId":"museum","minutes":15},
+                         {"fromKind":"START_POINT","fromId":"da-nang-airport","toAttractionId":"museum","minutes":15}]}
+                """).statusCode()).isEqualTo(200);
+        String first = """
+                {"date":"2027-06-05","departurePointId":"da-nang-station","startTime":"08:30","endTime":"17:00"}
+                """.strip();
+        String second = first.replace("2027-06-05", "2027-06-06");
+        String requirements = """
+                {"cityId":"danang","startDate":"2027-06-05","endDate":"2027-06-06","budgetVnd":100000,
+                 "interests":{"culture":5},"days":[%s,%s]}
+                """.formatted(first, second);
+        var created = postRequirements(owner, requirements);
+        assertThat(created.statusCode()).isEqualTo(201);
+        String resource = created.headers().firstValue("Location").orElseThrow();
+        var mapper = new tools.jackson.databind.ObjectMapper();
+        long tripId = mapper.readTree(get(resource, owner).body()).path("itineraryId").asLong();
+        assertThat(tripId).isPositive();
+        String draft = "/api/trips/" + tripId + "/itinerary";
+        var withVisit = put(draft, owner, """
+                {"revision":0,"plan":[{"date":"2027-06-06","visits":[{"attractionId":"museum","start":"09:00"}]}]}
+                """);
+        assertThat(withVisit.statusCode()).isEqualTo(200);
+        assertThat(mapper.readTree(withVisit.body()).path("violations").isEmpty()).isTrue();
+        assertThat(write("POST", draft + "/confirm", owner, "{\"revision\":1}").statusCode()).isEqualTo(200);
+
+        var tighter = requirements.replace("100000", "0").replace("\"culture\":5", "\"culture\":2")
+                .replace(second, second.replace("17:00", "09:20").replace("da-nang-station", "da-nang-airport"));
+        String edit = """
+                {"revision":2,"requirements":%s}
+                """.formatted(tighter);
+        var revised = put(resource, owner, edit);
+        assertThat(revised.statusCode()).as(revised.body()).isEqualTo(200);
+        assertThat(revised.body()).contains("DAY_LIMIT", "BUDGET", "\"itineraryRevision\":3");
+        assertThat(get(resource, owner).body()).contains("da-nang-airport", "\"culture\":2", "\"budgetVnd\":0");
+        var beforeCancel = get(draft, owner).body();
+        assertThat(beforeCancel).contains("\"status\":\"DRAFT\"", "09:20", "\"attractionId\":\"museum\"");
+        assertThat(put(resource, owner, edit).statusCode()).isEqualTo(409);
+        assertThat(put(resource, admin, edit).statusCode()).isEqualTo(403);
+
+        String shortened = tighter.replace("\"endDate\":\"2027-06-06\"", "\"endDate\":\"2027-06-05\"")
+                .replace("," + second.replace("17:00", "09:20").replace("da-nang-station", "da-nang-airport"), "");
+        String remove = """
+                {"revision":3,"allowVisitRemoval":%s,"requirements":%s}
+                """;
+        var warning = put(resource, owner, remove.formatted(false, shortened));
+        assertThat(warning.statusCode()).isEqualTo(409);
+        assertThat(warning.body()).contains("VISITS_WOULD_BE_REMOVED");
+        assertThat(get(draft, owner).body()).isEqualTo(beforeCancel);
+        assertThat(get(resource, owner).body()).contains("\"endDate\":\"2027-06-06\"");
+
+        assertThat(put(resource, owner, remove.formatted(true, shortened)).statusCode()).isEqualTo(200);
+        String newSession = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        assertThat(get(draft, newSession).body()).contains("\"plan\":[]").doesNotContain("2027-06-06");
+        assertThat(get(resource, newSession).body()).contains("\"endDate\":\"2027-06-05\"");
+    }
+
     private static String validRequirements() {
         return """
                 {"cityId":"hue","startDate":"2027-06-01","endDate":"2027-06-02","budgetVnd":0,
