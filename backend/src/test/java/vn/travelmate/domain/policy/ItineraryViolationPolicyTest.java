@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import vn.travelmate.domain.model.ItineraryCheck;
 import vn.travelmate.domain.model.ItineraryCheck.AttractionRules;
 import vn.travelmate.domain.model.ItineraryCheck.Code;
+import vn.travelmate.domain.model.ItineraryCheck.DayRules;
 import vn.travelmate.domain.model.ItineraryCheck.Leg;
 import vn.travelmate.domain.model.ItineraryCheck.Location;
 import vn.travelmate.domain.model.ItineraryCheck.PlanDay;
@@ -49,6 +50,24 @@ class ItineraryViolationPolicyTest {
     }
 
     @Test
+    void checksIndependentOpeningAndDayLimitsAfterAnUnknownArrival() {
+        var plan = new PlanDay(DATE, List.of(
+                new Visit("A", null), new Visit("B", null), new Visit("C", null),
+                new Visit("D", null), new Visit("E", null)));
+        var input = new ItineraryCheck(0, Map.of(DATE, new DayRules("origin", new Window(480, 660))),
+                Map.of("A", rules(new Window(480, 660)), "B", rules(new Window(480, 660)), "C", rules(),
+                       "D", rules(new Window(480, 510)), "E", rules(new Window(720, 840))),
+                Map.of(new Leg("A", "B"), 15, new Leg("B", "C"), 15,
+                       new Leg("C", "D"), 15, new Leg("D", "E"), 15), List.of(plan));
+
+        assertThat(policy.check(input)).containsExactly(
+                Violation.onLeg(Code.MISSING_TRAVEL_LEG, new Location(DATE, "A", 1), new Leg("origin", "A"), null),
+                Violation.at(Code.OPENING_HOURS, new Location(DATE, "C", 3)),
+                Violation.at(Code.OPENING_HOURS, new Location(DATE, "D", 4)),
+                Violation.at(Code.DAY_LIMIT, new Location(DATE, null, null)));
+    }
+
+    @Test
     void keepsBudgetAndDuplicateChecksAcrossDays() {
         var first = new PlanDay(DATE, List.of(new Visit("A", null)));
         var second = new PlanDay(NEXT_DATE, List.of(new Visit("A", null)));
@@ -59,7 +78,7 @@ class ItineraryViolationPolicyTest {
     @Test
     void waitsUntilAnOpeningWindowCanContainTheEntireVisit() {
         var day = new PlanDay(DATE, List.of(new Visit("A", null)));
-        var input = new ItineraryCheck("origin", 0, Map.of(DATE, new Window(480, 720)),
+        var input = new ItineraryCheck(0, Map.of(DATE, new DayRules("origin", new Window(480, 720))),
                 Map.of("A", new AttractionRules(true, 60, 0,
                         Map.of(DATE, List.of(new Window(480, 510), new Window(600, 660))))),
                 Map.of(new Leg("origin", "A"), 0), List.of(day));
@@ -70,10 +89,15 @@ class ItineraryViolationPolicyTest {
         return new PlanDay(DATE, List.of(new Visit(firstId, firstStart), new Visit(secondId, secondStart)));
     }
 
+    private AttractionRules rules(Window... windows) {
+        return new AttractionRules(true, 60, 0, Map.of(DATE, List.of(windows)));
+    }
+
     private ItineraryCheck input(long budget, PlanDay... plan) {
         var window = new Window(480, 660);
         var windows = Map.of(DATE, List.of(window), NEXT_DATE, List.of(window));
-        return new ItineraryCheck("origin", budget, Map.of(DATE, window, NEXT_DATE, window),
+        var dayRules = new DayRules("origin", window);
+        return new ItineraryCheck(budget, Map.of(DATE, dayRules, NEXT_DATE, dayRules),
                 Map.of("A", new AttractionRules(true, 60, 50000, windows),
                        "B", new AttractionRules(true, 45, 40000, windows)),
                 Map.of(new Leg("origin", "A"), 0, new Leg("origin", "B"), 0, new Leg("A", "B"), 15),

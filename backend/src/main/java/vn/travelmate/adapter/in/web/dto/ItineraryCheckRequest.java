@@ -13,7 +13,7 @@ public record ItineraryCheckRequest(Fixture fixture, List<PlanDay> plan) {
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Trip(String startPointId, Long budgetVnd, List<TripDay> days) {}
 
-    public record TripDay(LocalDate date, LocalTime start, LocalTime end) {}
+    public record TripDay(LocalDate date, LocalTime start, LocalTime end, String startPointId) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record Attraction(String id, Boolean active, Integer visitMinutes, Long feeVnd,

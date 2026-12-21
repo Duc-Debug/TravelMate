@@ -5,10 +5,18 @@ import java.util.List;
 import java.util.Map;
 
 public record ItineraryCheck(
-        String startPointId, long budgetVnd, Map<LocalDate, Window> days,
+        long budgetVnd, Map<LocalDate, DayRules> days,
         Map<String, AttractionRules> attractions, Map<Leg, Integer> travelMinutes, List<PlanDay> plan
 ) {
     public record Window(int start, int end) {
+        public int duration() {
+            return end - start;
+        }
+
+        public int minutesWithin(Window other) {
+            return Math.max(0, Math.min(end, other.end) - Math.max(start, other.start));
+        }
+
         public boolean contains(int visitStart, int visitEnd) {
             return visitStart >= start && visitEnd <= end;
         }
@@ -17,6 +25,8 @@ public record ItineraryCheck(
             return start < other.end && end > other.start;
         }
     }
+
+    public record DayRules(String startPointId, Window hours) {}
 
     public record AttractionRules(boolean active, int visitMinutes, long feeVnd,
                                   Map<LocalDate, List<Window>> openingWindows) {}

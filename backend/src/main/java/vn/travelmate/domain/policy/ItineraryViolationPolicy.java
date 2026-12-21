@@ -28,9 +28,10 @@ public final class ItineraryViolationPolicy {
     }
 
     private long checkDay(ItineraryCheck input, PlanDay day, Set<String> visited, List<Violation> violations) {
-        Window dailyHours = input.days().get(day.date());
+        var dayRules = input.days().get(day.date());
+        Window dailyHours = dayRules.hours();
         List<Window> scheduledVisits = new ArrayList<>();
-        String from = input.startPointId();
+        String from = dayRules.startPointId();
         Integer previousEnd = dailyHours.start();
         boolean outsideDay = false;
         long totalFee = 0;
@@ -62,6 +63,8 @@ public final class ItineraryViolationPolicy {
                 outsideDay |= !dailyHours.contains(scheduled.start(), scheduled.end());
                 scheduledVisits.add(scheduled);
                 previousEnd = scheduled.end();
+            } else {
+                outsideDay |= checkUnknownArrival(dailyHours, windows, attraction.visitMinutes(), location, violations);
             }
             from = attractionId;
         }
@@ -83,6 +86,14 @@ public final class ItineraryViolationPolicy {
                 .filter(window -> duration <= window.end() - Math.max(arrival, window.start()))
                 .mapToInt(window -> Math.max(arrival, window.start()))
                 .min().orElse(arrival);
+    }
+
+    private boolean checkUnknownArrival(Window dailyHours, List<Window> windows, int duration,
+                                        Location location, List<Violation> violations) {
+        boolean canFitOpening = windows.stream().anyMatch(window -> duration <= window.duration());
+        if (!canFitOpening) violations.add(Violation.at(Code.OPENING_HOURS, location));
+        return duration > dailyHours.duration()
+                || (canFitOpening && windows.stream().noneMatch(window -> duration <= window.minutesWithin(dailyHours)));
     }
 
     private void checkTiming(Window scheduled, List<Window> windows, List<Window> previousVisits,
