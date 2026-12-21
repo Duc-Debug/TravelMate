@@ -28,6 +28,7 @@ export default function TripRequirementsForm({ onCancel, onSaved, onSessionEnded
   const city = options?.cities.find(item => item.id === form.cityId)
   const totalDays = dayCount(form.startDate, form.endDate)
   const shownDays = Math.min(dayLimit, totalDays || Math.max(1, form.days.length))
+  const remainingDays = Math.max(0, totalDays - shownDays)
   const days = Array.from({ length: shownDays }, (_, index) => ({
     ...emptyDay,
     ...form.days[index],
@@ -65,7 +66,7 @@ export default function TripRequirementsForm({ onCancel, onSaved, onSessionEnded
 
   async function submit(event) {
     event.preventDefault()
-    if (pending) return
+    if (pending || remainingDays > 0) return
     setPending(true)
     setError(null)
     try {
@@ -137,8 +138,11 @@ export default function TripRequirementsForm({ onCancel, onSaved, onSessionEnded
                 </TripRequirementField>
               </fieldset>
             ))}
-            {totalDays > shownDays && <button type="button" className="btn-secondary" disabled={pending}
-              onClick={() => setDayLimit(limit => limit + dayPageSize)}>Nhập thêm ngày</button>}
+            {remainingDays > 0 && <>
+              <p role="status">Đã hiển thị {shownDays}/{totalDays} ngày. Nhập đủ thông tin các ngày trước khi lưu.</p>
+              <button type="button" className="btn-secondary" disabled={pending}
+                onClick={() => setDayLimit(limit => limit + dayPageSize)}>Nhập thêm {Math.min(dayPageSize, remainingDays)} ngày</button>
+            </>}
           </section>
           <fieldset className={styles.fields} disabled={pending}>
             <legend>Sở thích</legend>
@@ -159,7 +163,7 @@ export default function TripRequirementsForm({ onCancel, onSaved, onSessionEnded
               </div>
             ))}
           </fieldset>
-          <div><button className="btn-primary" type="submit" disabled={pending}>{pending ? 'Đang lưu…' : 'Lưu chuyến'}</button></div>
+          <div><button className="btn-primary" type="submit" disabled={pending || remainingDays > 0}>{pending ? 'Đang lưu…' : 'Lưu chuyến'}</button></div>
         </form>
       </AsyncState>
     </section>
