@@ -1,10 +1,17 @@
 import { useEffect, useState } from 'react'
 import AttractionCards from './AttractionCards.jsx'
 import CatalogAdmin from './CatalogAdmin.jsx'
+import { SavedItineraryPage, SavedItineraries } from './SavedItineraries.jsx'
 import Suggestions from './Suggestions.jsx'
 
 export default function App() {
   const path = window.location.pathname.replace(/\/$/, '')
+  const itinerary = path.match(/^\/lich-trinh\/([^/]+)$/)
+  let page = <PublicCatalog />
+  if (path === '/quan-tri') page = <CatalogAdmin />
+  if (path === '/goi-y') page = <Suggestions />
+  if (path === '/lich-trinh') page = <SavedItineraries />
+  if (itinerary) page = <SavedItineraryPage id={itinerary[1]} />
 
   return (
     <>
@@ -14,13 +21,12 @@ export default function App() {
           <nav className="site-nav" aria-label="Điều hướng chính">
             <a href="/" aria-current={path === '' ? 'page' : undefined}>Khám phá</a>
             <a href="/goi-y" aria-current={path === '/goi-y' ? 'page' : undefined}>Gợi ý</a>
+            <a href="/lich-trinh" aria-current={path === '/lich-trinh' || itinerary ? 'page' : undefined}>Lịch đã lưu</a>
             <a href="/quan-tri" aria-current={path === '/quan-tri' ? 'page' : undefined}>Quản trị danh mục</a>
           </nav>
         </div>
       </header>
-      <main className="container">
-        {path === '/quan-tri' ? <CatalogAdmin /> : path === '/goi-y' ? <Suggestions /> : <PublicCatalog />}
-      </main>
+      <main className="container">{page}</main>
     </>
   )
 }

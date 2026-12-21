@@ -1,8 +1,9 @@
 const currency = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 
-export default function AttractionCards({ attractions }) {
+export default function AttractionCards({ attractions, renderAction, ordered = false }) {
+  const List = ordered ? 'ol' : 'ul'
   return (
-    <ul className="cards">
+    <List className="cards">
       {attractions.map((attraction) => (
         <li className="card" key={attraction.id}>
           <span className="interest">{attraction.interest}</span>
@@ -11,8 +12,9 @@ export default function AttractionCards({ attractions }) {
             <div><dt>Tham quan</dt><dd>{attraction.visitMinutes} phút</dd></div>
             <div><dt>Chi phí dự kiến</dt><dd>{currency.format(attraction.estimatedCostVnd)}</dd></div>
           </dl>
+          {renderAction?.(attraction)}
         </li>
       ))}
-    </ul>
+    </List>
   )
 }

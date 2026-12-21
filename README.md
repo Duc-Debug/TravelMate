@@ -1,6 +1,6 @@
 # TravelMate
 
-TravelMate là đồ án web lập kế hoạch du lịch theo sở thích, thời gian và ngân sách. REST API Java và giao diện React hỗ trợ khám phá điểm tham quan và quản trị danh mục.
+TravelMate là đồ án web lập kế hoạch du lịch theo sở thích, thời gian và ngân sách. REST API Java và giao diện React hỗ trợ khám phá điểm tham quan, lưu lịch từ gợi ý và quản trị danh mục.
 
 | Thư mục | Công nghệ | Cổng mặc định |
 | --- | --- | --- |
@@ -28,6 +28,12 @@ npm run dev
 
 Mở [TravelMate trên localhost](http://localhost:5173). Vite chuyển các yêu cầu `/api` tới backend. Khi đổi cổng backend, đặt biến `PORT` cho Java và chỉnh `TRAVELMATE_API_PROXY` trong `frontend/.env.local` theo mẫu `frontend/.env.example`.
 
+### Gợi ý và lịch đã lưu
+
+Trong **Gợi ý**, nhập nhóm sở thích nếu cần rồi bấm **Tạo gợi ý mới**. Chọn các điểm tham quan, đặt tên lịch và bấm **Lưu lịch**. Lịch giữ thông tin của từng điểm tại thời điểm lưu và vẫn mở được sau khi điểm tham quan hoặc điểm đến ngừng sử dụng.
+
+Mở lại từ **Lịch đã lưu** trong cùng trình duyệt hoặc từ đường dẫn của lịch. Danh sách liên kết nằm trong trình duyệt và nội dung lịch nằm trong cơ sở dữ liệu. Ai có đường dẫn đều có thể mở lịch.
+
 ### Quản trị danh mục
 
 Đặt mã truy cập quản trị trước khi khởi động backend. Ví dụ trên PowerShell, chạy trong thư mục `backend/`.
@@ -50,6 +56,8 @@ Danh mục được lưu mặc định tại `backend/data/travelmate.mv.db` khi
 | GET | `/api/attractions` | Điểm tham quan đang sử dụng thuộc điểm đến đang sử dụng |
 | GET | `/api/suggestions?interest=...` | Gợi ý điểm tham quan đang sử dụng, có thể lọc theo nhóm sở thích |
 | GET | `/api/attractions/{id}` | Chi tiết theo ID để hiển thị lượt tham quan đã lưu, kể cả sau khi ngừng sử dụng |
+| POST | `/api/itineraries` | Lưu lịch từ `title` và danh sách `attractionIds` theo thứ tự tham quan |
+| GET | `/api/itineraries/{id}` | Mở lại lịch với dữ liệu tại thời điểm lưu |
 | GET | `/api/admin/catalog` | Toàn bộ điểm đến và điểm tham quan, kèm trạng thái |
 | POST | `/api/admin/catalog/{destinations\|attractions}` | Thêm điểm đến hoặc điểm tham quan |
 | PUT | `/api/admin/catalog/{destinations\|attractions}/{id}` | Sửa điểm đến hoặc điểm tham quan |
@@ -61,12 +69,12 @@ Backend dùng Hexagonal Architecture (Ports and Adapters), với `domain`, `appl
 
 | Package trong `vn.travelmate` | Trách nhiệm |
 | --- | --- |
-| `domain` | Mô hình và quy tắc dữ liệu của `Destination` và `Attraction` |
-| `application.port.in` | Hợp đồng truy vấn và quản trị danh mục |
+| `domain` | Mô hình và quy tắc dữ liệu của điểm đến, điểm tham quan và lịch đã lưu |
+| `application.port.in` | Hợp đồng truy vấn, quản trị danh mục và lưu, mở lại lịch |
 | `application.service` | Thực thi use case và gọi port lấy dữ liệu |
-| `application.port.out` | Hợp đồng lấy dữ liệu `AttractionCatalog` |
+| `application.port.out` | Hợp đồng lưu trữ danh mục và lịch |
 | `adapter.in.web` | REST controller nhận HTTP và chuyển kết quả thành JSON |
-| `adapter.out.jdbc` | Adapter JDBC đọc và lưu danh mục trong H2 |
+| `adapter.out.jdbc` | Adapter JDBC đọc và lưu danh mục và lịch trong H2 |
 | `adapter.config` | Cấu hình Spring để nối use case với adapter lưu trữ |
 
 ```text
@@ -82,9 +90,9 @@ React → REST controller → ListAttractionsUseCase
 ## Build
 
 - Backend, chạy `mvn package` trong `backend/`. Maven xuất JAR trong `backend/target/`.
-- Frontend, chạy `npm run build` trong `frontend/`. Vite xuất web tĩnh vào `frontend/dist/`. Khi triển khai, cấu hình máy chủ chuyển `/api` sang backend và phục vụ `index.html` cho các đường dẫn `/quan-tri` và `/goi-y`.
+- Frontend, chạy `npm run build` trong `frontend/`. Vite xuất web tĩnh vào `frontend/dist/`. Khi triển khai, cấu hình máy chủ chuyển `/api` sang backend và phục vụ `index.html` cho `/quan-tri`, `/goi-y`, `/lich-trinh` và `/lich-trinh/{id}`.
 
-Các phần nghiệp vụ trong backlog như PostgreSQL, đăng nhập, lưu chuyến đi, thuật toán lập lịch và AI điền biểu mẫu sẽ được tích hợp ở các sprint sau.
+Các phần nghiệp vụ trong backlog như PostgreSQL, đăng nhập, thuật toán lập lịch theo ràng buộc và AI điền biểu mẫu sẽ được tích hợp ở các sprint sau.
 
 ## Tạo repo GitHub
 

@@ -63,3 +63,7 @@ button:disabled { cursor: default; opacity: .65; }
 .trip-page h1 { font-size: clamp(2.25rem, 6vw, 4rem); }
 .suggestion-form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
 .suggestion-form .filter { width: min(100%, 21rem); }
+.visit-choice { display: flex; align-items: center; gap: .5rem; margin-top: 1rem; }
+.visit-choice input { min-height: auto; width: 1rem; height: 1rem; accent-color: #1b4b38; }
+.saved-links { display: grid; gap: .7rem; padding-left: 1.25rem; margin: 0; }
+.trip-page h2 { margin-bottom: 1rem; }

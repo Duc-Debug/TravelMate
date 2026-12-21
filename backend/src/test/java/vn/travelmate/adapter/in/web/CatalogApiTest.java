@@ -26,6 +26,7 @@ class CatalogApiTest {
     private static final String DESTINATIONS = ADMIN + "/destinations";
     private static final String ATTRACTIONS = ADMIN + "/attractions";
     private static final String PUBLIC = "/api/attractions";
+    private static final String ITINERARIES = "/api/itineraries";
     private static final String TOKEN_HEADER = "X-Catalog-Admin-Token";
     private static final String TOKEN = "catalog-test-token";
 
@@ -116,6 +117,50 @@ class CatalogApiTest {
         assertThat(call(POST, ATTRACTIONS, valid, TOKEN).status()).isEqualTo(400);
         assertThat(call(PUT, DESTINATIONS + "/missing", Map.of("name", "Unknown"), TOKEN).status())
                 .isEqualTo(404);
+    }
+
+    @Test
+    void reopensSavedItineraryAfterCatalogEditsAndDeactivation() {
+        String destination = create(DESTINATIONS, Map.of("name", "Quảng Nam"));
+        String first = create(ATTRACTIONS, attraction(destination, "Hội An"));
+        String second = create(ATTRACTIONS, attraction(destination, "Mỹ Sơn"));
+        Result saved = call(POST, ITINERARIES,
+                Map.of("title", "Quảng Nam cuối tuần", "attractionIds", List.of(second, first)), null);
+        assertThat(saved.status()).isEqualTo(201);
+        String itineraryPath = ITINERARIES + "/" + saved.body().path("id").asString();
+
+        var edited = attraction(destination, "Phố cổ Hội An");
+        edited.put("visitMinutes", 90);
+        assertThat(call(PUT, ATTRACTIONS + "/" + first, edited, TOKEN).status()).isEqualTo(204);
+        assertThat(call(POST, ATTRACTIONS + "/" + first + "/deactivate", null, TOKEN).status()).isEqualTo(204);
+        assertThat(attractionIds("/api/suggestions")).contains(second).doesNotContain(first);
+        assertThat(call(POST, DESTINATIONS + "/" + destination + "/deactivate", null, TOKEN).status())
+                .isEqualTo(204);
+        assertThat(attractionIds("/api/suggestions")).doesNotContain(first, second);
+
+        Result reopened = call(GET, itineraryPath, null, null);
+        assertThat(reopened.status()).isEqualTo(200);
+        assertThat(reopened.body()).isEqualTo(saved.body());
+        assertThat(reopened.body().path("visits").get(0).path("attractionId").asString()).isEqualTo(second);
+        JsonNode firstVisit = reopened.body().path("visits").get(1);
+        assertThat(firstVisit.path("attractionId").asString()).isEqualTo(first);
+        assertThat(firstVisit.path("name").asString()).isEqualTo("Hội An");
+        assertThat(firstVisit.path("visitMinutes").asInt()).isEqualTo(60);
+        assertThat(call(POST, ITINERARIES, Map.of("title", "Lịch mới", "attractionIds", List.of(first)), null)
+                .status()).isEqualTo(409);
+        assertThat(call(POST, ITINERARIES, Map.of("title", "Lịch mới", "attractionIds", List.of(second)), null)
+                .status()).isEqualTo(409);
+        assertThat(call(GET, ITINERARIES + "/missing", null, null).status()).isEqualTo(404);
+    }
+
+    @Test
+    void rejectsInvalidItineraryInputs() {
+        for (var payload : List.of(
+                Map.of("title", "  ", "attractionIds", List.of("museum")),
+                Map.of("title", "Lịch trống", "attractionIds", List.of()),
+                Map.of("title", "Lịch trùng điểm", "attractionIds", List.of("museum", "museum")))) {
+            assertThat(call(POST, ITINERARIES, payload, null).status()).isEqualTo(400);
+        }
     }
 
     private String create(String path, Map<String, Object> input) {
