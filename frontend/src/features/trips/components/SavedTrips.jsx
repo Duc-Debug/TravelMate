@@ -5,7 +5,7 @@ import { getTrips } from '../api/tripsApi.js'
 const dateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long', timeZone: 'UTC' })
 const emptyTrips = []
 
-export default function SavedTrips({ onSessionEnded }) {
+export default function SavedTrips({ onSessionEnded, onEditSample }) {
   const { status, data: trips, retry } = useAsyncResource(getTrips, {
     initialData: emptyTrips,
     onUnauthorized: onSessionEnded,
@@ -22,6 +22,9 @@ export default function SavedTrips({ onSessionEnded }) {
           <span className="badge badge-neutral">{trips.length} chuyến đi</span>
         )}
       </div>
+      <button className="btn-secondary" type="button" onClick={onEditSample}>
+        Chỉnh lịch mẫu Đà Nẵng
+      </button>
       <AsyncState
         status={status}
         isEmpty={trips.length === 0}
