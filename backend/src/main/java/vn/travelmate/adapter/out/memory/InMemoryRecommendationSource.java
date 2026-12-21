@@ -2,73 +2,68 @@ package vn.travelmate.adapter.out.memory;
 
 import java.util.List;
 import java.util.Map;
-import vn.travelmate.application.port.out.AttractionCatalog;
+import java.util.stream.Collectors;
+import vn.travelmate.application.port.out.CatalogStore;
 import vn.travelmate.application.port.out.RecommendationAttractionSource;
 import vn.travelmate.domain.model.Attraction;
 import vn.travelmate.domain.model.AttractionDetail;
+import vn.travelmate.domain.model.City;
 
 public final class InMemoryRecommendationSource implements RecommendationAttractionSource {
     private static final AttractionMetadata DEFAULT_METADATA = new AttractionMetadata(
-            "Điểm tham quan nổi bật trong danh mục Đà Nẵng.",
-            "Đà Nẵng",
-            "08:00–17:00",
-            true
+            "Điểm tham quan nổi bật trong danh mục.",
+            "08:00–17:00"
     );
 
     private static final Map<String, AttractionMetadata> METADATA_BY_ID = Map.of(
             "museum", new AttractionMetadata(
                     "Giới thiệu lịch sử hình thành, đời sống và kiến trúc đặc trưng của thành phố Đà Nẵng.",
-                    "Đà Nẵng",
-                    "08:00–17:00",
-                    true
+                    "08:00–17:00"
             ),
             "market", new AttractionMetadata(
                     "Thiên đường ẩm thực địa phương với mì Quảng, bánh xèo, chè và đặc sản miền Trung.",
-                    "Đà Nẵng",
-                    "07:00–19:30",
-                    true
+                    "07:00–19:30"
             ),
             "beach", new AttractionMetadata(
                     "Bãi biển cát trắng dài, thích hợp tắm biển, dạo bộ và thể thao ngoài trời buổi sáng.",
-                    "Đà Nẵng",
-                    "05:00–20:00",
-                    true
+                    "05:00–20:00"
             )
     );
 
-    private final AttractionCatalog catalog;
+    private final CatalogStore catalog;
 
-    public InMemoryRecommendationSource(AttractionCatalog catalog) {
+    public InMemoryRecommendationSource(CatalogStore catalog) {
         this.catalog = catalog;
     }
 
     @Override
     public List<AttractionDetail> findAll() {
+        var cityNamesById = catalog.cities().stream()
+                .collect(Collectors.toMap(City::id, City::name, (first, second) -> first));
         return catalog.findAll().stream()
-                .map(InMemoryRecommendationSource::toDetail)
+                .map(attraction -> toDetail(attraction, cityNamesById))
                 .toList();
     }
 
-    private static AttractionDetail toDetail(Attraction attraction) {
+    private static AttractionDetail toDetail(Attraction attraction, Map<String, String> cityNamesById) {
         var metadata = METADATA_BY_ID.getOrDefault(attraction.id(), DEFAULT_METADATA);
+        var cityName = cityNamesById.getOrDefault(attraction.cityId(), attraction.cityId());
         return new AttractionDetail(
                 attraction.id(),
                 attraction.name(),
                 metadata.description(),
-                metadata.city(),
-                List.of(attraction.interest()),
+                cityName,
+                List.of(attraction.interest().name()),
                 metadata.openingHours(),
                 attraction.visitMinutes(),
                 attraction.estimatedCostVnd(),
-                metadata.active()
+                true
         );
     }
 
     private record AttractionMetadata(
             String description,
-            String city,
-            String openingHours,
-            boolean active
+            String openingHours
     ) {
     }
 }

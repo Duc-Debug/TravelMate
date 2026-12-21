@@ -76,8 +76,9 @@ class RecommendationApiTest {
 
         var updated = putWithHeader("/api/attractions/museum", """
                 {
+                  "cityId": "danang",
                   "name": "Bảo tàng Điêu khắc Chăm",
-                  "interest": "Biển",
+                  "interestId": "beach",
                   "visitMinutes": 75,
                   "estimatedCostVnd": 15000
                 }
@@ -106,8 +107,9 @@ class RecommendationApiTest {
         } finally {
             putWithHeader("/api/attractions/museum", """
                     {
+                      "cityId": "danang",
                       "name": "Bảo tàng Đà Nẵng",
-                      "interest": "Văn hóa",
+                      "interestId": "culture",
                       "visitMinutes": 60,
                       "estimatedCostVnd": 50000
                     }

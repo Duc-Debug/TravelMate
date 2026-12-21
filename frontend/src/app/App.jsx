@@ -42,7 +42,7 @@ export default function App() {
         {status === 'ready' && session && (
           <>
             {logout.error && <p className="alert alert-danger session-message" role="alert">{logout.error}</p>}
-            {session.role === 'ADMINISTRATOR' ? <Catalog /> : (
+            {session.role === 'ADMINISTRATOR' ? <Catalog onSessionEnded={sessionEnded} /> : (
               <TravelerWorkspace key={session.email} onSessionEnded={sessionEnded} />
             )}
           </>

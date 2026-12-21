@@ -4,7 +4,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import vn.travelmate.adapter.out.memory.InMemoryRecommendationSource;
 import vn.travelmate.application.port.in.RankAttractionsUseCase;
-import vn.travelmate.application.port.out.AttractionCatalog;
+import vn.travelmate.application.port.out.CatalogStore;
 import vn.travelmate.application.port.out.RecommendationAttractionSource;
 import vn.travelmate.application.service.RankAttractionsService;
 import vn.travelmate.domain.policy.AttractionRankingPolicy;
@@ -12,7 +12,7 @@ import vn.travelmate.domain.policy.AttractionRankingPolicy;
 @Configuration
 public class RecommendationConfiguration {
     @Bean
-    RecommendationAttractionSource recommendationAttractionSource(AttractionCatalog catalog) {
+    RecommendationAttractionSource recommendationAttractionSource(CatalogStore catalog) {
         return new InMemoryRecommendationSource(catalog);
     }
 
