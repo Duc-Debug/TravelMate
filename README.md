@@ -39,6 +39,7 @@ $env:TRAVELMATE_DEMO_ADMIN_PASSWORD = Read-Host 'Mật khẩu quản trị viên
 mvn spring-boot:run
 ```
 
+- `traveler-b@example.test` là khách thứ hai, dùng cùng cấu hình mật khẩu khách mẫu và ban đầu không có chuyến.
 - `traveler@example.test` mở danh sách chuyến của khách, gồm một lịch Đà Nẵng đã lưu.
 - `admin@example.test` mở danh mục điểm tham quan.
 - `TRAVELMATE_SQLITE_PATH` mặc định là `travelmate.sqlite3` trong thư mục chạy backend. Dữ liệu mẫu chỉ được thêm khi bật `TRAVELMATE_DEMO_ENABLED`. Nạp lại vào cùng tệp giữ nguyên tài khoản, mật khẩu đã băm và lịch hiện có. Dùng đường dẫn đến một tệp SQLite mới nếu cần bộ dữ liệu mẫu mới.
@@ -55,6 +56,11 @@ mvn spring-boot:run
 | GET | `/api/session` | Trả danh tính, vai trò và thời điểm hết hạn của phiên hiện tại |
 | DELETE | `/api/session` | Hủy phiên hiện tại, xóa cookie phiên và trả `204` |
 | GET | `/api/trips` | Trả các chuyến đã lưu của tài khoản trong phiên, gồm `id`, `title`, `date`, `itinerary` |
+| GET | `/api/trips/{id}` | Đọc một chuyến của tài khoản trong phiên |
+| PATCH | `/api/trips/{id}` | Chủ chuyến đổi tên bằng JSON `{"title":"Tên mới"}`, trả chuyến đã lưu |
+| PATCH | `/api/attractions/{id}` | Quản trị viên đổi tên bằng JSON `{"name":"Tên mới"}`, trả điểm đã cập nhật |
+
+Cả hai API PATCH yêu cầu `Content-Type: application/json` và `X-TravelMate-Request: 1`. Thiếu dấu hiệu yêu cầu trả `403 REQUEST_REJECTED`. Tên trống trả `400 INVALID_INPUT`. Khách sửa danh mục nhận `403 FORBIDDEN`. Đọc hoặc sửa chuyến của người khác, kể cả với vai trò quản trị, nhận cùng lỗi `404 NOT_FOUND` như chuyến không tồn tại.
 
 Gửi `X-TravelMate-Request: 1` với `POST` và `DELETE /api/session`. API riêng trả `401` với mã `SIGN_IN_REQUIRED` khi thiếu phiên hợp lệ. Sai thông tin đăng nhập trả `401` với mã `INVALID_CREDENTIALS`. Lỗi của các API này có các trường `status`, `code`, `message` và `fields`.
 
@@ -87,7 +93,7 @@ React → REST controller → ListAttractionsUseCase
 - Backend, chạy `mvn test` rồi `mvn package` trong `backend/`. Maven xuất JAR trong `backend/target/`.
 - Frontend, chạy `npm run build` trong `frontend/`. Vite xuất web tĩnh vào `frontend/dist/`. Khi triển khai, cấu hình máy chủ chuyển `/api` sang backend.
 
-Danh mục điểm tham quan mẫu nằm trong bộ nhớ. SQLite lưu tài khoản và lịch mẫu chỉ đọc để chạy thử vòng đời phiên.
+Danh mục điểm tham quan mẫu nằm trong bộ nhớ. Tên điểm thay đổi đến khi backend khởi động lại. SQLite lưu tài khoản, lịch mẫu và tên chuyến đã sửa.
 
 ## Tạo repo GitHub
 
