@@ -28,7 +28,11 @@ npm run dev
 
 Mở [TravelMate trên localhost](http://localhost:5173). Vite chuyển các yêu cầu `/api` tới backend. Khi đổi cổng backend, đặt biến `PORT` cho Java và chỉnh `TRAVELMATE_API_PROXY` trong `frontend/.env.local` theo mẫu `frontend/.env.example`.
 
-## Tài khoản mẫu và SQLite
+## SQLite và dữ liệu mẫu
+
+Khi chạy backend bằng `mvn spring-boot:run`, ứng dụng tạo cơ sở dữ liệu SQLite và nạp danh mục Đà Nẵng gồm ba điểm tham quan và một chặng đi thử. Mở `/api/attractions` để kiểm tra danh mục. Khởi động lại với cùng tệp SQLite giữ nguyên dữ liệu đã lưu.
+
+### Tài khoản mẫu
 
 Bật dữ liệu mẫu trước khi chạy backend để thử đăng nhập. Ví dụ PowerShell chạy từ thư mục `backend/`. Hãy nhập hai mật khẩu khác nhau khi được nhắc.
 
@@ -94,7 +98,7 @@ Backend dùng Hexagonal Architecture (Ports and Adapters), với `domain`, `appl
 | `application.service` | Thực thi use case và gọi port lấy dữ liệu |
 | `application.port.out` | Hợp đồng lấy dữ liệu `AttractionCatalog` |
 | `adapter.in.web` | REST controller nhận HTTP và chuyển kết quả thành JSON |
-| `adapter.out.memory` | Adapter lấy dữ liệu mẫu trong bộ nhớ |
+| `adapter.out.sqlite` | Adapter lưu và đọc tài khoản, chuyến đi và danh mục trong SQLite |
 | `adapter.config` | Cấu hình Spring để nối use case với adapter lưu trữ |
 
 ```text
@@ -106,6 +110,10 @@ React → REST controller → ListAttractionsUseCase
 ```
 
 `domain` và `application` dùng Java thuần. `SessionConfiguration` nối các use case phiên và danh sách chuyến với adapter SQLite và Servlet. `CatalogConfiguration` nối danh mục với SQLite qua `CatalogStore` và `ManageCatalogUseCase`. Khi làm tính năng lập lịch, đặt quy tắc giờ mở cửa, thời gian và ngân sách trong `domain`, còn use case lập lịch nằm trong `application`. Tích hợp AI điền biểu mẫu qua một port trong `application.port.out` và triển khai port trong `adapter.out`.
+
+## Yêu cầu và thiết kế
+
+Xem [đặc tả yêu cầu](docs/srs.md) và [sơ đồ use case, sơ đồ lớp](docs/uml.md) để đối chiếu US-01 đến US-05 với thiết kế nền tảng.
 
 ## Build
 
@@ -119,7 +127,7 @@ SQLite tự tạo bảng `cities`, `interests` và `attractions` khi khởi đ�
 
 ### CI/CD và bảo vệ nhánh
 
-[GitHub Actions](.github/workflows/ci-cd.yml) chạy `Backend` và `Frontend` trên PR vào `develop` hoặc `main`, khi push vào hai nhánh này, và khi push tag `v*`. Backend chạy Maven verify và gọi thử `/api/health` và `/api/attractions`. Frontend chạy `npm ci` và `npm run build`. Check `Branch Flow` cho phép các nhánh theo [quy ước đặt tên](docs/issue-workflow.md#2-gợi-ý-hoặc-tạo-nhánh) mở PR vào `develop`. PR vào `main` xuất phát từ `develop` của repo.
+[GitHub Actions](.github/workflows/ci-cd.yml) chạy `Backend` và `Frontend` trên PR vào `develop` hoặc `main`, khi push lên các nhánh, và khi push tag `v*`. Backend chạy Maven verify rồi kiểm tra `/api/health` và danh mục mẫu qua `/api/attractions`. Frontend chạy `npm ci`, `npm run build` và bộ test trong `evaluation/`. Xem kết quả theo SHA trong Actions. Báo cáo Maven và log smoke test có trong artifact `backend-verification-<sha>-<lần-chạy>` khi có dữ liệu để lưu. Check `Branch Flow` cho phép các nhánh theo [quy ước đặt tên](docs/issue-workflow.md#2-gợi-ý-hoặc-tạo-nhánh) mở PR vào `develop`. PR vào `main` xuất phát từ `develop` của repo.
 
 [Ruleset cho develop và main](.github/rulesets/branch-flow.json) yêu cầu PR, nhánh nguồn cập nhật theo nhánh đích, xử lý các trao đổi review và cả ba check đều qua. Số lượt phê duyệt bắt buộc là 0. Khi đưa `develop` lên `main`, dùng **Create a merge commit** để giữ lịch sử chung giữa hai nhánh release. [Tài liệu GitHub Rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository)
 

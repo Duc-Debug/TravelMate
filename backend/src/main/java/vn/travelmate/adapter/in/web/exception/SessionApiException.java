@@ -50,6 +50,11 @@ public final class SessionApiException extends RuntimeException {
                 "Vui lòng đăng nhập để tiếp tục.", Map.of());
     }
 
+    public static SessionApiException invalidTripDate() {
+        return new SessionApiException(HttpStatus.BAD_REQUEST, "INVALID_TRIP_DATE",
+                "Ngày chuyến đi không hợp lệ.", Map.of("date", "Nhập ngày hợp lệ theo định dạng YYYY-MM-DD."));
+    }
+
     public static SessionApiException writeRequestRejected() {
         return new SessionApiException(HttpStatus.FORBIDDEN, "REQUEST_REJECTED",
                 "Yêu cầu cập nhật không hợp lệ.", Map.of());

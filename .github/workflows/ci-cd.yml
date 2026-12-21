@@ -5,7 +5,7 @@ on:
     branches: [develop, main]
     types: [opened, synchronize, reopened, edited]
   push:
-    branches: [develop, main]
+    branches: ['**']
     tags: ['v*']
 
 permissions:
@@ -66,7 +66,16 @@ jobs:
             cat backend/target/smoke.log
             exit 1
           fi
-          curl --fail --silent --show-error http://127.0.0.1:18080/api/attractions | jq -e 'type == "array"'
+          curl --fail --silent --show-error http://127.0.0.1:18080/api/attractions | jq -e 'type == "array" and length > 0'
+      - name: Keep backend verification reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-verification-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            backend/target/surefire-reports/
+            backend/target/smoke.log
+          if-no-files-found: ignore
       - name: Stage release JAR
         if: startsWith(github.ref, 'refs/tags/v')
         run: cp backend/target/travelmate-api-*.jar "$RUNNER_TEMP/travelmate-api.jar"
@@ -93,6 +102,8 @@ jobs:
         run: |
           npm ci
           npm run build
+      - name: Test evaluation fixtures and baseline
+        run: node --test evaluation/*.test.mjs
       - name: Archive production build
         if: startsWith(github.ref, 'refs/tags/v')
         working-directory: frontend/dist
