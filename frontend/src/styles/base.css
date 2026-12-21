@@ -16,6 +16,9 @@ html {
   color: var(--color-text);
   background-color: var(--color-bg);
   font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 body {
