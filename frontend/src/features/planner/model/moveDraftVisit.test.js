@@ -39,3 +39,14 @@ test('ignores same-day moves, unknown visits and dates outside the trip', () => 
   assert.equal(moveDraftVisit(days, first, 'unknown', second), days)
   assert.equal(moveDraftVisit(days, first, museum.key, '2027-06-07'), days)
 })
+
+test('clears timing metadata that refers to the old generated schedule', () => {
+  const generated = [
+    { ...days[0], visits: [{ ...museum, end: '11:00', legMinutes: 15, waitMinutes: 45 }] },
+    { ...days[1], emptyReason: 'Không xếp được điểm', visits: [] },
+  ]
+  const [source, destination] = moveDraftVisit(generated, first, museum.key, second)
+  assert.deepEqual(source.visits, [])
+  assert.deepEqual(destination.visits, [museum])
+  assert.equal(destination.emptyReason, undefined)
+})

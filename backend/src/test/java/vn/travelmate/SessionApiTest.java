@@ -191,6 +191,7 @@ class SessionApiTest {
         assertThat(original.statusCode()).isEqualTo(200);
         var mapper = new tools.jackson.databind.ObjectMapper();
         var initialPlan = mapper.readTree(original.body()).get("plan");
+        assertThat(mapper.readTree(original.body()).get("attractions").get(0).get("active").asBoolean()).isTrue();
         assertThat(initialPlan.get(0).get("visits").size()).isEqualTo(1);
         assertThat(initialPlan.get(1).get("visits").isEmpty()).isTrue();
 

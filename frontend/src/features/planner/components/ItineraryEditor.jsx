@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { saveItinerary } from '../api/itineraryApi.js'
+import { generateItinerary, saveItinerary } from '../api/itineraryApi.js'
 import { useItineraryCheck } from '../hooks/useItineraryCheck.js'
 import { summarizeItinerary } from '../model/itinerarySummary.js'
 import { moveDraftVisit } from '../model/moveDraftVisit.js'
@@ -69,6 +69,8 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
   const [saveError, setSaveError] = useState('')
   const [moveNotice, setMoveNotice] = useState('')
   const [stale, setStale] = useState(false)
+  const [generateState, setGenerateState] = useState({ pending: false, error: null })
+  const [confirmed, setConfirmed] = useState(false)
   const nextVisit = useRef(0)
   const title = useRef(null)
   const result = useItineraryCheck(itinerary.tripId, revision, days, onSessionEnded)
@@ -79,6 +81,8 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
     travelLegs: itinerary.travelLegs,
   }, days), [itinerary, lastValidBudget, days])
   const violations = result.violations ?? []
+  const totalVisits = days.reduce((sum, day) => sum + day.visits.length, 0)
+  const canConfirm = totalVisits > 0 && result.status === 'ready' && violations.length === 0
   const attractionNames = Object.fromEntries(itinerary.attractions.map(({ id, name }) => [id, name]))
 
   useEffect(() => { title.current.focus() }, [])
@@ -88,16 +92,19 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
     setBudgetInput(nextValue)
     const nextBudget = parseBudgetInput(nextValue)
     if (nextBudget !== null) setLastValidBudget(nextBudget)
+    setConfirmed(false)
   }
 
   function changeDay(date, update) {
+    setConfirmed(false)
     setSaveError('')
     setMoveNotice('')
     setDays((current) => current.map((day) =>
-      day.date === date ? { ...day, visits: update(day.visits) } : day))
+      day.date === date ? { ...day, emptyReason: undefined, visits: update(day.visits) } : day))
   }
 
   function moveToDay(sourceDate, visit, destinationDate) {
+    setConfirmed(false)
     setSaveError('')
     setDays((current) => moveDraftVisit(current, sourceDate, visit.key, destinationDate))
     setMoveNotice(`Đã chuyển ${attractionNames[visit.attractionId]} sang ${formatDay(destinationDate)}.`)
@@ -110,8 +117,56 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
     ])
   }
 
+  async function handleGenerate() {
+    setGenerateState({ pending: true, error: null })
+    setConfirmed(false)
+    setSaveError('')
+    setMoveNotice('')
+    try {
+      const fixture = {
+        trip: {
+          startPointId: itinerary.days[0]?.startPointId,
+          budgetVnd: lastValidBudget,
+          days: itinerary.days.map(({ date, start, end, startPointId }) => ({
+            date, start, end, startPointId,
+          })),
+        },
+        attractions: itinerary.attractions,
+        travelLegs: itinerary.travelLegs,
+      }
+      const rankedIds = itinerary.attractions
+        .filter((item) => item.active)
+        .map((item) => item.id)
+      const generated = await generateItinerary(fixture, rankedIds)
+      setDays(generated.days.map((day) => {
+        const templateDay = itinerary.days.find((d) => d.date === day.date)
+        return {
+          ...templateDay,
+          date: day.date,
+          start: templateDay?.start ?? '08:00',
+          end: templateDay?.end ?? '17:00',
+          emptyReason: day.emptyReason,
+          visits: day.visits.map((visit) => ({
+            key: ++nextVisit.current,
+            attractionId: visit.attractionId,
+            start: visit.start.slice(0, 5),
+            end: visit.end.slice(0, 5),
+            legMinutes: visit.legMinutes,
+            waitMinutes: visit.waitMinutes,
+          })),
+        }
+      }))
+      setGenerateState({ pending: false, error: null })
+    } catch (error) {
+      setGenerateState({
+        pending: false,
+        error: error?.message || 'Không thể sinh lịch trình. Vui lòng thử lại.',
+      })
+    }
+  }
+
   async function save() {
-    if (saving || stale || savedDays === days || result.status === 'incomplete') return
+    if (saving || generateState.pending || stale || savedDays === days || result.status === 'incomplete') return
     setSaving(true)
     setSaveError('')
     try {
@@ -130,7 +185,8 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
   return (
     <section className={styles.editor} aria-labelledby="itinerary-editor-title">
       <header className={styles.header}>
-        <button className="btn-ghost" type="button" disabled={saving} onClick={onBack}>← Chuyến đi của tôi</button>
+        <button className="btn-ghost" type="button" disabled={saving || generateState.pending}
+          onClick={onBack}>← Chuyến đi của tôi</button>
         <h1 id="itinerary-editor-title" tabIndex={-1} ref={title}>Chỉnh lịch trình</h1>
         <p>{itinerary.title} · Ngân sách đã lưu {formatVnd(itinerary.budgetVnd)}</p>
         <div className={styles.budgetControl}>
@@ -144,18 +200,53 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
             Nhập ngân sách là số nguyên không âm.
           </span>}
         </div>
-        <button className="btn-primary" type="button" onClick={save}
-          disabled={saving || stale || savedDays === days || result.status === 'incomplete'}>
-          {saving ? 'Đang lưu…' : 'Lưu bản nháp'}
-        </button>
+        <div className={styles.actions}>
+          <button
+            type="button"
+            className="btn-primary"
+            disabled={generateState.pending || saving}
+            onClick={handleGenerate}
+          >
+            {generateState.pending ? 'Đang sinh lịch…' : 'Sinh lịch khả thi'}
+          </button>
+          <button
+            className="btn-secondary"
+            type="button"
+            onClick={save}
+            disabled={saving || generateState.pending || stale || savedDays === days || result.status === 'incomplete'}
+          >
+            {saving ? 'Đang lưu…' : 'Lưu bản nháp'}
+          </button>
+          <button
+            type="button"
+            className="btn-secondary"
+            disabled={!canConfirm || saving || generateState.pending}
+            onClick={() => setConfirmed(true)}
+          >
+            Xác nhận lịch
+          </button>
+        </div>
+        {generateState.error && (
+          <p className="alert alert-danger" role="alert">{generateState.error}</p>
+        )}
         {saveError && <p className="alert alert-danger" role="alert">{saveError}</p>}
         {savedDays === days && revision > itinerary.revision && (
           <p className="alert alert-success" role="status">Đã lưu bản nháp.</p>
         )}
         <div aria-live="polite">{moveNotice}</div>
+        {totalVisits === 0 && (
+          <p className="alert alert-warning" role="status">
+            Lịch đang trống, không thể xác nhận lịch rỗng.
+          </p>
+        )}
+        {confirmed && (
+          <p className="alert alert-success" role="status">
+            Đã xác nhận phương án lịch trình khả thi.
+          </p>
+        )}
       </header>
       <div className={styles.layout}>
-        <fieldset className={styles.days} disabled={saving}>
+        <fieldset className={styles.days} disabled={saving || generateState.pending}>
           {days.map((day, index) => <ItineraryDay key={day.date} day={day} summary={summary.days[index]} violations={violations}
             attractions={itinerary.attractions} tripDates={itinerary.days.map(({ date }) => date)}
             onChange={changeDay} onAdd={addVisit} onMoveToDay={moveToDay} />)}

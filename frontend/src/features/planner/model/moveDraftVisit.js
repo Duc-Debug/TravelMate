@@ -7,8 +7,16 @@ export function moveDraftVisit(days, sourceDate, visitKey, destinationDate) {
   if (!visit || !destination) return days
 
   return days.map((day) => {
-    if (day === source) return { ...day, visits: day.visits.filter(({ key }) => key !== visitKey) }
-    if (day === destination) return { ...day, visits: [...day.visits, visit] }
+    if (day === source) return updatedDay(day, day.visits.filter(({ key }) => key !== visitKey))
+    if (day === destination) return updatedDay(day, [...day.visits, visit])
     return day
   })
+}
+
+function updatedDay(day, visits) {
+  return {
+    ...day,
+    emptyReason: undefined,
+    visits: visits.map(({ key, attractionId, start }) => ({ key, attractionId, start })),
+  }
 }

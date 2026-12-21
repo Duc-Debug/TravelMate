@@ -65,7 +65,11 @@ export default function ItineraryDay({ day, attractions, tripDates, summary, vio
           {' '}Tham quan {summary.visitMinutes} phút · Phí ngày {formatVnd(summary.totalCostVnd)}
         </p>
       )}
-      {day.visits.length === 0 ? <p className={styles.muted}>Chưa có lượt tham quan.</p> : (
+      {day.visits.length === 0 ? (
+        <p className={styles.muted}>
+          {day.emptyReason || 'Chưa có lượt tham quan.'}
+        </p>
+      ) : (
         <ol className={styles.visits}>
           {day.visits.map((visit, index) => {
             const attraction = attractions.find(({ id }) => id === visit.attractionId)
@@ -81,18 +85,22 @@ export default function ItineraryDay({ day, attractions, tripDates, summary, vio
                   <label>
                     Điểm tham quan
                     <select value={visit.attractionId}
-                      onChange={(event) => changeVisit(visit.key, { attractionId: event.target.value })}>
+                      onChange={(event) => changeVisit(visit.key, { attractionId: event.target.value, end: undefined, legMinutes: undefined, waitMinutes: undefined })}>
                       {attractions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
                     </select>
                   </label>
                   <label>
                     Giờ bắt đầu
                     <input type="time" required value={visit.start}
-                      onChange={(event) => changeVisit(visit.key, { start: event.target.value })} />
+                      onChange={(event) => changeVisit(visit.key, { start: event.target.value, end: undefined, legMinutes: undefined, waitMinutes: undefined })} />
                   </label>
                 </div>
                 <p className={styles.muted}>
-                  {hours ? `Mở cửa ${hours}` : 'Đóng cửa'} · {attraction.visitMinutes} phút · {formatVnd(attraction.feeVnd)}
+                  Lượt {index + 1}
+                  {visit.end ? ` · ${visit.start}–${visit.end}` : ''}
+                  {Number.isInteger(visit.legMinutes) ? ` · Đi ${visit.legMinutes} phút` : ''}
+                  {Number.isInteger(visit.waitMinutes) && visit.waitMinutes > 0 ? ` · Chờ ${visit.waitMinutes} phút` : ''}
+                  {' · '}{hours ? `Mở cửa ${hours}` : 'Đóng cửa'} · {attraction.visitMinutes} phút · {formatVnd(attraction.feeVnd)}
                 </p>
                 {destinationDates.length > 0 && <MoveVisitControl destinationDates={destinationDates}
                   onMove={(destinationDate) => onMoveToDay(day.date, visit, destinationDate)} />}
