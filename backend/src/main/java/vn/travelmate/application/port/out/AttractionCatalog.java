@@ -4,5 +4,5 @@ import java.util.List;
 import vn.travelmate.domain.Attraction;
 
 public interface AttractionCatalog {
-    List<Attraction> findAll();
+    List<Attraction> findActive();
 }

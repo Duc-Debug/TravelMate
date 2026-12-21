@@ -14,6 +14,6 @@ public final class ListAttractionsService implements ListAttractionsUseCase {
 
     @Override
     public List<Attraction> listAttractions() {
-        return catalog.findAll();
+        return catalog.findActive();
     }
 }
