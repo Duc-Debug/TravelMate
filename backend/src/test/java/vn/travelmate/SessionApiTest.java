@@ -494,6 +494,81 @@ class SessionApiTest {
         return request.POST(BodyPublishers.ofString(credentials(email, password))).build();
     }
 
+    @Test
+    void travelerCanCreateAndReopenRequirementsWithZeroBudget() throws Exception {
+        String owner = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        var created = postRequirements(owner, validRequirements());
+        assertThat(created.statusCode()).isEqualTo(201);
+        String resource = created.headers().firstValue("Location").orElseThrow();
+
+        String newSession = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        var saved = get(resource, newSession);
+        assertThat(saved.statusCode()).isEqualTo(200);
+        assertThat(saved.body()).contains("Huế", "2027-06-01", "2027-06-02", "hue-station", "hue-south-terminal",
+                "08:00", "12:00", "09:00", "15:00", "\"culture\":5", "\"nature\":1", "\"budgetVnd\":0");
+        assertThat(get("/api/trip-requirements", newSession).body()).contains("Huế", "2027-06-02");
+
+        String otherEmail = "other-requirements@example.test";
+        assertThat(register(otherEmail, TRAVELER_PASSWORD, null).statusCode()).isEqualTo(201);
+        String other = cookie(signIn(otherEmail, TRAVELER_PASSWORD));
+        assertThat(get(resource, other).statusCode()).isEqualTo(404);
+        assertThat(get("/api/trip-requirements", other).body()).isEqualTo("[]");
+        assertThat(get(resource, null).statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void invalidRequirementsReturnFieldErrorsAndAreNotSaved() throws Exception {
+        String owner = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        var original = get("/api/trip-requirements", owner).body();
+        var invalid = postRequirements(owner, validRequirements()
+                .replace("\"endDate\":\"2027-06-02\"", "\"endDate\":\"2027-05-31\"")
+                .replace("\"hue-south-terminal\"", "\"\"")
+                .replace("\"15:00\"", "\"08:00\"")
+                .replace("\"culture\":5", "\"culture\":6")
+                .replace("\"nature\":1", "\"nature\":1.5")
+                .replace("\"budgetVnd\":0", "\"budgetVnd\":-1"));
+        assertThat(invalid.statusCode()).isEqualTo(400);
+        assertThat(invalid.body()).contains("INVALID_TRIP_REQUIREMENTS", "endDate", "days[1].departurePointId",
+                "days[1].endTime", "interests.culture", "interests.nature", "budgetVnd");
+        assertThat(get("/api/trip-requirements", owner).body()).isEqualTo(original);
+    }
+
+    @Test
+    void requirementsUseOnlyDeparturePointsFromAnActiveCity() throws Exception {
+        try (var connection = DriverManager.getConnection("jdbc:sqlite:" + directory.resolve("session-test.sqlite3"));
+             var statement = connection.createStatement()) {
+            statement.executeUpdate("INSERT INTO cities (id, name, active) VALUES ('inactive-test', 'Inactive test city', 0)");
+        }
+        String owner = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        var options = get("/api/trip-requirements/options", owner);
+        assertThat(options.statusCode()).isEqualTo(200);
+        assertThat(options.body()).contains("hue-station", "da-nang-station").doesNotContain("inactive-test");
+
+        var wrongCityPoint = postRequirements(owner, validRequirements().replace("hue-station", "da-nang-station"));
+        assertThat(wrongCityPoint.statusCode()).isEqualTo(400);
+        assertThat(wrongCityPoint.body()).contains("days[0].departurePointId");
+
+        var inactive = postRequirements(owner, validRequirements().replace("\"cityId\":\"hue\"", "\"cityId\":\"inactive-test\""));
+        assertThat(inactive.statusCode()).isEqualTo(400);
+        assertThat(inactive.body()).contains("\"cityId\"");
+    }
+
+    private HttpResponse<String> postRequirements(String owner, String body) throws Exception {
+        return send(request("/api/trip-requirements").header("Cookie", owner)
+                .header("Content-Type", "application/json").header("X-TravelMate-Request", "1")
+                .POST(BodyPublishers.ofString(body)).build());
+    }
+
+    private static String validRequirements() {
+        return """
+                {"cityId":"hue","startDate":"2027-06-01","endDate":"2027-06-02","budgetVnd":0,
+                 "interests":{"culture":5,"nature":1},"days":[
+                   {"date":"2027-06-01","departurePointId":"hue-station","startTime":"08:00","endTime":"12:00"},
+                   {"date":"2027-06-02","departurePointId":"hue-south-terminal","startTime":"09:00","endTime":"15:00"}
+                 ]}
+                """;
+    }
+
     private HttpResponse<String> signIn(String email, String password) throws Exception {
         return send(request("/api/session").header("Content-Type", "application/json")
                 .header("X-TravelMate-Request", "1")

@@ -13,13 +13,15 @@ import vn.travelmate.adapter.in.web.controller.ItineraryCheckController;
 import vn.travelmate.adapter.in.web.controller.SavedTripController;
 import vn.travelmate.adapter.in.web.controller.SessionController;
 import vn.travelmate.adapter.in.web.controller.TravelerRegistrationController;
+import vn.travelmate.adapter.in.web.controller.TripRequirementsController;
 import vn.travelmate.application.exception.AccessException;
 import vn.travelmate.application.exception.ApplicationException;
 import vn.travelmate.domain.exception.DomainException;
+import vn.travelmate.domain.exception.InvalidTripRequirements;
 
 @RestControllerAdvice(assignableTypes = {
         SessionController.class, SavedTripController.class, TravelerRegistrationController.class,
-        ItineraryCheckController.class, CatalogController.class
+        ItineraryCheckController.class, CatalogController.class, TripRequirementsController.class
 })
 public class SessionApiErrors {
     @ExceptionHandler(SessionApiException.class)
@@ -34,6 +36,11 @@ public class SessionApiErrors {
             case FORBIDDEN -> error(HttpStatus.FORBIDDEN, "FORBIDDEN", "Bạn không có quyền thực hiện yêu cầu này.", Map.of());
             case NOT_FOUND -> error(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy dữ liệu yêu cầu.", Map.of());
         };
+    }
+
+    @ExceptionHandler(InvalidTripRequirements.class)
+    ResponseEntity<ApiError> invalidTripRequirements(InvalidTripRequirements exception) {
+        return error(HttpStatus.BAD_REQUEST, "INVALID_TRIP_REQUIREMENTS", exception.getMessage(), exception.fields());
     }
 
     @ExceptionHandler(DomainException.class)
