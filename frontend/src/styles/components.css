@@ -143,6 +143,22 @@ form[aria-busy="true"] button[type="submit"] {
   gap: var(--space-4);
 }
 
+.auth-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.auth-switch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  padding-inline: var(--space-2);
+  font-weight: 600;
+}
+
 .field-hint {
   color: var(--color-text-subtle);
   font-size: var(--text-xs);
