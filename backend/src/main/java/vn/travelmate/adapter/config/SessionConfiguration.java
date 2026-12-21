@@ -1,0 +1,64 @@
+package vn.travelmate.adapter.config;
+
+import jakarta.servlet.http.HttpServletRequest;
+import java.sql.SQLException;
+import java.time.Clock;
+import java.time.Duration;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.ScopedProxyMode;
+import org.springframework.web.context.annotation.RequestScope;
+import org.sqlite.SQLiteConfig;
+import org.sqlite.SQLiteDataSource;
+import vn.travelmate.adapter.out.security.ServletSessionStore;
+import vn.travelmate.adapter.out.sqlite.SqliteTravelStore;
+import vn.travelmate.application.port.in.CurrentSessionUseCase;
+import vn.travelmate.application.port.in.ListSavedTripsUseCase;
+import vn.travelmate.application.port.out.AccountAuthenticator;
+import vn.travelmate.application.port.out.SavedTripStore;
+import vn.travelmate.application.port.out.SessionStore;
+import vn.travelmate.application.service.ListSavedTripsService;
+import vn.travelmate.application.service.SessionService;
+
+@Configuration
+public class SessionConfiguration {
+    @Bean
+    SqliteTravelStore sqliteTravelStore(
+            @Value("${travelmate.sqlite.path}") String databasePath,
+            @Value("${travelmate.demo.enabled}") boolean demoEnabled,
+            @Value("${travelmate.demo.traveler-password}") String travelerPassword,
+            @Value("${travelmate.demo.administrator-password}") String administratorPassword) throws SQLException {
+        var config = new SQLiteConfig();
+        config.enforceForeignKeys(true);
+        var dataSource = new SQLiteDataSource(config);
+        dataSource.setUrl("jdbc:sqlite:" + databasePath);
+        var store = new SqliteTravelStore(dataSource);
+        if (demoEnabled) {
+            store.seedDemo(travelerPassword, administratorPassword);
+        }
+        return store;
+    }
+
+    @Bean
+    Clock sessionClock() {
+        return Clock.systemUTC();
+    }
+
+    @Bean
+    @RequestScope(proxyMode = ScopedProxyMode.INTERFACES)
+    SessionStore sessionStore(HttpServletRequest request, @Value("${travelmate.session.lifetime}") Duration lifetime) {
+        return new ServletSessionStore(request, lifetime);
+    }
+
+    @Bean
+    SessionService sessionService(AccountAuthenticator accounts, SessionStore sessions, Clock clock,
+                                  @Value("${travelmate.session.lifetime}") Duration lifetime) {
+        return new SessionService(accounts, sessions, clock, lifetime);
+    }
+
+    @Bean
+    ListSavedTripsUseCase listSavedTrips(CurrentSessionUseCase sessions, SavedTripStore trips) {
+        return new ListSavedTripsService(sessions, trips);
+    }
+}
