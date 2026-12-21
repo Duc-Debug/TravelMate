@@ -23,11 +23,19 @@ export default function PreferenceControls({
           <input
             id="rec-city"
             type="text"
+            required
             value={city}
             onChange={(event) => onCityChange(event.target.value)}
             placeholder="Đà Nẵng"
             maxLength={80}
+            aria-invalid={Boolean(error?.fields?.city)}
+            aria-describedby={error?.fields?.city ? 'rec-city-error' : undefined}
           />
+          {error?.fields?.city && (
+            <span id="rec-city-error" className="field-error" role="alert">
+              {error.fields.city}
+            </span>
+          )}
         </div>
         <div className="rec-field">
           <label htmlFor="rec-budget">Ngân sách toàn chuyến (VND)</label>
@@ -35,7 +43,7 @@ export default function PreferenceControls({
             id="rec-budget"
             type="number"
             min={0}
-            step={1000}
+            step={1}
             inputMode="numeric"
             value={budgetVnd}
             onChange={(event) => onBudgetChange(event.target.value)}

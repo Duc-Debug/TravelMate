@@ -5,7 +5,7 @@ import PreferenceControls from './PreferenceControls.jsx'
 import '../styles/recommendations.css'
 
 const currency = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
-const DEFAULT_WEIGHTS = { 'Biển': 5, 'Văn hóa': 3 }
+const DEFAULT_WEIGHTS = { 'Thiên nhiên': 5, 'Văn hóa': 3 }
 
 export default function RankedAttractions() {
   const [city, setCity] = useState('Đà Nẵng')
@@ -29,7 +29,7 @@ export default function RankedAttractions() {
     try {
       const result = await rankAttractions(
         {
-          city: nextCity.trim() || null,
+          city: nextCity.trim(),
           budgetVnd: Number.isNaN(parsedBudget) ? null : parsedBudget,
           preferences,
         },
