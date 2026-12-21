@@ -8,21 +8,32 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import vn.travelmate.adapter.in.web.controller.CatalogController;
 import vn.travelmate.adapter.in.web.controller.ItineraryCheckController;
 import vn.travelmate.adapter.in.web.controller.SavedTripController;
 import vn.travelmate.adapter.in.web.controller.SessionController;
 import vn.travelmate.adapter.in.web.controller.TravelerRegistrationController;
+import vn.travelmate.application.exception.AccessException;
 import vn.travelmate.application.exception.ApplicationException;
 import vn.travelmate.domain.exception.DomainException;
 
 @RestControllerAdvice(assignableTypes = {
         SessionController.class, SavedTripController.class, TravelerRegistrationController.class,
-        ItineraryCheckController.class
+        ItineraryCheckController.class, CatalogController.class
 })
 public class SessionApiErrors {
     @ExceptionHandler(SessionApiException.class)
     ResponseEntity<ApiError> sessionError(SessionApiException exception) {
         return error(exception.status, exception.code, exception.getMessage(), exception.fields);
+    }
+
+    @ExceptionHandler(AccessException.class)
+    ResponseEntity<ApiError> accessError(AccessException exception) {
+        return switch (exception.reason()) {
+            case SIGN_IN_REQUIRED -> sessionError(SessionApiException.signInRequired());
+            case FORBIDDEN -> error(HttpStatus.FORBIDDEN, "FORBIDDEN", "Bạn không có quyền thực hiện yêu cầu này.", Map.of());
+            case NOT_FOUND -> error(HttpStatus.NOT_FOUND, "NOT_FOUND", "Không tìm thấy dữ liệu yêu cầu.", Map.of());
+        };
     }
 
     @ExceptionHandler(DomainException.class)
