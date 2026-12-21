@@ -199,7 +199,14 @@
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+  box-shadow: none;
   transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.rec-tab:hover:not(:disabled) {
+  background: rgba(27, 75, 56, 0.08);
+  color: var(--color-text);
+  border-color: transparent;
 }
 
 .rec-tab:focus-visible {
@@ -207,9 +214,11 @@
   outline-offset: 2px;
 }
 
-.rec-tab-active {
+.rec-tab.rec-tab-active,
+.rec-tab.rec-tab-active:hover:not(:disabled) {
   background: var(--color-brand);
   color: var(--color-brand-contrast);
+  border-color: transparent;
 }
 
 .rec-modal-backdrop {
