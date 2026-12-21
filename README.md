@@ -51,6 +51,7 @@ mvn spring-boot:run
 | --- | --- | --- |
 | GET | `/api/health` | Trạng thái API |
 | GET | `/api/attractions` | Danh sách điểm tham quan mẫu, nhóm sở thích, thời lượng và chi phí ước tính |
+| PUT | `/api/attractions/{id}` | Quản trị viên cập nhật điểm hiện có bằng JSON `name`, `interest`, `visitMinutes`, `estimatedCostVnd`. Gửi `X-TravelMate-Request: 1`. Thay đổi danh mục được giữ trong bộ nhớ của tiến trình. |
 | POST | `/api/session` | Nhận JSON `email`, `password`. Trả `email`, `role`, `expiresAt` và cookie phiên khi thành công |
 | GET | `/api/session` | Trả danh tính, vai trò và thời điểm hết hạn của phiên hiện tại |
 | DELETE | `/api/session` | Hủy phiên hiện tại, xóa cookie phiên và trả `204` |

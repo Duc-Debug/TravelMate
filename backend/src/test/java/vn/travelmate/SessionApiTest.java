@@ -149,6 +149,35 @@ class SessionApiTest {
         assertThat(get("/api/session", second).body()).contains(ADMIN_EMAIL);
     }
 
+    @Test
+    void onlyAdministratorCanUpdateTheCatalog() throws Exception {
+        var traveler = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        var admin = cookie(signIn(ADMIN_EMAIL, ADMIN_PASSWORD));
+        String path = "/api/attractions/museum";
+        String update = """
+                {"name":"Updated museum","interest":"Culture","visitMinutes":75,"estimatedCostVnd":0}
+                """;
+        var original = get("/api/attractions", null).body();
+
+        var rejected = put(path, traveler, update);
+        assertThat(rejected.statusCode()).isEqualTo(403);
+        assertThat(rejected.body()).contains("FORBIDDEN");
+        assertThat(get("/api/attractions", null).body()).isEqualTo(original);
+
+        var saved = put(path, admin, update);
+        assertThat(saved.statusCode()).isEqualTo(200);
+        assertThat(saved.body()).contains("Updated museum");
+        assertThat(get("/api/attractions", null).body()).contains("Updated museum");
+    }
+
+    private HttpResponse<String> put(String path, String cookie, String json) throws Exception {
+        var request = request(path).header("Content-Type", "application/json").header("X-TravelMate-Request", "1");
+        if (cookie != null) {
+            request.header("Cookie", cookie);
+        }
+        return send(request.PUT(BodyPublishers.ofString(json)).build());
+    }
+
     private HttpResponse<String> signIn(String email, String password) throws Exception {
         return send(request("/api/session").header("Content-Type", "application/json")
                 .header("X-TravelMate-Request", "1")
