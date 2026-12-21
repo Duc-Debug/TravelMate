@@ -1,7 +1,7 @@
 import { useSession } from '../features/auth/hooks/useSession.js'
 import GuestAuth from '../features/auth/components/GuestAuth.jsx'
 import Catalog from '../features/catalog/components/Catalog.jsx'
-import SavedTrips from '../features/trips/components/SavedTrips.jsx'
+import TravelerTrips from '../features/trips/components/TravelerTrips.jsx'
 import AppHeader from './AppHeader.jsx'
 
 export default function App() {
@@ -43,7 +43,7 @@ export default function App() {
           <>
             {logout.error && <p className="alert alert-danger session-message" role="alert">{logout.error}</p>}
             {session.role === 'ADMINISTRATOR' ? <Catalog onSessionEnded={sessionEnded} /> : (
-              <SavedTrips key={session.email} onSessionEnded={sessionEnded} />
+              <TravelerTrips key={session.email} onSessionEnded={sessionEnded} />
             )}
           </>
         )}

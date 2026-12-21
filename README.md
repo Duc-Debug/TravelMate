@@ -45,6 +45,15 @@ mvn spring-boot:run
 - `TRAVELMATE_SESSION_LIFETIME` mặc định là `30m` kể từ khi đăng nhập. Phiên nằm phía máy chủ và kết thúc khi đăng xuất, hết hạn hoặc backend khởi động lại. Tài khoản và lịch vẫn nằm trong SQLite.
 - Chỉ dùng tài khoản mẫu cho local/test. Khi chạy qua reverse proxy HTTPS, cấu hình máy chủ nhận diện HTTPS từ proxy tin cậy để cookie phiên có cờ `Secure`.
 
+### Thử chỉnh lịch mẫu cho US-06
+
+1. Đăng nhập với `traveler@example.test` và chọn **Chỉnh lịch mẫu Đà Nẵng**. Lịch ban đầu phải hiện **Không phát hiện vi phạm**.
+2. Đổi giờ bắt đầu của Bảo tàng Điêu khắc Chăm thành **16:45**. Giao diện tự kiểm tra và hiển thị cảnh báo giờ mở cửa và khung giờ ngày. Đổi lại **09:00** để xóa cảnh báo.
+3. Đổi giờ bắt đầu của Chợ Hàn thành **09:15** để thấy cảnh báo trùng giờ và thiếu 40 phút di chuyển. Đổi lại **10:15** để xóa cảnh báo.
+4. Thêm **Ngũ Hành Sơn** vào ngày thứ hai lúc **10:00**. Giao diện báo vượt ngân sách 10.000 đồng. Xóa lượt mới để xóa cảnh báo.
+
+Màn hình dùng dữ liệu mẫu có giờ mở cửa, phí và các chặng di chuyển để gọi API US-06. Các chỉnh sửa chỉ tồn tại trong màn hình hiện tại.
+
 ## API
 
 | Phương thức | Đường dẫn | Kết quả |
@@ -61,6 +70,7 @@ mvn spring-boot:run
 | GET | `/api/session` | Trả danh tính, vai trò và thời điểm hết hạn của phiên hiện tại |
 | DELETE | `/api/session` | Hủy phiên hiện tại, xóa cookie phiên và trả `204` |
 | GET | `/api/trips` | Trả các chuyến đã lưu của tài khoản trong phiên, gồm `id`, `title`, `date`, `itinerary` |
+| POST | `/api/itineraries/check` | Nhận lịch đề xuất và dữ liệu chuyến đi, trả danh sách vi phạm. Xem [hợp đồng kiểm tra lịch](evaluation/README.md#kiểm-tra-vi-phạm-lịch). |
 
 Các thao tác ghi danh mục yêu cầu phiên quản trị viên, JSON và header `X-TravelMate-Request: 1`. Thiếu phiên trả `401`, sai quyền hoặc thiếu header trả `403`, mục không còn hoạt động trả `404`. Lỗi dữ liệu trả `400` kèm `fields`.
 
@@ -99,6 +109,7 @@ React → REST controller → ListAttractionsUseCase
 
 - Backend, chạy `mvn test` rồi `mvn package` trong `backend/`. Maven xuất JAR trong `backend/target/`.
 - Frontend, chạy `npm run build` trong `frontend/`. Vite xuất web tĩnh vào `frontend/dist/`. Khi triển khai, cấu hình máy chủ chuyển `/api` sang backend.
+- Kiểm tra adapter US-06 của frontend bằng `node --test src/features/planner/api/itineraryApi.test.js` trong `frontend/`.
 
 SQLite tự tạo bảng `cities`, `interests` và `attractions` khi khởi động. Bốn nhóm mặc định là Văn hóa, Biển, Thiên nhiên và Ẩm thực. Khi nâng cấp, ứng dụng chuyển tên nhóm cũ sang khóa ngoại `attractions.interest_id` trong một giao dịch, giữ cả nhóm riêng và các điểm đã ngừng. Sao lưu tệp SQLite trước khi nâng cấp nếu cần quay về phiên bản dùng cột `interest`. Danh mục Đà Nẵng có sẵn cả khi tắt tài khoản demo. Khởi động lại không ghi đè thay đổi hoặc kích hoạt lại dữ liệu đã ngừng.
 
