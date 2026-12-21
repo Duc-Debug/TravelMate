@@ -1,6 +1,7 @@
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource.js'
 import AsyncState from '../../../shared/ui/AsyncState.jsx'
 import { getTrips } from '../api/tripsApi.js'
+import styles from './TripRequirements.module.css'
 
 const dateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long', timeZone: 'UTC' })
 const emptyTrips = []
@@ -11,7 +12,7 @@ function TripDate({ date }) {
   return <time dateTime={date}>{dateFormat.format(value)}</time>
 }
 
-export default function SavedTrips({ onSessionEnded, onEditSample }) {
+export default function SavedTrips({ onSessionEnded, onEditSample, onCreateTrip }) {
   const { status, data: trips, retry } = useAsyncResource(getTrips, {
     initialData: emptyTrips,
     onUnauthorized: onSessionEnded,
@@ -28,9 +29,10 @@ export default function SavedTrips({ onSessionEnded, onEditSample }) {
           <span className="badge badge-neutral">{trips.length} chuyến đi</span>
         )}
       </div>
-      <button className="btn-secondary" type="button" onClick={onEditSample}>
-        Chỉnh lịch mẫu Đà Nẵng
-      </button>
+      <div className={styles.actions}>
+        <button className="btn-primary" type="button" onClick={onCreateTrip}>Tạo chuyến</button>
+        <button className="btn-secondary" type="button" onClick={onEditSample}>Chỉnh lịch mẫu Đà Nẵng</button>
+      </div>
       <AsyncState
         status={status}
         isEmpty={trips.length === 0}
