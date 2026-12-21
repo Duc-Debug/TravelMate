@@ -4,7 +4,7 @@ import AsyncState from '../../../shared/ui/AsyncState.jsx'
 import { getTripOptions, getTripRequirements } from '../api/tripRequirementsApi.js'
 import { displayDate, moneyFormat } from '../model/requirementsDates.js'
 
-export default function TripRequirementsDetails({ id, onBack, onSessionEnded, justCreated }) {
+export default function TripRequirementsDetails({ id, onBack, onGenerate, onSessionEnded, justCreated }) {
   const fetchDetails = useCallback(async signal => {
     const [trip, options] = await Promise.all([
       getTripRequirements(id, signal),
@@ -56,6 +56,7 @@ export default function TripRequirementsDetails({ id, onBack, onSessionEnded, ju
                 ))}
               </ul>
             </section>
+            <div><button type="button" className="btn-primary" onClick={onGenerate}>Sinh lịch trình</button></div>
           </div>
         )}
       </AsyncState>
