@@ -60,6 +60,7 @@ Màn hình dùng dữ liệu mẫu có giờ mở cửa, phí và các chặng d
 | --- | --- | --- |
 | GET | `/api/health` | Trạng thái API |
 | GET | `/api/attractions` | Danh sách điểm tham quan mẫu, nhóm sở thích, thời lượng và chi phí ước tính |
+| POST | `/api/recommendations` | Xếp hạng điểm tham quan theo thành phố, ngân sách và trọng số sở thích ([chi tiết](docs/us-05-recommendations-api.md)) |
 | PUT | `/api/attractions/{id}` | Quản trị viên cập nhật điểm hiện có bằng JSON `name`, `interest`, `visitMinutes`, `estimatedCostVnd`. Gửi `X-TravelMate-Request: 1`. Thay đổi danh mục được giữ trong bộ nhớ của tiến trình. |
 | POST | `/api/accounts` | Khách chưa đăng nhập gửi JSON `email` và `password` để tạo tài khoản. Trả `201` khi tạo thành công và `409 EMAIL_ALREADY_REGISTERED` nếu email đã tồn tại. |
 | POST | `/api/session` | Nhận JSON `email`, `password`. Trả `email`, `role`, `expiresAt` và cookie phiên khi thành công |
