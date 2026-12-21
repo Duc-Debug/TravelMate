@@ -51,12 +51,13 @@ mvn spring-boot:run
 | --- | --- | --- |
 | GET | `/api/health` | Trạng thái API |
 | GET | `/api/attractions` | Danh sách điểm tham quan mẫu, nhóm sở thích, thời lượng và chi phí ước tính |
+| POST | `/api/accounts` | Khách chưa đăng nhập gửi JSON `email` và `password` để tạo tài khoản. Trả `201` khi tạo thành công và `409 EMAIL_ALREADY_REGISTERED` nếu email đã tồn tại. |
 | POST | `/api/session` | Nhận JSON `email`, `password`. Trả `email`, `role`, `expiresAt` và cookie phiên khi thành công |
 | GET | `/api/session` | Trả danh tính, vai trò và thời điểm hết hạn của phiên hiện tại |
 | DELETE | `/api/session` | Hủy phiên hiện tại, xóa cookie phiên và trả `204` |
 | GET | `/api/trips` | Trả các chuyến đã lưu của tài khoản trong phiên, gồm `id`, `title`, `date`, `itinerary` |
 
-Gửi `X-TravelMate-Request: 1` với `POST` và `DELETE /api/session`. API riêng trả `401` với mã `SIGN_IN_REQUIRED` khi thiếu phiên hợp lệ. Sai thông tin đăng nhập trả `401` với mã `INVALID_CREDENTIALS`. Lỗi của các API này có các trường `status`, `code`, `message` và `fields`.
+Gửi `X-TravelMate-Request: 1` với `POST /api/accounts`, `POST /api/session` và `DELETE /api/session`. Đăng ký tạo tài khoản `TRAVELER`. Người dùng đăng nhập riêng qua `/api/session`. API riêng trả `401` với mã `SIGN_IN_REQUIRED` khi thiếu phiên hợp lệ. Sai thông tin đăng nhập trả `401` với mã `INVALID_CREDENTIALS`. Lỗi của các API này có các trường `status`, `code`, `message` và `fields`.
 
 ## Kiến trúc backend
 
