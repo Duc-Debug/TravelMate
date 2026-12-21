@@ -3,10 +3,9 @@ import { formatCost, PlacePhoto } from './TripUi.jsx'
 
 const interestTone = new Map([['Văn hóa', 'culture'], ['Ẩm thực', 'food']])
 
-export default function AttractionCards({ attractions, renderAction, ordered = false }) {
-  const List = ordered ? 'ol' : 'ul'
+export default function AttractionCards({ attractions }) {
   return (
-    <List className="cards">
+    <ul className="cards">
       {attractions.map((attraction) => (
         <li className="card" key={attraction.id}>
           <PlacePhoto id={attraction.id} className="card-image" />
@@ -17,10 +16,9 @@ export default function AttractionCards({ attractions, renderAction, ordered = f
               <div><Clock3 aria-hidden="true" /><dt>Tham quan</dt><dd>{attraction.visitMinutes} phút</dd></div>
               <div><Wallet aria-hidden="true" /><dt>Chi phí dự kiến</dt><dd>{formatCost(attraction.estimatedCostVnd)}</dd></div>
             </dl>
-            {renderAction?.(attraction)}
           </div>
         </li>
       ))}
-    </List>
+    </ul>
   )
 }
