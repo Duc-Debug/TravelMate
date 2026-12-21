@@ -1,6 +1,7 @@
 package vn.travelmate.adapter.out.sqlite;
 
 import java.sql.Connection;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -50,6 +51,7 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
         try (var connection = dataSource.getConnection()) {
             connection.setAutoCommit(false);
             addDemoAccount(connection, "traveler@example.test", Role.TRAVELER, travelerPassword);
+            addDemoAccount(connection, "traveler-b@example.test", Role.TRAVELER, travelerPassword);
             addDemoAccount(connection, "admin@example.test", Role.ADMINISTRATOR, administratorPassword);
             try (var statement = connection.prepareStatement("""
                     INSERT INTO saved_trips (id, owner_email, title, trip_date, itinerary)
@@ -105,13 +107,48 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
             try (var result = statement.executeQuery()) {
                 var trips = new ArrayList<SavedTrip>();
                 while (result.next()) {
-                    trips.add(new SavedTrip(result.getLong("id"), result.getString("title"),
-                            LocalDate.parse(result.getString("trip_date")), result.getString("itinerary")));
+                    trips.add(readTrip(result));
                 }
                 return List.copyOf(trips);
             }
         } catch (SQLException exception) {
             throw new IllegalStateException("Saved trip storage unavailable", exception);
         }
+    }
+
+    @Override
+    public Optional<SavedTrip> findOwned(String email, long id) {
+        return queryOwned("""
+                SELECT id, title, trip_date, itinerary FROM saved_trips
+                WHERE owner_email = ? AND id = ?
+                """, email, id);
+    }
+
+    @Override
+    public Optional<SavedTrip> renameOwned(String email, long id, String title) {
+        return queryOwned("""
+                UPDATE saved_trips SET title = ?
+                WHERE owner_email = ? AND id = ?
+                RETURNING id, title, trip_date, itinerary
+                """, title, email, id);
+    }
+
+    private Optional<SavedTrip> queryOwned(String sql, Object... parameters) {
+        try (var connection = dataSource.getConnection();
+             var statement = connection.prepareStatement(sql)) {
+            for (int i = 0; i < parameters.length; i++) {
+                statement.setObject(i + 1, parameters[i]);
+            }
+            try (var result = statement.executeQuery()) {
+                return result.next() ? Optional.of(readTrip(result)) : Optional.empty();
+            }
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Saved trip storage unavailable", exception);
+        }
+    }
+
+    private static SavedTrip readTrip(ResultSet result) throws SQLException {
+        return new SavedTrip(result.getLong("id"), result.getString("title"),
+                LocalDate.parse(result.getString("trip_date")), result.getString("itinerary"));
     }
 }

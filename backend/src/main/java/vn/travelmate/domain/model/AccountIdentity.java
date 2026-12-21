@@ -8,6 +8,10 @@ public record AccountIdentity(String email, Role role) {
         role = DomainGuards.requireNonNull(role, "INVALID_ACCOUNT_ROLE", "Vai trò tài khoản không hợp lệ.");
     }
 
+    public boolean canEditCatalog() {
+        return role == Role.ADMINISTRATOR;
+    }
+
     public enum Role {
         TRAVELER, ADMINISTRATOR
     }
