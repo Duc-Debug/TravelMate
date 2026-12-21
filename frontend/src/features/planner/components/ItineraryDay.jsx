@@ -1,8 +1,7 @@
 import { formatDay, formatVnd } from '../model/itineraryWarnings.js'
-import { attractionNames, sampleFixture } from '../model/sampleItinerary.js'
 import styles from './ItineraryEditor.module.css'
 
-export default function ItineraryDay({ day, summary, violations, onChange, onAdd }) {
+export default function ItineraryDay({ day, attractions, summary, violations, onChange, onAdd }) {
   function changeVisit(key, changes) {
     onChange(day.date, (visits) => visits.map((visit) =>
       visit.key === key ? { ...visit, ...changes } : visit))
@@ -28,7 +27,8 @@ export default function ItineraryDay({ day, summary, violations, onChange, onAdd
           <h2 id={`day-${day.date}`}>{formatDay(day.date)}</h2>
           <p className={styles.muted}>Khung giờ {day.start}–{day.end}</p>
         </div>
-        <button className="btn-secondary" type="button" onClick={() => onAdd(day.date)}>
+        <button className="btn-secondary" type="button" disabled={attractions.length === 0}
+          onClick={() => onAdd(day.date)}>
           Thêm điểm
         </button>
       </div>
@@ -45,7 +45,7 @@ export default function ItineraryDay({ day, summary, violations, onChange, onAdd
       ) : (
         <ol className={styles.visits}>
           {day.visits.map((visit, index) => {
-            const attraction = sampleFixture.attractions.find(({ id }) => id === visit.attractionId)
+            const attraction = attractions.find(({ id }) => id === visit.attractionId)
             const hours = (attraction.openingWindowsByDate[day.date] ?? [])
               .map(([start, end]) => `${start}–${end}`).join(', ')
             const warningIds = violations.flatMap((violation, position) =>
@@ -59,8 +59,7 @@ export default function ItineraryDay({ day, summary, violations, onChange, onAdd
                     Điểm tham quan
                     <select value={visit.attractionId}
                       onChange={(event) => changeVisit(visit.key, { attractionId: event.target.value, end: undefined, legMinutes: undefined, waitMinutes: undefined })}>
-                      {sampleFixture.attractions.map(({ id }) =>
-                        <option key={id} value={id}>{attractionNames[id]}</option>)}
+                      {attractions.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
                     </select>
                   </label>
                   <label>
@@ -74,7 +73,7 @@ export default function ItineraryDay({ day, summary, violations, onChange, onAdd
                   {visit.end ? ` · ${visit.start}–${visit.end}` : ''}
                   {Number.isInteger(visit.legMinutes) ? ` · Đi ${visit.legMinutes} phút` : ''}
                   {Number.isInteger(visit.waitMinutes) && visit.waitMinutes > 0 ? ` · Chờ ${visit.waitMinutes} phút` : ''}
-                  {' · '}Mở cửa {hours || 'Đóng cửa'} · {attraction.visitMinutes} phút · {formatVnd(attraction.feeVnd)}
+                  {' · '}{hours ? `Mở cửa ${hours}` : 'Đóng cửa'} · {attraction.visitMinutes} phút · {formatVnd(attraction.feeVnd)}
                 </p>
                 <div className={styles.visitActions}>
                   <button type="button" className="btn-ghost" disabled={index === 0}

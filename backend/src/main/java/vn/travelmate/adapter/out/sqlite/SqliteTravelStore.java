@@ -8,15 +8,20 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.sqlite.SQLiteDataSource;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 import vn.travelmate.application.port.out.AccountAuthenticator;
 import vn.travelmate.application.port.out.SavedTripStore;
 import vn.travelmate.application.port.out.TravelerAccountRegistration;
 import vn.travelmate.domain.model.AccountIdentity;
 import vn.travelmate.domain.model.AccountIdentity.Role;
-import vn.travelmate.adapter.out.memory.InMemoryAttractionCatalog;
+import vn.travelmate.domain.model.ItineraryCheck.PlanDay;
+import vn.travelmate.domain.model.SavedItinerary;
 import vn.travelmate.domain.model.SavedTrip;
 
 public final class SqliteTravelStore implements AccountAuthenticator, SavedTripStore, TravelerAccountRegistration {
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final TypeReference<List<PlanDay>> PLAN_TYPE = new TypeReference<>() {};
     private final SQLiteDataSource dataSource;
     private final String missingAccountHash = PasswordHash.encode("");
 
@@ -40,6 +45,16 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
                         itinerary TEXT NOT NULL
                     )
                     """);
+            statement.executeUpdate("""
+                    CREATE TABLE IF NOT EXISTS saved_trip_itineraries (
+                        trip_id INTEGER PRIMARY KEY REFERENCES saved_trips(id) ON DELETE CASCADE,
+                        revision INTEGER NOT NULL DEFAULT 0,
+                        rules_json TEXT NOT NULL,
+                        plan_json TEXT NOT NULL,
+                        summary TEXT
+                    )
+                    """);
+            createDemoItineraryIfPresent(connection);
             connection.commit();
         }
     }
@@ -54,17 +69,36 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
             connection.setAutoCommit(false);
             insertAccount(connection, "traveler@example.test", Role.TRAVELER, travelerPassword);
             insertAccount(connection, "admin@example.test", Role.ADMINISTRATOR, administratorPassword);
-            var museum = InMemoryAttractionCatalog.MUSEUM;
             try (var statement = connection.prepareStatement("""
                     INSERT INTO saved_trips (id, owner_email, title, trip_date, itinerary)
-                    VALUES (1, 'traveler@example.test', 'Một ngày ở Đà Nẵng', '2027-06-05',
-                            ?)
+                    VALUES (1, 'traveler@example.test', 'Một ngày ở Đà Nẵng', ?, ?)
                     ON CONFLICT(id) DO NOTHING
                     """)) {
-                statement.setString(1, "09:00 · " + museum.visitSnapshot());
+                statement.setString(1, DemoSavedItinerary.DATE.toString());
+                statement.setString(2, DemoSavedItinerary.SUMMARY);
                 statement.executeUpdate();
             }
+            createDemoItineraryIfPresent(connection);
             connection.commit();
+        }
+    }
+
+    private void createDemoItineraryIfPresent(Connection connection) throws SQLException {
+        try (var statement = connection.prepareStatement("""
+                INSERT INTO saved_trip_itineraries (trip_id, rules_json, plan_json)
+                SELECT id, CASE WHEN itinerary = ? THEN ? ELSE ? END, ? FROM saved_trips
+                WHERE id = 1 AND owner_email = 'traveler@example.test'
+                    AND title = 'Một ngày ở Đà Nẵng' AND trip_date = ? AND itinerary IN (?, ?)
+                ON CONFLICT(trip_id) DO NOTHING
+                """)) {
+            statement.setString(1, DemoSavedItinerary.LEGACY_SUMMARY);
+            statement.setString(2, JSON.writeValueAsString(DemoSavedItinerary.LEGACY_RULES));
+            statement.setString(3, JSON.writeValueAsString(DemoSavedItinerary.RULES));
+            statement.setString(4, JSON.writeValueAsString(DemoSavedItinerary.PLAN));
+            statement.setString(5, DemoSavedItinerary.DATE.toString());
+            statement.setString(6, DemoSavedItinerary.SUMMARY);
+            statement.setString(7, DemoSavedItinerary.LEGACY_SUMMARY);
+            statement.executeUpdate();
         }
     }
 
@@ -112,8 +146,10 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
     public List<SavedTrip> findByOwner(String email) {
         try (var connection = dataSource.getConnection();
              var statement = connection.prepareStatement("""
-                     SELECT id, title, trip_date, itinerary FROM saved_trips
-                     WHERE owner_email = ? ORDER BY trip_date, id
+                     SELECT t.id, t.title, t.trip_date, coalesce(i.summary, t.itinerary) AS itinerary,
+                            i.trip_id IS NOT NULL AS editable
+                     FROM saved_trips t LEFT JOIN saved_trip_itineraries i ON i.trip_id = t.id
+                     WHERE t.owner_email = ? ORDER BY t.trip_date, t.id
                      """)) {
             statement.setString(1, email);
             try (var result = statement.executeQuery()) {
@@ -132,7 +168,7 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
     public Optional<SavedTrip> findByOwnerAndId(String email, long id) {
         try (var connection = dataSource.getConnection();
              var statement = connection.prepareStatement("""
-                     SELECT id, title, trip_date, itinerary FROM saved_trips
+                     SELECT id, title, trip_date, itinerary, 0 AS editable FROM saved_trips
                      WHERE owner_email = ? AND id = ?
                      """)) {
             statement.setString(1, email);
@@ -142,6 +178,27 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
             }
         } catch (SQLException exception) {
             throw new IllegalStateException("Saved trip storage unavailable", exception);
+        }
+    }
+
+    @Override
+    public Optional<SavedItinerary> findItinerary(String email, long tripId) {
+        try (var connection = dataSource.getConnection();
+             var statement = connection.prepareStatement("""
+                     SELECT t.title, i.revision, i.rules_json, i.plan_json
+                     FROM saved_trip_itineraries i JOIN saved_trips t ON t.id = i.trip_id
+                     WHERE t.owner_email = ? AND t.id = ?
+                     """)) {
+            statement.setString(1, email);
+            statement.setLong(2, tripId);
+            try (var result = statement.executeQuery()) {
+                if (!result.next()) return Optional.empty();
+                return Optional.of(new SavedItinerary(tripId, result.getString("title"), result.getLong("revision"),
+                        JSON.readValue(result.getString("rules_json"), SavedItinerary.Rules.class),
+                        JSON.readValue(result.getString("plan_json"), PLAN_TYPE)));
+            }
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Saved itinerary storage unavailable", exception);
         }
     }
 
@@ -165,6 +222,27 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
 
     private static SavedTrip readTrip(ResultSet result) throws SQLException {
         return new SavedTrip(result.getLong("id"), result.getString("title"),
-                LocalDate.parse(result.getString("trip_date")), result.getString("itinerary"));
+                LocalDate.parse(result.getString("trip_date")), result.getString("itinerary"),
+                result.getBoolean("editable"));
+    }
+
+    @Override
+    public boolean updateItinerary(String email, long tripId, long revision, List<PlanDay> plan, String summary) {
+        try (var connection = dataSource.getConnection();
+             var statement = connection.prepareStatement("""
+                     UPDATE saved_trip_itineraries SET plan_json = ?, summary = ?, revision = revision + 1
+                     WHERE trip_id = ? AND revision = ?
+                       AND EXISTS (SELECT 1 FROM saved_trips WHERE id = ? AND owner_email = ?)
+                     """)) {
+            statement.setString(1, JSON.writeValueAsString(plan));
+            statement.setString(2, summary);
+            statement.setLong(3, tripId);
+            statement.setLong(4, revision);
+            statement.setLong(5, tripId);
+            statement.setString(6, email);
+            return statement.executeUpdate() == 1;
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Saved itinerary storage unavailable", exception);
+        }
     }
 }

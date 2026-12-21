@@ -1,19 +1,34 @@
-import { request } from '../../../shared/api/httpClient.js'
+import { request, requestHeader } from '../../../shared/api/httpClient.js'
 
-export async function checkItinerary(fixture, days, signal) {
+export async function openItinerary(tripId, signal) {
+  return (await request(`/api/trips/${tripId}/itinerary`, { signal })).json()
+}
+
+export async function checkItinerary(tripId, revision, days, signal) {
+  const { violations } = await submitItinerary(tripId, '/check', 'POST', revision, days, signal)
+  return violations
+}
+
+export function saveItinerary(tripId, revision, days) {
+  return submitItinerary(tripId, '', 'PUT', revision, days)
+}
+
+async function submitItinerary(tripId, suffix, method, revision, days, signal) {
   const plan = days.map(({ date, visits }) => ({
     date,
     visits: visits.map(({ attractionId, start }) => ({ attractionId, start })),
   }))
-  const response = await request('/api/itineraries/check', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fixture, plan }),
+  const response = await request(`/api/trips/${tripId}/itinerary${suffix}`, {
+    method,
+    headers: { ...requestHeader, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ revision, plan }),
     signal,
   })
-  const { violations } = await response.json()
-  if (!Array.isArray(violations)) throw new Error('Invalid itinerary check response')
-  return violations
+  const result = await response.json()
+  if (!Array.isArray(result.violations) || !Number.isSafeInteger(result.revision)) {
+    throw new Error('Invalid itinerary response')
+  }
+  return result
 }
 
 export async function generateItinerary(fixture, rankedAttractionIds, signal) {

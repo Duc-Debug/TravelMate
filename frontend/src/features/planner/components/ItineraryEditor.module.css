@@ -123,6 +123,13 @@
   padding: var(--space-5);
 }
 
+.days {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
 .dayHeader,
 .visitActions {
   display: flex;
