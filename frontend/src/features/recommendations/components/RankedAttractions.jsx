@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Clock, MapPin, Wallet } from 'lucide-react'
+import { EmptyState, ErrorState, LoadingState } from '../../../components/feedback/StateFeedback.jsx'
+import Button from '../../../components/ui/Button'
 import { rankAttractions } from '../api/recommendationsApi.js'
 import AttractionDetailPanel from './AttractionDetailPanel.jsx'
 import PreferenceControls from './PreferenceControls.jsx'
@@ -100,42 +103,40 @@ export default function RankedAttractions() {
       />
 
       {status === 'loading' && (
-        <div className="loading-state rec-state" role="status">
-          <span className="loading-dot" aria-hidden="true" />
-          <span>Đang xếp hạng điểm tham quan…</span>
-        </div>
+        <LoadingState message="Đang xếp hạng điểm tham quan…" className="rec-state" />
       )}
 
       {status === 'error' && (
-        <div className="message rec-state">
-          <p className="alert alert-danger" role="alert">
-            {error?.message || 'Không tải được gợi ý điểm tham quan. Vui lòng thử lại.'}
-          </p>
-          <button
-            type="button"
-            className="btn-primary"
-            onClick={() => fetchRankings(city, budgetVnd, weights)}
-          >
-            Thử lại
-          </button>
-        </div>
+        <ErrorState
+          message={error?.message || 'Không tải được gợi ý điểm tham quan. Vui lòng thử lại.'}
+          onRetry={() => fetchRankings(city, budgetVnd, weights)}
+          className="rec-state"
+        />
       )}
 
       {status === 'ready' && items.length === 0 && (
-        <div className="glass-panel rec-empty" role="status">
-          <h2>Không có điểm tham quan phù hợp</h2>
-          <p>{emptyReason || 'Hãy điều chỉnh thành phố, ngân sách hoặc nhóm sở thích để xem gợi ý.'}</p>
-        </div>
+        <EmptyState
+          title="Không có điểm tham quan phù hợp"
+          message={emptyReason || 'Hãy điều chỉnh thành phố, ngân sách hoặc nhóm sở thích để xem gợi ý.'}
+        />
       )}
 
       {status === 'ready' && items.length > 0 && (
         <ul className="cards rec-cards">
           {items.map((attraction, index) => (
             <li className="card card-interactive rec-card" key={attraction.id}>
-              <div className="card-header">
-                <span className="badge tabular-nums">Hạng #{index + 1}</span>
-                <span className="badge badge-neutral tabular-nums">Điểm {attraction.score}</span>
+              <div className="rec-card-media" aria-hidden="true">
+                {attraction.imageUrl ? (
+                  <img src={attraction.imageUrl} alt="" loading="lazy" />
+                ) : (
+                  <div className="rec-card-placeholder">
+                    <MapPin size={22} />
+                  </div>
+                )}
+                <span className="badge rec-rank-badge tabular-nums">Hạng #{index + 1}</span>
+                <span className="badge badge-neutral rec-score-badge tabular-nums">Điểm {attraction.score}</span>
               </div>
+
               <h3>{attraction.name}</h3>
               <div className="rec-chip-row" aria-label="Sở thích khớp">
                 {attraction.matchedInterests.length > 0 ? (
@@ -148,21 +149,28 @@ export default function RankedAttractions() {
               </div>
               <dl>
                 <div>
-                  <dt>Tham quan</dt>
+                  <dt><Clock size={14} aria-hidden="true" /> Tham quan</dt>
                   <dd className="tabular-nums">{attraction.visitMinutes} phút</dd>
                 </div>
                 <div>
-                  <dt>Chi phí</dt>
+                  <dt><Wallet size={14} aria-hidden="true" /> Chi phí</dt>
                   <dd className="tabular-nums">{currency.format(attraction.estimatedCostVnd)}</dd>
                 </div>
+                {attraction.openingHours && (
+                  <div>
+                    <dt>Giờ mở cửa</dt>
+                    <dd className="tabular-nums">{attraction.openingHours}</dd>
+                  </div>
+                )}
               </dl>
-              <button
-                type="button"
-                className="btn-ghost rec-detail-btn"
+              <Button
+                variant="outline"
+                size="sm"
+                className="rec-detail-btn"
                 onClick={() => setSelectedAttraction(attraction)}
               >
                 Xem chi tiết
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

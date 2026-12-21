@@ -11,7 +11,7 @@ export default function TravelerWorkspace({ onSessionEnded }) {
   return (
     <>
       <div className="workspace-dock">
-        <OceanDock mode="css" label="Chức năng khách du lịch">
+        <OceanDock mode="liquid" label="Chức năng khách du lịch">
           <button
             id="tab-trips"
             type="button"

@@ -16,9 +16,19 @@
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+  grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr) minmax(16rem, 1fr);
   gap: var(--space-5);
   align-items: start;
+}
+
+.leftPanel {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--tm-paper);
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-card);
+  box-shadow: var(--shadow-xs);
 }
 
 .days,
@@ -114,6 +124,11 @@
 .day,
 .results {
   padding: var(--space-5);
+  background: var(--tm-paper);
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-card);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .days {
@@ -180,7 +195,7 @@
   justify-self: start;
 }
 
-@media (max-width: 52rem) {
+@media (max-width: 64rem) {
   .layout {
     grid-template-columns: minmax(0, 1fr);
   }

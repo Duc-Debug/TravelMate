@@ -1,5 +1,7 @@
+import { Calendar, CheckCircle2, FolderOpen, Plus } from 'lucide-react'
+import { EmptyState, ErrorState, LoadingState } from '../../../components/feedback/StateFeedback.jsx'
+import Button from '../../../components/ui/Button'
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource.js'
-import AsyncState from '../../../shared/ui/AsyncState.jsx'
 import { getTrips } from '../api/tripsApi.js'
 import styles from './TripRequirements.module.css'
 
@@ -25,40 +27,63 @@ export default function SavedTrips({ onSessionEnded, onOpenTrip, onCreateTrip })
           <span className="badge">Kế hoạch cá nhân</span>
           <h1 id="trips-title">Chuyến đi của tôi</h1>
         </div>
-        {status === 'ready' && (
-          <span className="badge badge-neutral">{trips.length} chuyến đi</span>
-        )}
+        <div className="cluster">
+          {status === 'ready' && (
+            <span className="badge badge-neutral tabular-nums">{trips.length} chuyến đi</span>
+          )}
+          <Button variant="primary" onClick={onCreateTrip}>
+            <Plus size={18} aria-hidden="true" />
+            <span>Tạo chuyến</span>
+          </Button>
+        </div>
       </div>
-      <div className={styles.actions}>
-        <button className="btn-primary" type="button" onClick={onCreateTrip}>Tạo chuyến</button>
-      </div>
-      <AsyncState
-        status={status}
-        isEmpty={trips.length === 0}
-        loadingMessage="Đang tải chuyến đi…"
-        errorMessage="Không tải được chuyến đi. Vui lòng thử lại."
-        emptyMessage="Chưa có chuyến đi đã lưu."
-        onRetry={retry}
-        className="session-message"
-      >
+      {status === 'loading' && (
+        <LoadingState message="Đang tải chuyến đi…" className="session-message" />
+      )}
+      {status === 'error' && (
+        <ErrorState
+          message="Không tải được chuyến đi. Vui lòng thử lại."
+          onRetry={retry}
+          className="session-message"
+        />
+      )}
+      {status === 'ready' && trips.length === 0 && (
+        <EmptyState
+          title="Chưa có chuyến đi đã lưu"
+          message="Bắt đầu tạo yêu cầu chuyến đi đầu tiên để lập lịch tham quan."
+          actionLabel="Tạo chuyến"
+          onAction={onCreateTrip}
+          className={styles.actions}
+        />
+      )}
+      {status === 'ready' && trips.length > 0 && (
         <ul className="cards trip-cards">
           {trips.map((trip) => (
             <li className="card card-interactive" key={trip.id}>
               <div className="card-header">
-                <span className="badge badge-success">Đã lưu</span>
+                <span className="badge badge-success">
+                  <CheckCircle2 size={14} aria-hidden="true" />
+                  <span>Đã lưu</span>
+                </span>
               </div>
               <h2>{trip.title}</h2>
               <TripDate date={trip.date} />
               <p className="card-itinerary">{trip.itinerary}</p>
               {trip.editable ? (
-                <button className="btn-secondary" type="button" onClick={() => onOpenTrip(trip.id)}>
-                  Mở lịch trình
-                </button>
-              ) : <span className="badge badge-neutral">Chỉ có bản tóm tắt</span>}
+                <Button variant="secondary" size="sm" onClick={() => onOpenTrip(trip.id)}>
+                  <FolderOpen size={16} aria-hidden="true" />
+                  <span>Mở lịch trình</span>
+                </Button>
+              ) : (
+                <span className="badge badge-neutral">
+                  <Calendar size={14} aria-hidden="true" />
+                  <span>Chỉ có bản tóm tắt</span>
+                </span>
+              )}
             </li>
           ))}
         </ul>
-      </AsyncState>
+      )}
     </section>
   )
 }

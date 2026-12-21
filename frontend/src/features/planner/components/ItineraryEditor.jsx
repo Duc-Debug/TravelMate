@@ -124,27 +124,29 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
         <button className="btn-ghost" type="button" disabled={saving} onClick={onBack}>← Chuyến đi của tôi</button>
         <h1 id="itinerary-editor-title" tabIndex={-1} ref={title}>Chỉnh lịch trình</h1>
         <p>{itinerary.title} · Ngân sách đã lưu {formatVnd(itinerary.budgetVnd)}</p>
-        <div className={styles.budgetControl}>
-          <label htmlFor="trip-budget-input">Thử ngân sách trong bảng tổng hợp (VND)</label>
-          <input id="trip-budget-input" type="number" min="0" step="1" inputMode="numeric"
-            value={budgetInput} aria-invalid={budgetInvalid}
-            aria-describedby={budgetInvalid ? 'trip-budget-error' : 'trip-budget-hint'}
-            onChange={handleBudgetChange} />
-          <p id="trip-budget-hint" className={styles.muted}>Kiểm tra lịch và lưu bản nháp dùng ngân sách đã lưu.</p>
-          {budgetInvalid && <span id="trip-budget-error" className={styles.fieldError} role="alert">
-            Nhập ngân sách là số nguyên không âm.
-          </span>}
-        </div>
-        <button className="btn-primary" type="button" onClick={save}
-          disabled={saving || stale || savedDays === days || result.status === 'incomplete'}>
-          {saving ? 'Đang lưu…' : 'Lưu bản nháp'}
-        </button>
-        {saveError && <p className="alert alert-danger" role="alert">{saveError}</p>}
-        {savedDays === days && revision > itinerary.revision && (
-          <p className="alert alert-success" role="status">Đã lưu bản nháp.</p>
-        )}
       </header>
       <div className={styles.layout}>
+        <aside className={styles.leftPanel} aria-label="Thông tin và lưu lịch trình">
+          <div className={styles.budgetControl}>
+            <label htmlFor="trip-budget-input">Thử ngân sách trong bảng tổng hợp (VND)</label>
+            <input id="trip-budget-input" type="number" min="0" step="1" inputMode="numeric"
+              value={budgetInput} aria-invalid={budgetInvalid}
+              aria-describedby={budgetInvalid ? 'trip-budget-error' : 'trip-budget-hint'}
+              onChange={handleBudgetChange} />
+            <p id="trip-budget-hint" className={styles.muted}>Kiểm tra lịch và lưu bản nháp dùng ngân sách đã lưu.</p>
+            {budgetInvalid && <span id="trip-budget-error" className={styles.fieldError} role="alert">
+              Nhập ngân sách là số nguyên không âm.
+            </span>}
+          </div>
+          <button className="btn-primary btn-block" type="button" onClick={save}
+            disabled={saving || stale || savedDays === days || result.status === 'incomplete'}>
+            {saving ? 'Đang lưu…' : 'Lưu bản nháp'}
+          </button>
+          {saveError && <p className="alert alert-danger" role="alert">{saveError}</p>}
+          {savedDays === days && revision > itinerary.revision && (
+            <p className="alert alert-success" role="status">Đã lưu bản nháp.</p>
+          )}
+        </aside>
         <fieldset className={styles.days} disabled={saving}>
           {days.map((day, index) => <ItineraryDay key={day.date} day={day} summary={summary.days[index]} violations={violations}
             attractions={itinerary.attractions} onChange={changeDay} onAdd={addVisit} />)}
