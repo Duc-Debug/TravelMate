@@ -2,7 +2,9 @@
 
 Apply this guidance when working in the TravelMate workspace. The team workflow and CLI examples are in [docs/issue-workflow.md](docs/issue-workflow.md).
 
-For GitHub issues, acceptance-criteria reviews, branch and commit work, or Copilot assignment, read and apply the [travelmate-issue-workflow skill](.agent/skills/travelmate-issue-workflow/SKILL.md).
+## Agent playbook
+
+Read [.agent/README.md](.agent/README.md) before changing code. It routes work to the applicable governance, role, architecture, stack, Git, and quality rules. This file takes precedence if a rule conflicts. For GitHub issues, acceptance-criteria reviews, branch and commit work, or Copilot assignment, also read and apply [.agent/skills/travelmate-issue-workflow/SKILL.md](.agent/skills/travelmate-issue-workflow/SKILL.md).
 
 ## Understand the issue
 
