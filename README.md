@@ -68,6 +68,16 @@ Dữ liệu hiện nằm trong bộ nhớ và phục vụ chạy thử. Các ph�
 
 ## Tạo repo GitHub
 
+### CI/CD và bảo vệ nhánh
+
+[GitHub Actions](.github/workflows/ci-cd.yml) chạy `Backend` và `Frontend` trên PR vào `develop` hoặc `main`, khi push vào hai nhánh này, và khi push tag `v*`. Backend chạy Maven verify và gọi thử `/api/health` và `/api/attractions`. Frontend chạy `npm ci` và `npm run build`. Check `Branch Flow` kiểm tra PR theo luồng `feature/* → develop → main`.
+
+[Ruleset cho develop và main](.github/rulesets/branch-flow.json) yêu cầu PR, nhánh nguồn cập nhật theo nhánh đích, xử lý các trao đổi review và cả ba check đều qua. Số lượt phê duyệt bắt buộc là 0. Khi đưa `develop` lên `main`, dùng **Create a merge commit** để giữ lịch sử chung giữa hai nhánh release. [Tài liệu GitHub Rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository)
+
+Để phát hành, tạo tag như `v0.1.0` từ một commit thuộc `main` rồi push tag. Khi hai check thành công, workflow đăng JAR và ZIP giao diện lên GitHub Releases. Bước CD hiện là phân phối bản build qua GitHub Releases. Triển khai website cần chọn nơi chạy backend và nơi phục vụ frontend với đường dẫn `/api` phù hợp.
+
+### Thiết lập Git lần đầu
+
 Tạo một repository trống trên GitHub, rồi chạy các lệnh sau từ thư mục `TravelMate`. Thay URL ví dụ bằng URL repo của nhóm.
 
 ```sh

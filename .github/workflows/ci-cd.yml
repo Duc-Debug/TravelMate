@@ -1,0 +1,134 @@
+name: TravelMate CI/CD
+
+on:
+  pull_request:
+    branches: [develop, main]
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [develop, main]
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  branch-flow:
+    name: Branch Flow
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate source and target branches
+        env:
+          BASE_BRANCH: ${{ github.base_ref }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        shell: bash
+        run: |
+          printf 'Checking %s -> %s\n' "$HEAD_BRANCH" "$BASE_BRANCH"
+          if [[ "$BASE_BRANCH" == main && "$HEAD_BRANCH" == develop && "$HEAD_REPOSITORY" == "$GITHUB_REPOSITORY" ]]; then
+            exit 0
+          fi
+          if [[ "$BASE_BRANCH" == develop && "$HEAD_BRANCH" == feature/* ]]; then
+            exit 0
+          fi
+          # Allow the existing setup PR to introduce this workflow.
+          if [[ "$BASE_BRANCH" == develop && "$HEAD_BRANCH" == ci/travelmate-cicd && "$PR_NUMBER" == 14 && "$HEAD_REPOSITORY" == "$GITHUB_REPOSITORY" ]]; then
+            exit 0
+          fi
+          echo "::error::Open feature/* pull requests to develop and promote develop to main."
+          exit 1
+
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Build and verify
+        working-directory: backend
+        run: mvn -B -ntp verify
+      - name: Smoke-test API
+        shell: bash
+        run: |
+          jar=(backend/target/travelmate-api-*.jar)
+          java -jar "${jar[0]}" --server.address=127.0.0.1 --server.port=18080 > backend/target/smoke.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          if ! curl --fail --silent --show-error --retry 25 --retry-connrefused \
+              --retry-delay 1 --max-time 3 http://127.0.0.1:18080/api/health | jq -e '.status == "up"'; then
+            cat backend/target/smoke.log
+            exit 1
+          fi
+          curl --fail --silent --show-error http://127.0.0.1:18080/api/attractions | jq -e 'type == "array"'
+      - name: Stage release JAR
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: cp backend/target/travelmate-api-*.jar "$RUNNER_TEMP/travelmate-api.jar"
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: travelmate-backend
+          path: ${{ runner.temp }}/travelmate-api.jar
+          if-no-files-found: error
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install and build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+      - name: Archive production build
+        if: startsWith(github.ref, 'refs/tags/v')
+        working-directory: frontend/dist
+        run: zip -q -r "$RUNNER_TEMP/travelmate-web.zip" .
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: travelmate-frontend
+          path: ${{ runner.temp }}/travelmate-web.zip
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Verify tag belongs to main
+        run: git merge-base --is-ancestor HEAD origin/main
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: travelmate-*
+          path: release
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$RELEASE_TAG" \
+            release/travelmate-api.jar release/travelmate-web.zip \
+            --verify-tag --generate-notes

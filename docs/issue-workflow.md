@@ -21,11 +21,11 @@ git diff --cached --stat
 
 ## 2. Gợi ý hoặc tạo nhánh
 
-Đặt tên theo mẫu `feature/us-04-authentication` cho user story hoặc `fix/us-04-login-validation` cho lỗi. Khi chỉ được nhờ kiểm tra hoặc gợi ý, AI báo nhánh hiện tại và tên nhánh đề xuất. Khi đã nhận triển khai trên nhánh mới, tạo nhánh từ `origin/main` sau khi kiểm tra cây làm việc.
+Đặt tên theo mẫu `feature/us-04-authentication`. Khi chỉ được nhờ kiểm tra hoặc gợi ý, AI báo nhánh hiện tại và tên nhánh đề xuất. Khi đã nhận triển khai trên nhánh mới, tạo nhánh từ `origin/develop` sau khi kiểm tra cây làm việc.
 
 ```powershell
-git fetch origin main
-git switch -c feature/us-04-authentication origin/main
+git fetch origin develop
+git switch -c feature/us-04-authentication origin/develop
 ```
 
 Chạy lệnh tạo nhánh khi cây làm việc sạch. Nếu nhánh của issue đã tồn tại, kiểm tra lịch sử và dùng lại nhánh phù hợp. Nếu đang có thay đổi chưa commit, xác định chúng thuộc issue nào trước khi chuyển nhánh.
@@ -74,4 +74,5 @@ Người phụ trách vẫn đứng tên issue. Đưa cho AI URL hoặc số iss
 - PR ghi nội dung thay đổi, kết quả kiểm tra và số issue cần liên kết.
 - Với PR hoàn thành toàn bộ issue, thêm `Closes #4` vào mô tả PR và dùng số issue thực tế. GitHub đóng issue khi PR được merge vào nhánh mặc định. Với PR làm một phần công việc, dùng `Related to #4`. [Liên kết PR với issue](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/linking-a-pull-request-to-an-issue)
 - Người review đối chiếu diff với từng AC và kiểm tra cả trường hợp thành công lẫn trường hợp lỗi. Với US-04, xác minh riêng luồng đăng ký, đăng nhập, đăng xuất và giới hạn quyền truy cập.
-- Chuyển **Done** khi các AC đã được xác minh, PR đã được review và merge.
+- Mở PR tính năng vào `develop` và mở PR từ `develop` khi đưa code lên `main`. Đồng bộ với nhánh đích và đợi `Branch Flow`, `Backend` và `Frontend` đều xanh trước khi merge.
+- Chuyển **Done** khi các AC đã được xác minh và PR đã merge. GitHub tự đóng issue bằng từ khóa `Closes` khi PR được merge vào nhánh mặc định. Nếu nhóm chốt issue ngay sau khi merge vào `develop`, cập nhật trạng thái issue tại thời điểm đó.
