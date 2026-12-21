@@ -18,8 +18,8 @@ import vn.travelmate.application.exception.ApplicationException;
 import vn.travelmate.domain.exception.DomainException;
 
 @RestControllerAdvice(assignableTypes = {
-        SessionController.class, SavedTripController.class, TravelerRegistrationController.class,
-        ItineraryCheckController.class, CatalogController.class
+        SessionController.class, SavedTripController.class, CatalogController.class,
+        TravelerRegistrationController.class, ItineraryCheckController.class
 })
 public class SessionApiErrors {
     @ExceptionHandler(SessionApiException.class)
@@ -38,12 +38,27 @@ public class SessionApiErrors {
 
     @ExceptionHandler(DomainException.class)
     ResponseEntity<ApiError> domainError(DomainException exception) {
-        return error(HttpStatus.BAD_REQUEST, exception.code(), exception.getMessage(), Map.of());
+        String field = switch (exception.code()) {
+            case "INVALID_CITY_NAME", "INVALID_ATTRACTION_NAME" -> "name";
+            case "INVALID_CITY_ID" -> "cityId";
+            case "INVALID_ATTRACTION_INTEREST" -> "interestId";
+            case "INVALID_VISIT_MINUTES" -> "visitMinutes";
+            case "INVALID_ESTIMATED_COST" -> "estimatedCostVnd";
+            default -> null;
+        };
+        return error(HttpStatus.BAD_REQUEST, exception.code(), exception.getMessage(),
+                field == null ? Map.of() : Map.of(field, exception.getMessage()));
     }
 
     @ExceptionHandler(ApplicationException.class)
     ResponseEntity<ApiError> applicationError(ApplicationException exception) {
-        return error(HttpStatus.BAD_REQUEST, exception.code(), exception.getMessage(), Map.of());
+        var status = switch (exception.code()) {
+            case "SIGN_IN_REQUIRED" -> HttpStatus.UNAUTHORIZED;
+            case "FORBIDDEN" -> HttpStatus.FORBIDDEN;
+            case "NOT_FOUND" -> HttpStatus.NOT_FOUND;
+            default -> HttpStatus.BAD_REQUEST;
+        };
+        return error(status, exception.code(), exception.getMessage(), Map.of());
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
