@@ -51,6 +51,10 @@ mvn spring-boot:run
 
 ### Mở, sửa và lưu lịch trong SQLite
 
+Với chuyến tạo từ biểu mẫu yêu cầu, chọn **Mở lịch trình** trên trang chi tiết để mở bản nháp liên kết. Để sửa ngày, giờ, điểm xuất phát, ngân sách hoặc sở thích, chọn **Sửa yêu cầu**. Khi lưu, ứng dụng cập nhật gợi ý và kiểm tra lại lịch bằng US-06. Lịch đã xác nhận trở về bản nháp khi yêu cầu thay đổi. Nếu khung ngày mới loại bỏ lượt tham quan, hãy chọn **Hủy thay đổi** để giữ lịch cũ hoặc xác nhận bỏ lượt trước khi lưu.
+
+Lịch liên kết dùng giờ mở cửa và chặng do quản trị viên cấu hình trong danh mục. Với yêu cầu chuyến được lưu trước tính năng này, lần cập nhật đầu tiên tạo bản nháp liên kết. Các lịch mẫu SQLite mở độc lập như các bước dưới đây.
+
 1. Đăng nhập với `traveler@example.test` và chọn **Mở lịch trình** trên chuyến **Một ngày ở Đà Nẵng**.
 2. Đổi giờ bắt đầu của Bảo tàng Điêu khắc Chăm từ **09:00** thành **16:45**. Giao diện báo vi phạm giờ mở cửa và khung giờ ngày.
 3. Chọn **Lưu bản nháp**. Quay lại danh sách rồi mở chuyến để thấy giờ **16:45** và các cảnh báo được tính lại.
@@ -84,6 +88,7 @@ Khi khởi động, SQLite tạo bảng `saved_trip_itineraries` bổ sung cho c
 | GET | `/api/trip-requirements/options` | Danh sách thành phố đang hoạt động, các điểm xuất phát theo thành phố và nhóm sở thích. |
 | POST | `/api/trip-requirements` | Lưu yêu cầu chuyến của tài khoản khách trong phiên. Gửi header `X-TravelMate-Request: 1`. |
 | GET | `/api/trip-requirements`, `/api/trip-requirements/{id}` | Liệt kê hoặc mở lại yêu cầu chuyến của tài khoản khách hiện tại. |
+| PUT | `/api/trip-requirements/{id}` | Cập nhật yêu cầu của chủ chuyến. Nhận `{ revision, requirements, allowVisitRemoval }`, cần header `X-TravelMate-Request: 1`. Trả yêu cầu đã lưu và cảnh báo US-06. Ngày mới làm mất lượt trả `409 VISITS_WOULD_BE_REMOVED` cho đến khi có xác nhận. |
 | GET | `/api/trips` | Trả các chuyến của tài khoản trong phiên, gồm `id`, `title`, `date`, `itinerary` và `editable` |
 | GET | `/api/trips/{id}` | Trả một chuyến đã lưu thuộc tài khoản trong phiên. Chuyến không tồn tại hoặc ngoài quyền trả `404`. |
 | PUT | `/api/trips/{id}` | Cập nhật chuyến của tài khoản trong phiên bằng JSON `title`, `date` (`YYYY-MM-DD`), `itinerary`. Gửi `X-TravelMate-Request: 1`. Chuyến không tồn tại hoặc ngoài quyền trả `404`. |
