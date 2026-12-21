@@ -22,7 +22,7 @@ Các nhóm `culture`, `beach`, `nature`, `food` lần lượt tương ứng vớ
 
 ## Baseline nối cuối ngày
 
-TECH-02 dùng `buildBaseline(fixture, rankedAttractionIds, isFeasible)` trong [baseline.mjs](baseline.mjs). Hàm duyệt điểm theo thứ hạng và thử nối vào cuối từng ngày, từ ngày đầu đến ngày cuối. Mỗi lần thử gửi lịch của **toàn chuyến** qua `isFeasible(fixture, proposedPlan)` để bộ kiểm tra có đủ dữ liệu đánh giá ngân sách chung. Điểm được thêm vào ngày hợp lệ đầu tiên. Nếu mọi ngày đều từ chối, giữ nguyên lịch đã chấp nhận.
+TECH-02 dùng `await buildBaseline(fixture, rankedAttractionIds, isFeasible)` trong [baseline.mjs](baseline.mjs). Hàm duyệt điểm theo thứ hạng và thử nối vào cuối từng ngày, từ ngày đầu đến ngày cuối. Mỗi lần thử gửi lịch của **toàn chuyến** qua `isFeasible(fixture, proposedPlan)` để bộ kiểm tra có đủ dữ liệu đánh giá ngân sách chung. Điểm được thêm vào ngày hợp lệ đầu tiên. Nếu mọi ngày đều từ chối, giữ nguyên lịch đã chấp nhận.
 
 Kết quả là một danh sách theo ngày gồm `date` và `attractionIds` theo thứ tự tham quan. Bộ kiểm tra nên xử lý lịch đề xuất như dữ liệu chỉ đọc. Thời gian bắt đầu, thời gian di chuyển và lỗi theo loại do bộ kiểm tra lập lịch tính từ bộ ca và thứ tự điểm.
 
@@ -56,10 +56,21 @@ node --test evaluation/*.test.mjs
 | Green | Bốn test qua sau khi thêm duyệt ngày, thử nối và kiểm tra lịch đề xuất. |
 | Refactor | Duyệt từng ngày cùng chỉ số bằng `entries()`. Chạy lại test baseline và bộ ca TECH-08. |
 
-Test baseline dùng bộ kiểm tra giả để cô lập hành vi thử vị trí. Test bộ kiểm tra dùng fixture thật để kiểm chứng kết hợp baseline và bộ kiểm tra ở SC-01. Khi chạy đối chứng, truyền thứ hạng từ US-05 và dùng cùng một bộ kiểm tra cho cả hai thuật toán.
+Test baseline dùng bộ kiểm tra giả để cô lập hành vi thử vị trí. Test HTTP adapter trong backend xác minh định dạng yêu cầu và phản hồi. Khi chạy đối chứng, truyền thứ hạng từ US-05 và dùng cùng một bộ kiểm tra cho cả hai thuật toán.
 
 ## Kiểm tra vi phạm lịch
 
-[itinerary-checker.mjs](itinerary-checker.mjs) cung cấp `checkItinerary(fixture, plan)` để trả lỗi và `isFeasible(fixture, plan)` để dùng trực tiếp với `buildBaseline`. Mỗi ngày có `date` và `attractionIds` để xếp theo giờ hợp lệ sớm nhất. Khi kiểm tra lịch đã có giờ, truyền `visits` gồm `attractionId` và `start` theo định dạng `HH:mm`.
+Web và bộ đánh giá dùng API `POST /api/itineraries/check` với JSON `{ "fixture": ..., "plan": [...] }`. API gọi use case Java để chạy quy tắc trong domain. `fixture` dùng cấu trúc bộ ca ở trên. Mỗi ngày trong `plan` có `date` và một trong hai trường: `attractionIds` để thử xếp theo giờ hợp lệ sớm nhất, hoặc `visits` gồm `attractionId` và `start` theo định dạng `HH:mm` để kiểm tra lịch đã có giờ.
 
-Lỗi của lượt hoặc chặng gồm ngày, mã điểm và số thứ tự lượt. Lỗi thiếu thời gian di chuyển kèm số phút thiếu. Quá khung giờ được báo một lần cho mỗi ngày, và vượt ngân sách được báo ở cấp chuyến. Một lịch rỗng có thể trả về 0 lỗi ở bước này. Luồng xác nhận và báo cáo đánh giá xử lý riêng điều kiện lịch có lượt tham quan.
+Sau khi khởi động backend, bộ đánh giá có thể gọi trực tiếp adapter HTTP trong [itinerary-checker.mjs](itinerary-checker.mjs).
+
+```javascript
+import { buildBaseline } from './evaluation/baseline.mjs'
+import { createItineraryChecker } from './evaluation/itinerary-checker.mjs'
+
+const checker = createItineraryChecker('http://localhost:8080')
+const plan = await buildBaseline(fixture, rankedAttractionIds, checker.isFeasible)
+const violations = await checker.checkItinerary(fixture, plan)
+```
+
+API trả `{ "violations": [...] }` cho đề xuất có cấu trúc hợp lệ. Lỗi của lượt hoặc chặng gồm ngày, mã điểm và số thứ tự lượt. Lỗi thiếu thời gian di chuyển kèm số phút thiếu. Quá khung giờ được báo một lần cho mỗi ngày, và vượt ngân sách được báo ở cấp chuyến. Một lịch rỗng có thể trả về 0 lỗi ở bước này. Luồng xác nhận và báo cáo đánh giá xử lý riêng điều kiện lịch có lượt tham quan. API kiểm tra đề xuất trong request và không lưu chuyến đi.
