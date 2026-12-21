@@ -5,6 +5,12 @@ import { getTrips } from '../api/tripsApi.js'
 const dateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long', timeZone: 'UTC' })
 const emptyTrips = []
 
+function TripDate({ date }) {
+  const value = new Date(date)
+  if (Number.isNaN(value.getTime())) return <span>Ngày không hợp lệ</span>
+  return <time dateTime={date}>{dateFormat.format(value)}</time>
+}
+
 export default function SavedTrips({ onSessionEnded, onOpenTrip }) {
   const { status, data: trips, retry } = useAsyncResource(getTrips, {
     initialData: emptyTrips,
@@ -38,7 +44,7 @@ export default function SavedTrips({ onSessionEnded, onOpenTrip }) {
                 <span className="badge badge-success">Đã lưu</span>
               </div>
               <h2>{trip.title}</h2>
-              <time dateTime={trip.date}>{dateFormat.format(new Date(trip.date))}</time>
+              <TripDate date={trip.date} />
               <p className="card-itinerary">{trip.itinerary}</p>
               {trip.editable ? (
                 <button className="btn-secondary" type="button" onClick={() => onOpenTrip(trip.id)}>

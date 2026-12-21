@@ -9,7 +9,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.ScopedProxyMode;
 import org.springframework.web.context.annotation.RequestScope;
-import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteDataSource;
 import vn.travelmate.adapter.out.security.ServletSessionStore;
 import vn.travelmate.adapter.out.sqlite.SqliteTravelStore;
@@ -33,14 +32,10 @@ import vn.travelmate.application.service.SessionService;
 public class SessionConfiguration {
     @Bean
     SqliteTravelStore sqliteTravelStore(
-            @Value("${travelmate.sqlite.path}") String databasePath,
+            SQLiteDataSource dataSource,
             @Value("${travelmate.demo.enabled}") boolean demoEnabled,
             @Value("${travelmate.demo.traveler-password}") String travelerPassword,
             @Value("${travelmate.demo.administrator-password}") String administratorPassword) throws SQLException {
-        var config = new SQLiteConfig();
-        config.enforceForeignKeys(true);
-        var dataSource = new SQLiteDataSource(config);
-        dataSource.setUrl("jdbc:sqlite:" + databasePath);
         var store = new SqliteTravelStore(dataSource);
         if (demoEnabled) {
             store.seedDemo(travelerPassword, administratorPassword);
