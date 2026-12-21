@@ -9,30 +9,30 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.ScopedProxyMode;
 import org.springframework.web.context.annotation.RequestScope;
-import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteDataSource;
 import vn.travelmate.adapter.out.security.ServletSessionStore;
 import vn.travelmate.adapter.out.sqlite.SqliteTravelStore;
 import vn.travelmate.application.port.in.CurrentSessionUseCase;
 import vn.travelmate.application.port.in.ListSavedTripsUseCase;
+import vn.travelmate.application.port.in.ManageSavedTripUseCase;
+import vn.travelmate.application.port.in.RegisterTravelerUseCase;
 import vn.travelmate.application.port.out.AccountAuthenticator;
 import vn.travelmate.application.port.out.SavedTripStore;
 import vn.travelmate.application.port.out.SessionStore;
+import vn.travelmate.application.port.out.TravelerAccountRegistration;
 import vn.travelmate.application.service.ListSavedTripsService;
+import vn.travelmate.application.service.ManageSavedTripService;
+import vn.travelmate.application.service.RegisterTravelerService;
 import vn.travelmate.application.service.SessionService;
 
 @Configuration
 public class SessionConfiguration {
     @Bean
     SqliteTravelStore sqliteTravelStore(
-            @Value("${travelmate.sqlite.path}") String databasePath,
+            SQLiteDataSource dataSource,
             @Value("${travelmate.demo.enabled}") boolean demoEnabled,
             @Value("${travelmate.demo.traveler-password}") String travelerPassword,
             @Value("${travelmate.demo.administrator-password}") String administratorPassword) throws SQLException {
-        var config = new SQLiteConfig();
-        config.enforceForeignKeys(true);
-        var dataSource = new SQLiteDataSource(config);
-        dataSource.setUrl("jdbc:sqlite:" + databasePath);
         var store = new SqliteTravelStore(dataSource);
         if (demoEnabled) {
             store.seedDemo(travelerPassword, administratorPassword);
@@ -58,7 +58,17 @@ public class SessionConfiguration {
     }
 
     @Bean
+    RegisterTravelerUseCase registerTraveler(CurrentSessionUseCase sessions, TravelerAccountRegistration accounts) {
+        return new RegisterTravelerService(sessions, accounts);
+    }
+
+    @Bean
     ListSavedTripsUseCase listSavedTrips(CurrentSessionUseCase sessions, SavedTripStore trips) {
         return new ListSavedTripsService(sessions, trips);
+    }
+
+    @Bean
+    ManageSavedTripUseCase manageSavedTrip(CurrentSessionUseCase sessions, SavedTripStore trips) {
+        return new ManageSavedTripService(sessions, trips);
     }
 }

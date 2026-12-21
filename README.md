@@ -28,7 +28,11 @@ npm run dev
 
 Mở [TravelMate trên localhost](http://localhost:5173). Vite chuyển các yêu cầu `/api` tới backend. Khi đổi cổng backend, đặt biến `PORT` cho Java và chỉnh `TRAVELMATE_API_PROXY` trong `frontend/.env.local` theo mẫu `frontend/.env.example`.
 
-## Tài khoản mẫu và SQLite
+## SQLite và dữ liệu mẫu
+
+Khi chạy backend bằng `mvn spring-boot:run`, ứng dụng tạo cơ sở dữ liệu SQLite và nạp danh mục Đà Nẵng gồm ba điểm tham quan và một chặng đi thử. Mở `/api/attractions` để kiểm tra danh mục. Khởi động lại với cùng tệp SQLite giữ nguyên dữ liệu đã lưu.
+
+### Tài khoản mẫu
 
 Bật dữ liệu mẫu trước khi chạy backend để thử đăng nhập. Ví dụ PowerShell chạy từ thư mục `backend/`. Hãy nhập hai mật khẩu khác nhau khi được nhắc.
 
@@ -41,9 +45,18 @@ mvn spring-boot:run
 
 - `traveler@example.test` mở danh sách chuyến của khách, gồm một lịch Đà Nẵng đã lưu.
 - `admin@example.test` mở danh mục điểm tham quan.
-- `TRAVELMATE_SQLITE_PATH` mặc định là `travelmate.sqlite3` trong thư mục chạy backend. Dữ liệu mẫu chỉ được thêm khi bật `TRAVELMATE_DEMO_ENABLED`. Nạp lại vào cùng tệp giữ nguyên tài khoản, mật khẩu đã băm và lịch hiện có. Dùng đường dẫn đến một tệp SQLite mới nếu cần bộ dữ liệu mẫu mới.
+- `TRAVELMATE_SQLITE_PATH` mặc định là `travelmate.sqlite3` trong thư mục chạy backend. Bật `TRAVELMATE_DEMO_ENABLED` để nạp tài khoản và chuyến đi mẫu. Dùng đường dẫn đến một tệp SQLite mới nếu cần bộ dữ liệu mẫu mới.
 - `TRAVELMATE_SESSION_LIFETIME` mặc định là `30m` kể từ khi đăng nhập. Phiên nằm phía máy chủ và kết thúc khi đăng xuất, hết hạn hoặc backend khởi động lại. Tài khoản và lịch vẫn nằm trong SQLite.
 - Chỉ dùng tài khoản mẫu cho local/test. Khi chạy qua reverse proxy HTTPS, cấu hình máy chủ nhận diện HTTPS từ proxy tin cậy để cookie phiên có cờ `Secure`.
+
+### Thử chỉnh lịch mẫu cho US-06
+
+1. Đăng nhập với `traveler@example.test` và chọn **Chỉnh lịch mẫu Đà Nẵng**. Lịch ban đầu phải hiện **Không phát hiện vi phạm**.
+2. Đổi giờ bắt đầu của Bảo tàng Điêu khắc Chăm thành **16:45**. Giao diện tự kiểm tra và hiển thị cảnh báo giờ mở cửa và khung giờ ngày. Đổi lại **09:00** để xóa cảnh báo.
+3. Đổi giờ bắt đầu của Chợ Hàn thành **09:15** để thấy cảnh báo trùng giờ và thiếu 40 phút di chuyển. Đổi lại **10:15** để xóa cảnh báo.
+4. Thêm **Ngũ Hành Sơn** vào ngày thứ hai lúc **10:00**. Giao diện báo vượt ngân sách 10.000 đồng. Xóa lượt mới để xóa cảnh báo.
+
+Màn hình dùng dữ liệu mẫu có giờ mở cửa, phí và các chặng di chuyển để gọi API US-06. Các chỉnh sửa chỉ tồn tại trong màn hình hiện tại.
 
 ## API
 
@@ -51,12 +64,17 @@ mvn spring-boot:run
 | --- | --- | --- |
 | GET | `/api/health` | Trạng thái API |
 | GET | `/api/attractions` | Danh sách điểm tham quan mẫu, nhóm sở thích, thời lượng và chi phí ước tính |
+| PUT | `/api/attractions/{id}` | Quản trị viên cập nhật điểm hiện có bằng JSON `name`, `interest`, `visitMinutes`, `estimatedCostVnd`. Gửi `X-TravelMate-Request: 1`. Thay đổi danh mục được lưu trong SQLite. |
+| POST | `/api/accounts` | Khách chưa đăng nhập gửi JSON `email` và `password` để tạo tài khoản. Trả `201` khi tạo thành công và `409 EMAIL_ALREADY_REGISTERED` nếu email đã tồn tại. |
 | POST | `/api/session` | Nhận JSON `email`, `password`. Trả `email`, `role`, `expiresAt` và cookie phiên khi thành công |
 | GET | `/api/session` | Trả danh tính, vai trò và thời điểm hết hạn của phiên hiện tại |
 | DELETE | `/api/session` | Hủy phiên hiện tại, xóa cookie phiên và trả `204` |
 | GET | `/api/trips` | Trả các chuyến đã lưu của tài khoản trong phiên, gồm `id`, `title`, `date`, `itinerary` |
+| GET | `/api/trips/{id}` | Trả một chuyến đã lưu thuộc tài khoản trong phiên. Chuyến không tồn tại hoặc ngoài quyền trả `404`. |
+| PUT | `/api/trips/{id}` | Cập nhật chuyến của tài khoản trong phiên bằng JSON `title`, `date` (`YYYY-MM-DD`), `itinerary`. Gửi `X-TravelMate-Request: 1`. Chuyến không tồn tại hoặc ngoài quyền trả `404`. |
+| POST | `/api/itineraries/check` | Nhận lịch đề xuất và dữ liệu chuyến đi, trả danh sách vi phạm. Xem [hợp đồng kiểm tra lịch](evaluation/README.md#kiểm-tra-vi-phạm-lịch). |
 
-Gửi `X-TravelMate-Request: 1` với `POST` và `DELETE /api/session`. API riêng trả `401` với mã `SIGN_IN_REQUIRED` khi thiếu phiên hợp lệ. Sai thông tin đăng nhập trả `401` với mã `INVALID_CREDENTIALS`. Lỗi của các API này có các trường `status`, `code`, `message` và `fields`.
+Gửi `X-TravelMate-Request: 1` với `POST /api/accounts`, `POST /api/session` và `DELETE /api/session`. Đăng ký tạo tài khoản `TRAVELER`. Người dùng đăng nhập riêng qua `/api/session`. API riêng trả `401` với mã `SIGN_IN_REQUIRED` khi thiếu phiên hợp lệ. Sai thông tin đăng nhập trả `401` với mã `INVALID_CREDENTIALS`. Lỗi của các API này có các trường `status`, `code`, `message` và `fields`.
 
 ## Kiến trúc backend
 
@@ -69,7 +87,7 @@ Backend dùng Hexagonal Architecture (Ports and Adapters), với `domain`, `appl
 | `application.service` | Thực thi use case và gọi port lấy dữ liệu |
 | `application.port.out` | Hợp đồng lấy dữ liệu `AttractionCatalog` |
 | `adapter.in.web` | REST controller nhận HTTP và chuyển kết quả thành JSON |
-| `adapter.out.memory` | Adapter lấy dữ liệu mẫu trong bộ nhớ |
+| `adapter.out.sqlite` | Adapter lưu và đọc tài khoản, chuyến đi và danh mục trong SQLite |
 | `adapter.config` | Cấu hình Spring để nối use case với adapter lưu trữ |
 
 ```text
@@ -77,23 +95,28 @@ React → REST controller → ListAttractionsUseCase
                                 ↑ implements
                          ListAttractionsService → AttractionCatalog
                                                        ↑ implements
-                                               InMemoryAttractionCatalog
+                                               SqliteAttractionCatalog
 ```
 
-`domain` và `application` dùng Java thuần. `SessionConfiguration` nối các use case phiên và danh sách chuyến với adapter SQLite và Servlet. `CatalogConfiguration` nối danh mục mẫu với adapter bộ nhớ. Khi làm tính năng lập lịch, đặt quy tắc giờ mở cửa, thời gian và ngân sách trong `domain`, còn use case lập lịch nằm trong `application`. Tích hợp AI điền biểu mẫu qua một port trong `application.port.out` và triển khai port trong `adapter.out`.
+`domain` và `application` dùng Java thuần. `SessionConfiguration` nối các use case phiên và danh sách chuyến với adapter SQLite và Servlet. `CatalogConfiguration` nối danh mục với adapter SQLite. Khi làm tính năng lập lịch, đặt quy tắc giờ mở cửa, thời gian và ngân sách trong `domain`, còn use case lập lịch nằm trong `application`. Tích hợp AI điền biểu mẫu qua một port trong `application.port.out` và triển khai port trong `adapter.out`.
+
+## Yêu cầu và thiết kế
+
+Xem [đặc tả yêu cầu](docs/srs.md) và [sơ đồ use case, sơ đồ lớp](docs/uml.md) để đối chiếu US-01 đến US-05 với thiết kế nền tảng.
 
 ## Build
 
 - Backend, chạy `mvn test` rồi `mvn package` trong `backend/`. Maven xuất JAR trong `backend/target/`.
 - Frontend, chạy `npm run build` trong `frontend/`. Vite xuất web tĩnh vào `frontend/dist/`. Khi triển khai, cấu hình máy chủ chuyển `/api` sang backend.
+- Kiểm tra adapter US-06 của frontend bằng `node --test src/features/planner/api/itineraryApi.test.js` trong `frontend/`.
 
-Danh mục điểm tham quan mẫu nằm trong bộ nhớ. SQLite lưu tài khoản và lịch mẫu chỉ đọc để chạy thử vòng đời phiên.
+SQLite lưu danh mục, tài khoản và chuyến đi đã lưu, bao gồm các chỉnh sửa của chủ chuyến.
 
 ## Tạo repo GitHub
 
 ### CI/CD và bảo vệ nhánh
 
-[GitHub Actions](.github/workflows/ci-cd.yml) chạy `Backend` và `Frontend` trên PR vào `develop` hoặc `main`, khi push vào hai nhánh này, và khi push tag `v*`. Backend chạy Maven verify và gọi thử `/api/health` và `/api/attractions`. Frontend chạy `npm ci` và `npm run build`. Check `Branch Flow` cho phép các nhánh theo [quy ước đặt tên](docs/issue-workflow.md#2-gợi-ý-hoặc-tạo-nhánh) mở PR vào `develop`. PR vào `main` xuất phát từ `develop` của repo.
+[GitHub Actions](.github/workflows/ci-cd.yml) chạy `Backend` và `Frontend` trên PR vào `develop` hoặc `main`, khi push lên các nhánh, và khi push tag `v*`. Backend chạy Maven verify rồi kiểm tra `/api/health` và danh mục mẫu qua `/api/attractions`. Frontend chạy `npm ci`, `npm run build` và bộ test trong `evaluation/`. Xem kết quả theo SHA trong Actions. Báo cáo Maven và log smoke test có trong artifact `backend-verification-<sha>-<lần-chạy>` khi có dữ liệu để lưu. Check `Branch Flow` cho phép các nhánh theo [quy ước đặt tên](docs/issue-workflow.md#2-gợi-ý-hoặc-tạo-nhánh) mở PR vào `develop`. PR vào `main` xuất phát từ `develop` của repo.
 
 [Ruleset cho develop và main](.github/rulesets/branch-flow.json) yêu cầu PR, nhánh nguồn cập nhật theo nhánh đích, xử lý các trao đổi review và cả ba check đều qua. Số lượt phê duyệt bắt buộc là 0. Khi đưa `develop` lên `main`, dùng **Create a merge commit** để giữ lịch sử chung giữa hai nhánh release. [Tài liệu GitHub Rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository)
 

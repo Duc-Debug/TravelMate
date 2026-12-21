@@ -8,6 +8,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
 import java.net.http.HttpResponse;
 import java.nio.file.Path;
+import java.sql.DriverManager;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -147,6 +148,350 @@ class SessionApiTest {
         assertThat(second).isNotEqualTo(first);
         assertThat(get("/api/session", first).statusCode()).isEqualTo(401);
         assertThat(get("/api/session", second).body()).contains(ADMIN_EMAIL);
+    }
+
+    @Test
+    void initializesTheCatalogInSqliteAndServesTheSeededAttractions() throws Exception {
+        try (var connection = DriverManager.getConnection("jdbc:sqlite:" + directory.resolve("session-test.sqlite3"));
+             var statement = connection.createStatement()) {
+            try (var cities = statement.executeQuery("SELECT id, name FROM cities")) {
+                assertThat(cities.next()).isTrue();
+                assertThat(cities.getString("id")).isEqualTo("da-nang");
+                assertThat(cities.getString("name")).isEqualTo("Đà Nẵng");
+            }
+            try (var attractions = statement.executeQuery("""
+                    SELECT COUNT(*) AS total FROM attractions WHERE city_id = 'da-nang'
+                    """)) {
+                assertThat(attractions.next()).isTrue();
+                assertThat(attractions.getInt("total")).isEqualTo(3);
+            }
+            try (var legs = statement.executeQuery("""
+                    SELECT travel_minutes FROM travel_legs
+                    WHERE from_attraction_id = 'museum' AND to_attraction_id = 'market'
+                    """)) {
+                assertThat(legs.next()).isTrue();
+                assertThat(legs.getInt("travel_minutes")).isEqualTo(10);
+            }
+        }
+
+        var response = get("/api/attractions", null);
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).contains("\"museum\"", "\"market\"", "\"beach\"");
+    }
+
+    @Test
+    void onlyAdministratorCanUpdateTheCatalog() throws Exception {
+        var traveler = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        var admin = cookie(signIn(ADMIN_EMAIL, ADMIN_PASSWORD));
+        String path = "/api/attractions/museum";
+        String update = """
+                {"name":"Updated museum","interest":"Culture","visitMinutes":75,"estimatedCostVnd":0}
+                """;
+        var original = get("/api/attractions", null).body();
+
+        var rejected = put(path, traveler, update);
+        assertThat(rejected.statusCode()).isEqualTo(403);
+        assertThat(rejected.body()).contains("FORBIDDEN");
+        assertThat(get("/api/attractions", null).body()).isEqualTo(original);
+
+        var saved = put(path, admin, update);
+        assertThat(saved.statusCode()).isEqualTo(200);
+        assertThat(saved.body()).contains("Updated museum");
+        assertThat(get("/api/attractions", null).body()).contains("Updated museum");
+    }
+
+    @Test
+    void ownerCanUpdateAndReopenASavedTrip() throws Exception {
+        try (var connection = DriverManager.getConnection("jdbc:sqlite:" + directory.resolve("session-test.sqlite3"));
+             var statement = connection.prepareStatement("""
+                     INSERT INTO saved_trips (id, owner_email, title, trip_date, itinerary)
+                     VALUES (2, ?, 'Original trip', '2027-06-05', 'Morning itinerary')
+                     """)) {
+            statement.setString(1, TRAVELER_EMAIL);
+            statement.executeUpdate();
+        }
+        String owner = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        String path = "/api/trips/2";
+
+        var original = get(path, owner);
+        assertThat(original.statusCode()).isEqualTo(200);
+        assertThat(original.body()).contains("Original trip", "Morning itinerary");
+
+        var saved = put(path, owner, """
+                {"title":"Updated trip","date":"2027-06-06","itinerary":"Afternoon itinerary"}
+                """);
+        assertThat(saved.statusCode()).isEqualTo(200);
+        assertThat(saved.body()).contains("Updated trip", "2027-06-06", "Afternoon itinerary");
+
+        String newSession = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        var reopened = get(path, newSession);
+        assertThat(reopened.statusCode()).isEqualTo(200);
+        assertThat(reopened.body()).isEqualTo(saved.body());
+        assertThat(reopened.headers().firstValue("Cache-Control")).contains("no-store");
+        assertThat(get("/api/trips", newSession).body()).contains("Updated trip");
+    }
+
+    @Test
+    void invalidTripDatesAreRejectedAndLeaveTheSavedTripUnchanged() throws Exception {
+        String owner = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        String path = "/api/trips/1";
+        var original = get(path, owner);
+        assertThat(original.statusCode()).isEqualTo(200);
+
+        for (String date : new String[] {"+300000-06-05", "2027-6-05", "2027-02-29"}) {
+            var invalid = put(path, owner, """
+                    {"title":"Invalid update","date":"%s","itinerary":"Changed itinerary"}
+                    """.formatted(date));
+            assertThat(invalid.statusCode()).isEqualTo(400);
+            assertThat(invalid.body()).contains("INVALID_TRIP_DATE", "\"date\"", "Nhập ngày hợp lệ theo định dạng YYYY-MM-DD.");
+            assertThat(get(path, owner).body()).isEqualTo(original.body());
+        }
+    }
+
+    @Test
+    void anotherTravelerCannotReadOrUpdateAnOwnersTrip() throws Exception {
+        String otherTraveler = "other-traveler@example.test";
+        try (var connection = DriverManager.getConnection("jdbc:sqlite:" + directory.resolve("session-test.sqlite3"));
+             var statement = connection.prepareStatement("""
+                     INSERT INTO accounts (email, role, password_hash)
+                     SELECT ?, role, password_hash FROM accounts WHERE email = ?
+                     """)) {
+            statement.setString(1, otherTraveler);
+            statement.setString(2, TRAVELER_EMAIL);
+            assertThat(statement.executeUpdate()).isEqualTo(1);
+        }
+        String owner = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        String other = cookie(signIn(otherTraveler, TRAVELER_PASSWORD));
+        String path = "/api/trips/1";
+        var original = get(path, owner);
+        assertThat(original.statusCode()).isEqualTo(200);
+        assertThat(get("/api/trips", other).body()).isEqualTo("[]");
+
+        var deniedRead = get(path, other);
+        assertThat(deniedRead.statusCode()).isEqualTo(404);
+        assertThat(deniedRead.body()).contains("NOT_FOUND").doesNotContain("Đà Nẵng", "Điêu khắc Chăm");
+        assertThat(deniedRead.body()).isEqualTo(get("/api/trips/999", other).body());
+
+        var deniedWrite = put(path, other, """
+                {"title":"Other traveler update","date":"2027-06-06","itinerary":"Changed itinerary"}
+                """);
+        assertThat(deniedWrite.statusCode()).isEqualTo(404);
+        assertThat(deniedWrite.body()).isEqualTo(deniedRead.body());
+        assertThat(get(path, owner).body()).isEqualTo(original.body());
+    }
+
+    @Test
+    void administratorCannotReadOrUpdateATravelersPrivateTrip() throws Exception {
+        String owner = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        String administrator = cookie(signIn(ADMIN_EMAIL, ADMIN_PASSWORD));
+        String path = "/api/trips/1";
+        var original = get(path, owner);
+        assertThat(original.statusCode()).isEqualTo(200);
+
+        var deniedRead = get(path, administrator);
+        assertThat(deniedRead.statusCode()).isEqualTo(404);
+        assertThat(deniedRead.body()).contains("NOT_FOUND").doesNotContain("Đà Nẵng", "Điêu khắc Chăm");
+
+        var deniedWrite = put(path, administrator, """
+                {"title":"Administrator update","date":"2027-06-06","itinerary":"Changed itinerary"}
+                """);
+        assertThat(deniedWrite.statusCode()).isEqualTo(404);
+        assertThat(deniedWrite.body()).isEqualTo(deniedRead.body());
+        assertThat(get(path, owner).body()).isEqualTo(original.body());
+    }
+
+    @Test
+    void rejectsCatalogUpdatesWithoutAnActiveSession() throws Exception {
+        String path = "/api/attractions/museum";
+        String catalog = get("/api/attractions", null).body();
+        String update = """
+                {"name":"Unauthenticated update","interest":"Culture","visitMinutes":75,"estimatedCostVnd":0}
+                """;
+        String administrator = cookie(signIn(ADMIN_EMAIL, ADMIN_PASSWORD));
+
+        var anonymous = put(path, null, update);
+        assertThat(anonymous.statusCode()).isEqualTo(401);
+        assertThat(anonymous.body()).contains("SIGN_IN_REQUIRED");
+        assertThat(get("/api/attractions", null).body()).isEqualTo(catalog);
+
+        clock.set(START.plusSeconds(1800));
+        var expired = put(path, administrator, update);
+        assertThat(expired.statusCode()).isEqualTo(401);
+        assertThat(expired.body()).contains("SIGN_IN_REQUIRED");
+        assertThat(get("/api/attractions", null).body()).isEqualTo(catalog);
+    }
+
+    @Test
+    void rejectsAnAdministratorCatalogUpdateWithoutTheRequestHeader() throws Exception {
+        String administrator = cookie(signIn(ADMIN_EMAIL, ADMIN_PASSWORD));
+        String catalog = get("/api/attractions", null).body();
+
+        var unmarked = send(request("/api/attractions/museum").header("Cookie", administrator)
+                .header("Content-Type", "application/json")
+                .PUT(BodyPublishers.ofString("""
+                        {"name":"Unmarked update","interest":"Culture","visitMinutes":75,"estimatedCostVnd":0}
+                        """)).build());
+        assertThat(unmarked.statusCode()).isEqualTo(403);
+        assertThat(unmarked.body()).contains("REQUEST_REJECTED");
+        assertThat(get("/api/attractions", null).body()).isEqualTo(catalog);
+    }
+
+    @Test
+    void privateTripEndpointsRequireAnActiveSession() throws Exception {
+        String path = "/api/trips/1";
+        String update = """
+                {"title":"Unauthenticated update","date":"2027-06-06","itinerary":"Changed itinerary"}
+                """;
+        String owner = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        var original = get(path, owner);
+        assertThat(original.statusCode()).isEqualTo(200);
+
+        var anonymousRead = get(path, null);
+        var anonymousWrite = put(path, null, update);
+        assertThat(anonymousRead.statusCode()).isEqualTo(401);
+        assertThat(anonymousRead.body()).contains("SIGN_IN_REQUIRED").doesNotContain("Đà Nẵng", "Điêu khắc Chăm");
+        assertThat(anonymousRead.headers().firstValue("Cache-Control")).contains("no-store");
+        assertThat(anonymousWrite.statusCode()).isEqualTo(401);
+        assertThat(anonymousWrite.body()).isEqualTo(anonymousRead.body());
+
+        clock.set(START.plusSeconds(1800));
+        assertThat(get(path, owner).statusCode()).isEqualTo(401);
+        assertThat(put(path, owner, update).statusCode()).isEqualTo(401);
+        String newSession = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        assertThat(get(path, newSession).body()).isEqualTo(original.body());
+    }
+
+    @Test
+    void writesRequireTheRequestHeaderAndValidFields() throws Exception {
+        String owner = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        String admin = cookie(signIn(ADMIN_EMAIL, ADMIN_PASSWORD));
+        String path = "/api/trips/1";
+        var original = get(path, owner).body();
+        var unmarked = send(request(path).header("Cookie", owner).header("Content-Type", "application/json")
+                .PUT(BodyPublishers.ofString("""
+                        {"title":"Unmarked update","date":"2027-06-06","itinerary":"Changed itinerary"}
+                        """)).build());
+        assertThat(unmarked.statusCode()).isEqualTo(403);
+        assertThat(unmarked.body()).contains("REQUEST_REJECTED");
+
+        var invalidTrip = put(path, owner, """
+                {"title":"Invalid update","date":"2027-06-06","itinerary":" "}
+                """);
+        assertThat(invalidTrip.statusCode()).isEqualTo(400);
+        assertThat(invalidTrip.body()).contains("INVALID_TRIP_ITINERARY");
+        assertThat(get(path, owner).body()).isEqualTo(original);
+
+        var originalCatalog = get("/api/attractions", null).body();
+        var invalidAttraction = put("/api/attractions/market", admin, """
+                {"name":"Invalid attraction","interest":"Culture","visitMinutes":45}
+                """);
+        assertThat(invalidAttraction.statusCode()).isEqualTo(400);
+        assertThat(invalidAttraction.body()).contains("INVALID_ESTIMATED_COST");
+        assertThat(get("/api/attractions", null).body()).isEqualTo(originalCatalog);
+    }
+
+    private HttpResponse<String> put(String path, String cookie, String json) throws Exception {
+        var request = request(path).header("Content-Type", "application/json").header("X-TravelMate-Request", "1");
+        if (cookie != null) {
+            request.header("Cookie", cookie);
+        }
+        return send(request.PUT(BodyPublishers.ofString(json)).build());
+    }
+
+    @Test
+    void registrationCreatesATravelerWhoCanSignIn() throws Exception {
+        String email = "new-traveler@example.test";
+        String password = UUID.randomUUID().toString();
+        var response = register("  NEW-TRAVELER@example.test  ", password, null);
+
+        assertThat(response.statusCode()).isEqualTo(201);
+        assertThat(response.headers().firstValue("Set-Cookie")).isEmpty();
+        assertThat(response.headers().firstValue("Cache-Control")).contains("no-store");
+        var session = signIn(email, password);
+        assertThat(session.statusCode()).isEqualTo(200);
+        assertThat(session.body()).contains(email, "TRAVELER").doesNotContain("ADMINISTRATOR");
+        assertThat(get("/api/trips", cookie(session)).body()).isEqualTo("[]");
+    }
+
+    @Test
+    void duplicateRegistrationPreservesTheOriginalAccount() throws Exception {
+        String email = "duplicate@example.test";
+        String original = UUID.randomUUID().toString();
+        String replacement = UUID.randomUUID().toString();
+        assertThat(register(email, original, null).statusCode()).isEqualTo(201);
+
+        var duplicate = register(" DUPLICATE@EXAMPLE.TEST ", replacement, null);
+        assertThat(duplicate.statusCode()).isEqualTo(409);
+        assertThat(duplicate.body()).contains("EMAIL_ALREADY_REGISTERED", "email");
+        assertThat(signIn(email, original).statusCode()).isEqualTo(200);
+        assertThat(signIn(email, replacement).statusCode()).isEqualTo(401);
+
+        assertThat(register(ADMIN_EMAIL, replacement, null).statusCode()).isEqualTo(409);
+        assertThat(signIn(ADMIN_EMAIL, ADMIN_PASSWORD).body()).contains("ADMINISTRATOR");
+    }
+
+    @Test
+    void concurrentRegistrationCreatesOneAccount() throws Exception {
+        String email = "concurrent@example.test";
+        String firstPassword = UUID.randomUUID().toString();
+        String secondPassword = UUID.randomUUID().toString();
+        var first = client.sendAsync(registrationRequest(email, firstPassword, null), HttpResponse.BodyHandlers.ofString());
+        var second = client.sendAsync(registrationRequest(email, secondPassword, null), HttpResponse.BodyHandlers.ofString());
+        int firstStatus = first.get().statusCode();
+        int secondStatus = second.get().statusCode();
+
+        assertThat(new int[] {firstStatus, secondStatus}).containsExactlyInAnyOrder(201, 409);
+        assertThat(signIn(email, firstPassword).statusCode()).isEqualTo(firstStatus == 201 ? 200 : 401);
+        assertThat(signIn(email, secondPassword).statusCode()).isEqualTo(secondStatus == 201 ? 200 : 401);
+    }
+
+    @Test
+    void registrationValidatesInputAndRequiresAnAnonymousMarkedRequest() throws Exception {
+        var unmarked = send(request("/api/accounts").header("Content-Type", "application/json")
+                .POST(BodyPublishers.ofString(credentials("unmarked@example.test", TRAVELER_PASSWORD))).build());
+        assertThat(unmarked.statusCode()).isEqualTo(403);
+        assertThat(unmarked.body()).contains("REQUEST_REJECTED");
+
+        var invalidEmail = register("invalid-email", TRAVELER_PASSWORD, null);
+        assertThat(invalidEmail.statusCode()).isEqualTo(400);
+        assertThat(invalidEmail.body()).contains("INVALID_INPUT", "email");
+        var invalidPassword = register("invalid-password@example.test", "   ", null);
+        assertThat(invalidPassword.statusCode()).isEqualTo(400);
+        assertThat(invalidPassword.body()).contains("INVALID_INPUT", "password");
+
+        String traveler = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        String email = "already-signed-in@example.test";
+        var signedIn = register(email, TRAVELER_PASSWORD, traveler);
+        assertThat(signedIn.statusCode()).isEqualTo(409);
+        assertThat(signedIn.body()).contains("ALREADY_SIGNED_IN");
+        assertThat(signIn(email, TRAVELER_PASSWORD).statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void registrationDoesNotGrantARequestedAdministratorRole() throws Exception {
+        String email = "register-role@example.test";
+        String password = UUID.randomUUID().toString();
+        String body = """
+                {"email":"%s","password":"%s","role":"ADMINISTRATOR"}
+                """.formatted(email, password);
+        var response = send(request("/api/accounts").header("Content-Type", "application/json")
+                .header("X-TravelMate-Request", "1").POST(BodyPublishers.ofString(body)).build());
+
+        assertThat(response.statusCode()).isEqualTo(201);
+        assertThat(signIn(email, password).body()).contains("TRAVELER").doesNotContain("ADMINISTRATOR");
+    }
+
+    private HttpResponse<String> register(String email, String password, String sessionCookie) throws Exception {
+        return send(registrationRequest(email, password, sessionCookie));
+    }
+
+    private HttpRequest registrationRequest(String email, String password, String sessionCookie) {
+        var request = request("/api/accounts").header("Content-Type", "application/json")
+                .header("X-TravelMate-Request", "1");
+        if (sessionCookie != null) {
+            request.header("Cookie", sessionCookie);
+        }
+        return request.POST(BodyPublishers.ofString(credentials(email, password))).build();
     }
 
     private HttpResponse<String> signIn(String email, String password) throws Exception {
