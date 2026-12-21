@@ -13,7 +13,15 @@ export default function SavedTrips({ onSessionEnded }) {
 
   return (
     <section className="catalog" aria-labelledby="trips-title">
-      <h1 id="trips-title">Chuyến đi của tôi</h1>
+      <div className="section-header">
+        <div>
+          <span className="badge">Kế hoạch cá nhân</span>
+          <h1 id="trips-title">Chuyến đi của tôi</h1>
+        </div>
+        {status === 'ready' && (
+          <span className="badge badge-neutral">{trips.length} chuyến đi</span>
+        )}
+      </div>
       <AsyncState
         status={status}
         isEmpty={trips.length === 0}
@@ -25,10 +33,13 @@ export default function SavedTrips({ onSessionEnded }) {
       >
         <ul className="cards trip-cards">
           {trips.map((trip) => (
-            <li className="card" key={trip.id}>
+            <li className="card card-interactive" key={trip.id}>
+              <div className="card-header">
+                <span className="badge badge-success">Đã lưu</span>
+              </div>
               <h2>{trip.title}</h2>
               <time dateTime={trip.date}>{dateFormat.format(new Date(trip.date))}</time>
-              <p>{trip.itinerary}</p>
+              <p className="card-itinerary">{trip.itinerary}</p>
             </li>
           ))}
         </ul>

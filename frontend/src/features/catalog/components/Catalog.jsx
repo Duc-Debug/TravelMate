@@ -25,6 +25,7 @@ export default function Catalog() {
   return (
     <>
       <section className="intro" aria-labelledby="destination-title">
+        <span className="badge intro-eyebrow">Đà Nẵng · Danh mục điểm đến</span>
         <h1 id="destination-title">Khám phá Đà Nẵng</h1>
         <p>Xem các điểm tham quan theo sở thích, thời lượng và chi phí dự kiến.</p>
       </section>
@@ -34,16 +35,36 @@ export default function Catalog() {
             <h2 id="catalog-title">Điểm tham quan</h2>
             <p>Dữ liệu mẫu dùng để chạy thử.</p>
           </div>
-          {status === 'ready' && interests.length > 0 && (
-            <label className="filter">
-              Sở thích
-              <select value={interest} onChange={(event) => setInterest(event.target.value)}>
+          {status === 'ready' && (
+            <span className="badge badge-neutral">
+              {visibleAttractions.length} / {attractions.length} điểm
+            </span>
+          )}
+        </div>
+        {status === 'ready' && interests.length > 0 && (
+          <div className="toolbar-glass">
+            <div className="toolbar-filter">
+              <label htmlFor="interest-filter">Sở thích</label>
+              <select
+                id="interest-filter"
+                value={interest}
+                onChange={(event) => setInterest(event.target.value)}
+              >
                 <option value="">Tất cả</option>
                 {interests.map((item) => <option key={item} value={item}>{item}</option>)}
               </select>
-            </label>
-          )}
-        </div>
+            </div>
+            {interest && (
+              <button
+                type="button"
+                className="btn-ghost btn-sm"
+                onClick={() => setInterest('')}
+              >
+                Xóa bộ lọc
+              </button>
+            )}
+          </div>
+        )}
         <AsyncState
           status={status}
           isEmpty={visibleAttractions.length === 0}
@@ -54,8 +75,10 @@ export default function Catalog() {
         >
           <ul className="cards">
             {visibleAttractions.map((attraction) => (
-              <li className="card" key={attraction.id}>
-                <span className="interest">{attraction.interest}</span>
+              <li className="card card-interactive" key={attraction.id}>
+                <div className="card-header">
+                  <span className="interest">{attraction.interest}</span>
+                </div>
                 <h3>{attraction.name}</h3>
                 <dl>
                   <div><dt>Tham quan</dt><dd>{attraction.visitMinutes} phút</dd></div>
