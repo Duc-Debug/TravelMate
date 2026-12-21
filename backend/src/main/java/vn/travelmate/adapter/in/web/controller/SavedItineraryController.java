@@ -38,13 +38,15 @@ public class SavedItineraryController {
         var trip = itineraries.open(tripId);
         var days = trip.rules().days().entrySet().stream().sorted(Map.Entry.comparingByKey())
                 .map(entry -> new DayResponse(entry.getKey(), time(entry.getValue().hours().start()),
-                        time(entry.getValue().hours().end())))
+                        time(entry.getValue().hours().end()), entry.getValue().startPointId()))
                 .toList();
         var plan = trip.plan().stream().map(day -> new PlanResponse(day.date(),
                 day.visits().stream().map(visit -> new VisitResponse(visit.attractionId(),
                         time(visit.start()))).toList())).toList();
         return uncached(new ItineraryResponse(trip.tripId(), trip.title(), trip.revision(), trip.rules().budgetVnd(),
-                days, trip.rules().attractions().stream().map(AttractionResponse::from).toList(), plan));
+                days, trip.rules().attractions().stream().map(AttractionResponse::from).toList(),
+                trip.rules().travelLegs().stream().map(leg -> new TravelLegResponse(leg.from(), leg.to(), leg.minutes())).toList(),
+                plan));
     }
 
     @PostMapping(path = "/check", consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -101,7 +103,9 @@ public class SavedItineraryController {
 
     public record EditableVisit(String attractionId, LocalTime start) {}
 
-    public record DayResponse(LocalDate date, String start, String end) {}
+    public record DayResponse(LocalDate date, String start, String end, String startPointId) {}
+
+    public record TravelLegResponse(String from, String to, int minutes) {}
 
     public record PlanResponse(LocalDate date, List<VisitResponse> visits) {}
 
@@ -119,7 +123,8 @@ public class SavedItineraryController {
     }
 
     public record ItineraryResponse(long tripId, String title, long revision, long budgetVnd,
-                                    List<DayResponse> days, List<AttractionResponse> attractions, List<PlanResponse> plan) {}
+                                    List<DayResponse> days, List<AttractionResponse> attractions,
+                                    List<TravelLegResponse> travelLegs, List<PlanResponse> plan) {}
 
     public record CheckResponse(long revision, List<ViolationResponse> violations) {}
 }

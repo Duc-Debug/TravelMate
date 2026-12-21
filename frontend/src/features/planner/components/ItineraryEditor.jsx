@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { saveItinerary } from '../api/itineraryApi.js'
 import { useItineraryCheck } from '../hooks/useItineraryCheck.js'
+import { summarizeItinerary } from '../model/itinerarySummary.js'
 import { describeViolation, formatDay, formatVnd } from '../model/itineraryWarnings.js'
 import ItineraryDay from './ItineraryDay.jsx'
+import ItinerarySummary from './ItinerarySummary.jsx'
 import styles from './ItineraryEditor.module.css'
 
 function CheckResults({ result, violations, attractionNames }) {
@@ -42,6 +44,12 @@ function CheckResults({ result, violations, attractionNames }) {
   )
 }
 
+function parseBudgetInput(value) {
+  if (value.trim() === '') return null
+  const parsed = Number(value)
+  return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null
+}
+
 export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
   const [days, setDays] = useState(() => {
     const planByDate = new Map(itinerary.plan.map((day) => [day.date, day.visits]))
@@ -54,16 +62,31 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
   })
   const [savedDays, setSavedDays] = useState(days)
   const [revision, setRevision] = useState(itinerary.revision)
+  const [budgetInput, setBudgetInput] = useState(String(itinerary.budgetVnd))
+  const [lastValidBudget, setLastValidBudget] = useState(itinerary.budgetVnd)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [stale, setStale] = useState(false)
   const nextVisit = useRef(0)
   const title = useRef(null)
   const result = useItineraryCheck(itinerary.tripId, revision, days, onSessionEnded)
+  const budgetInvalid = parseBudgetInput(budgetInput) === null
+  const summary = useMemo(() => summarizeItinerary({
+    trip: { budgetVnd: lastValidBudget },
+    attractions: itinerary.attractions,
+    travelLegs: itinerary.travelLegs,
+  }, days), [itinerary, lastValidBudget, days])
   const violations = result.violations ?? []
   const attractionNames = Object.fromEntries(itinerary.attractions.map(({ id, name }) => [id, name]))
 
   useEffect(() => { title.current.focus() }, [])
+
+  function handleBudgetChange(event) {
+    const nextValue = event.target.value
+    setBudgetInput(nextValue)
+    const nextBudget = parseBudgetInput(nextValue)
+    if (nextBudget !== null) setLastValidBudget(nextBudget)
+  }
 
   function changeDay(date, update) {
     setSaveError('')
@@ -100,7 +123,18 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
       <header className={styles.header}>
         <button className="btn-ghost" type="button" disabled={saving} onClick={onBack}>← Chuyến đi của tôi</button>
         <h1 id="itinerary-editor-title" tabIndex={-1} ref={title}>Chỉnh lịch trình</h1>
-        <p>{itinerary.title} · Ngân sách {formatVnd(itinerary.budgetVnd)}</p>
+        <p>{itinerary.title} · Ngân sách đã lưu {formatVnd(itinerary.budgetVnd)}</p>
+        <div className={styles.budgetControl}>
+          <label htmlFor="trip-budget-input">Thử ngân sách trong bảng tổng hợp (VND)</label>
+          <input id="trip-budget-input" type="number" min="0" step="1" inputMode="numeric"
+            value={budgetInput} aria-invalid={budgetInvalid}
+            aria-describedby={budgetInvalid ? 'trip-budget-error' : 'trip-budget-hint'}
+            onChange={handleBudgetChange} />
+          <p id="trip-budget-hint" className={styles.muted}>Kiểm tra lịch và lưu bản nháp dùng ngân sách đã lưu.</p>
+          {budgetInvalid && <span id="trip-budget-error" className={styles.fieldError} role="alert">
+            Nhập ngân sách là số nguyên không âm.
+          </span>}
+        </div>
         <button className="btn-primary" type="button" onClick={save}
           disabled={saving || stale || savedDays === days || result.status === 'incomplete'}>
           {saving ? 'Đang lưu…' : 'Lưu bản nháp'}
@@ -112,10 +146,13 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
       </header>
       <div className={styles.layout}>
         <fieldset className={styles.days} disabled={saving}>
-          {days.map((day) => <ItineraryDay key={day.date} day={day} violations={violations}
+          {days.map((day, index) => <ItineraryDay key={day.date} day={day} summary={summary.days[index]} violations={violations}
             attractions={itinerary.attractions} onChange={changeDay} onAdd={addVisit} />)}
         </fieldset>
-        <CheckResults result={result} violations={violations} attractionNames={attractionNames} />
+        <div className={styles.sidebar}>
+          <CheckResults result={result} violations={violations} attractionNames={attractionNames} />
+          <ItinerarySummary summary={summary.trip} />
+        </div>
       </div>
     </section>
   )

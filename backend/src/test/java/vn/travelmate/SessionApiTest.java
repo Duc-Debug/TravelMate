@@ -141,6 +141,8 @@ class SessionApiTest {
         var original = get(SAVED_ITINERARY, owner);
         assertThat(original.statusCode()).isEqualTo(200);
         assertThat(original.body()).contains("\"revision\":0", "\"start\":\"09:00\"", "\"budgetVnd\":100000");
+        assertThat(original.body()).contains("\"startPointId\":\"hotel\"",
+                "\"travelLegs\":[{\"from\":\"hotel\",\"to\":\"museum\",\"minutes\":15}");
         assertThat(original.headers().firstValue("Cache-Control")).contains("no-store");
 
         String invalidPlace = itineraryEdit(0, "unknown", "16:45");
