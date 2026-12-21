@@ -78,3 +78,7 @@ const violations = await checker.checkItinerary(fixture, plan)
 API trả `{ "violations": [...] }` cho đề xuất có cấu trúc hợp lệ. Lỗi của lượt hoặc chặng gồm ngày, mã điểm và số thứ tự lượt. Lỗi thiếu thời gian di chuyển kèm số phút thiếu. Quá khung giờ được báo một lần cho mỗi ngày, và vượt ngân sách được báo ở cấp chuyến. Với lịch tự xếp, chặng thiếu làm giờ đến chưa xác định. Bộ kiểm tra vẫn báo điểm đóng cửa hoặc khung giờ không đủ cho lượt nếu có thể kết luận từ dữ liệu sẵn có.
 
 Lịch rỗng hợp lệ về cấu trúc trả 0 vi phạm. Theo BR-22, `isFeasible` trả `false` khi toàn chuyến chưa có lượt tham quan. API kiểm tra đề xuất trong request và không lưu chuyến đi. Xem [minh chứng US-06](../docs/us-06-verification.md) để chạy lại các ca hồi quy.
+
+## Kiểm thử thuật toán chèn US-07
+
+Sau khi khởi động backend, chạy `node evaluation/verify-insertion.mjs http://localhost:8080 $fixtures` với thư mục ca đã sinh ở trên. Công cụ gửi cùng fixture và thứ hạng theo BR-11 đến API sinh lịch, đưa toàn bộ lịch có giờ cụ thể qua API kiểm tra US-06, kiểm tra ngân sách, lượt duy nhất, ngày trống và điều kiện xác nhận. SC-01 còn đối chiếu trực tiếp với baseline nối cuối ngày, SC-20 kiểm tra lịch rỗng.
