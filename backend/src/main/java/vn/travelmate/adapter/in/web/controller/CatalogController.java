@@ -1,57 +1,128 @@
 package vn.travelmate.adapter.in.web.controller;
 
+import java.math.BigDecimal;
 import java.util.List;
-import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
-import vn.travelmate.adapter.in.web.validation.WriteRequestValidator;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import vn.travelmate.adapter.in.web.exception.SessionApiException;
 import vn.travelmate.application.port.in.ListAttractionsUseCase;
-import vn.travelmate.application.port.in.UpdateAttractionUseCase;
-import vn.travelmate.application.port.in.UpdateAttractionUseCase.UpdateAttraction;
+import vn.travelmate.application.port.in.ManageCatalogUseCase;
 import vn.travelmate.domain.model.Attraction;
+import vn.travelmate.domain.model.City;
 
 @RestController
-@RequestMapping("/api/attractions")
+@RequestMapping("/api")
 public class CatalogController {
-    private final ListAttractionsUseCase listAttractions;
+    private static final String HEADER = "X-TravelMate-Request";
+    private final ListAttractionsUseCase list;
+    private final ManageCatalogUseCase catalog;
 
-    private final UpdateAttractionUseCase updateAttraction;
-
-    public CatalogController(ListAttractionsUseCase listAttractions, UpdateAttractionUseCase updateAttraction) {
-        this.listAttractions = listAttractions;
-        this.updateAttraction = updateAttraction;
+    public CatalogController(ListAttractionsUseCase list, ManageCatalogUseCase catalog) {
+        this.list = list;
+        this.catalog = catalog;
     }
 
-    @GetMapping
+    private void requireHeader(String header) {
+        if (!"1".equals(header)) throw SessionApiException.csrfRejected();
+    }
+
+    public record InterestResponse(String id, String name) {}
+
+    @GetMapping("/interests")
+    public List<InterestResponse> interests() {
+        return catalog.interests().stream().map(i -> new InterestResponse(i.id(), i.name())).toList();
+    }
+
+    @GetMapping("/cities")
+    public List<CityResponse> cities() {
+        return catalog.cities().stream().map(CityResponse::from).toList();
+    }
+
+    @GetMapping("/attractions")
     public List<AttractionResponse> attractions() {
-        return listAttractions.listAttractions().stream()
-                .map(AttractionResponse::from)
-                .toList();
+        return list.listAttractions().stream().map(AttractionResponse::from).toList();
     }
 
-    @PutMapping(path = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public AttractionResponse update(@PathVariable("id") String id,
-            @RequestHeader(name = WriteRequestValidator.HEADER, required = false) String requestHeader,
-            @RequestBody AttractionUpdateRequest request) {
-        WriteRequestValidator.requireHeader(requestHeader);
-        return AttractionResponse.from(updateAttraction.update(id, new UpdateAttraction(
-                request.name(), request.interest(), request.visitMinutes(), request.estimatedCostVnd())));
+    @PostMapping("/cities")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CityResponse createCity(@RequestHeader(value = HEADER, required = false) String header,
+                                   @RequestBody CityRequest request) {
+        return updateCity(header, null, request);
     }
 
-    public record AttractionUpdateRequest(String name, String interest, Integer visitMinutes, Integer estimatedCostVnd) {
+    @PutMapping("/cities/{id}")
+    public CityResponse updateCity(@RequestHeader(value = HEADER, required = false) String header,
+                                   @PathVariable String id, @RequestBody CityRequest request) {
+        requireHeader(header);
+        return CityResponse.from(catalog.saveCity(id, request.name()));
     }
 
-    public record AttractionResponse(
-            String id, String name, String interest, int visitMinutes, int estimatedCostVnd
-    ) {
-        private static AttractionResponse from(Attraction attraction) {
-            return new AttractionResponse(attraction.id(), attraction.name(), attraction.interest(),
-                    attraction.visitMinutes(), attraction.estimatedCostVnd());
+    @PostMapping("/attractions")
+    @ResponseStatus(HttpStatus.CREATED)
+    public AttractionResponse create(@RequestHeader(value = HEADER, required = false) String header,
+                                     @RequestBody AttractionRequest request) {
+        return update(header, null, request);
+    }
+
+    @PutMapping("/attractions/{id}")
+    public AttractionResponse update(@RequestHeader(value = HEADER, required = false) String header,
+                                     @PathVariable String id, @RequestBody AttractionRequest request) {
+        requireHeader(header);
+        return AttractionResponse.from(catalog.saveAttraction(id, request.cityId(), request.name(),
+                request.interestId(), integer(request.visitMinutes(), "visitMinutes"),
+                integer(request.estimatedCostVnd(), "estimatedCostVnd")));
+    }
+
+    @PatchMapping("/cities/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deactivateCity(@RequestHeader(value = HEADER, required = false) String header,
+                               @PathVariable String id, @RequestBody StatusRequest request) {
+        requireHeader(header);
+        request.requireInactive();
+        catalog.deactivateCity(id);
+    }
+
+    @PatchMapping("/attractions/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deactivate(@RequestHeader(value = HEADER, required = false) String header,
+                           @PathVariable String id, @RequestBody StatusRequest request) {
+        requireHeader(header);
+        request.requireInactive();
+        catalog.deactivateAttraction(id);
+    }
+
+    public record StatusRequest(Boolean active) {
+        void requireInactive() {
+            if (!Boolean.FALSE.equals(active)) throw SessionApiException.invalidField("active", "Chỉ hỗ trợ ngừng sử dụng.");
+        }
+    }
+
+    public record CityRequest(String name) {}
+
+    public record CityResponse(String id, String name) {
+        static CityResponse from(City city) {
+            return new CityResponse(city.id(), city.name());
+        }
+    }
+
+    public record AttractionRequest(String cityId, String name, String interestId,
+                                    BigDecimal visitMinutes, BigDecimal estimatedCostVnd) {}
+
+    private int integer(BigDecimal value, String field) {
+        if (value == null) throw SessionApiException.invalidField(field, "Hãy nhập giá trị.");
+        try {
+            return value.intValueExact();
+        } catch (ArithmeticException e) {
+            throw SessionApiException.invalidField(field, "Hãy nhập số nguyên hợp lệ.");
+        }
+    }
+
+    public record AttractionResponse(String id, String name, String interestId, String interest,
+                                     int visitMinutes,
+                                     int estimatedCostVnd, String cityId) {
+        static AttractionResponse from(Attraction a) {
+            return new AttractionResponse(a.id(), a.name(), a.interest().id(), a.interest().name(),
+                    a.visitMinutes(), a.estimatedCostVnd(), a.cityId());
         }
     }
 }

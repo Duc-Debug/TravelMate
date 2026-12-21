@@ -211,41 +211,136 @@ class SessionApiTest {
     }
 
     @Test
-    void initializesTheCatalogInSqliteAndServesTheSeededAttractions() throws Exception {
-        try (var connection = DriverManager.getConnection("jdbc:sqlite:" + directory.resolve("session-test.sqlite3"));
-             var statement = connection.createStatement()) {
-            try (var cities = statement.executeQuery("SELECT id, name FROM cities")) {
-                assertThat(cities.next()).isTrue();
-                assertThat(cities.getString("id")).isEqualTo("da-nang");
-                assertThat(cities.getString("name")).isEqualTo("Đà Nẵng");
-            }
-            try (var attractions = statement.executeQuery("""
-                    SELECT COUNT(*) AS total FROM attractions WHERE city_id = 'da-nang'
-                    """)) {
-                assertThat(attractions.next()).isTrue();
-                assertThat(attractions.getInt("total")).isEqualTo(3);
-            }
-            try (var legs = statement.executeQuery("""
-                    SELECT travel_minutes FROM travel_legs
-                    WHERE from_attraction_id = 'museum' AND to_attraction_id = 'market'
-                    """)) {
-                assertThat(legs.next()).isTrue();
-                assertThat(legs.getInt("travel_minutes")).isEqualTo(10);
-            }
-        }
+    void managesCitiesAndAttractionsAndKeepsTheOwnersHistory() throws Exception {
+        var admin = cookie(signIn(ADMIN_EMAIL, ADMIN_PASSWORD));
+        var traveler = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        var history = get("/api/trips", traveler).body();
+        assertThat(history).contains("Bảo tàng Điêu khắc Chăm · 50000 VND");
+        String city = """
+                {"name":"Thành phố X"}
+                """;
+        assertThat(write("POST", "/api/cities", null, city).statusCode()).isEqualTo(401);
+        assertThat(write("POST", "/api/cities", traveler, city).statusCode()).isEqualTo(403);
+        assertThat(get("/api/cities", null).body()).doesNotContain("Thành phố X");
+        var created = write("POST", "/api/cities", admin, city);
+        assertThat(created.statusCode()).isEqualTo(201);
+        var cityId = idOf(created);
+        var cityPath = "/api/cities/" + cityId;
+        var point = """
+                {"cityId":"%s","name":"Bảo tàng","interestId":"culture","visitMinutes":45,"estimatedCostVnd":0}
+                """.formatted(cityId);
+        var free = write("POST", "/api/attractions", admin, point);
+        assertThat(free.statusCode()).isEqualTo(201);
+        var pointPath = "/api/attractions/" + idOf(free);
+        var paid = point.replace(":0}", ":50000}");
+        var edited = write("PUT", pointPath, admin, paid);
+        assertThat(edited.statusCode()).isEqualTo(200);
+        assertThat(new tools.jackson.databind.ObjectMapper().readTree(edited.body())
+                .get("estimatedCostVnd").asInt()).isEqualTo(50000);
+        assertThat(get("/api/attractions", null).body()).contains(idOf(free), "50000", "Bảo tàng");
+        var second = write("POST", "/api/attractions", admin, point.replace("Bảo tàng", "Điểm B"));
+        assertThat(second.statusCode()).isEqualTo(201);
+        String inactive = """
+                {"active":false}
+                """;
+        assertThat(write("PATCH", pointPath, traveler, inactive).statusCode()).isEqualTo(403);
+        assertThat(write("PATCH", pointPath, admin, inactive).statusCode()).isEqualTo(204);
+        assertThat(get("/api/attractions", null).body()).doesNotContain(idOf(free)).contains(idOf(second));
+        assertThat(write("PUT", cityPath, admin, city.replace("X", "Y")).statusCode()).isEqualTo(200);
+        assertThat(get("/api/cities", null).body()).contains("Thành phố Y");
+        assertThat(write("PATCH", cityPath, admin, inactive).statusCode()).isEqualTo(204);
+        assertThat(get("/api/cities", null).body()).doesNotContain(cityId);
+        assertThat(get("/api/attractions", null).body()).doesNotContain(idOf(second));
+        assertThat(write("POST", "/api/attractions", admin, point).statusCode()).isEqualTo(404);
 
-        var response = get("/api/attractions", null);
-        assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(response.body()).contains("\"museum\"", "\"market\"", "\"beach\"");
+        String changed = """
+                {"name":"Tên mới","interestId":"culture","visitMinutes":45,"estimatedCostVnd":0}
+                """;
+        assertThat(write("PUT", "/api/attractions/museum", admin, changed).statusCode()).isEqualTo(200);
+        assertThat(write("PATCH", "/api/attractions/museum", admin, inactive).statusCode()).isEqualTo(204);
+        var active = new tools.jackson.databind.ObjectMapper().readTree(get("/api/attractions", null).body());
+        assertThat(active.findValues("id").stream().map(tools.jackson.databind.JsonNode::asString).toList())
+                .doesNotContain("museum");
+        assertThat(write("PUT", "/api/attractions/museum", admin, changed).statusCode()).isEqualTo(404);
+        assertThat(get("/api/trips", traveler).body()).isEqualTo(history);
+        assertThat(write("PATCH", "/api/cities/danang", admin, inactive).statusCode()).isEqualTo(204);
+        assertThat(get("/api/cities", null).body()).doesNotContain("danang");
+        assertThat(get("/api/trips", traveler).body()).isEqualTo(history);
+        assertThat(get("/api/trips", admin).body()).isEqualTo("[]");
+    }
+
+    @Test
+    void invalidCatalogFieldsDoNotChangeTheCatalog() throws Exception {
+        var admin = cookie(signIn(ADMIN_EMAIL, ADMIN_PASSWORD));
+        var before = get("/api/attractions", null).body();
+        var valid = """
+                {"cityId":"danang","name":"A","interestId":"culture","visitMinutes":45,"estimatedCostVnd":0}
+                """;
+        assertFieldError(admin, valid.replace("culture", " "), "interestId");
+        assertFieldError(admin, valid.replace("culture", "unknown"), "interestId");
+        assertFieldError(admin, valid.replace("interestId", "interest"), "interestId");
+        assertFieldError(admin, valid.replace("45", "0"), "visitMinutes");
+        assertFieldError(admin, valid.replace(":0}", ":-0.5}"), "estimatedCostVnd");
+        assertFieldError(admin, valid.replace(":0}", ":-1}"), "estimatedCostVnd");
+        assertThat(send(request("/api/attractions").header("Cookie", admin)
+                .header("Content-Type", "application/json").POST(BodyPublishers.ofString(valid)).build())
+                .statusCode()).isEqualTo(403);
+        assertThat(get("/api/attractions", null).body()).isEqualTo(before);
+    }
+
+    @Test
+    void readsInterestsAndUpdatesById() throws Exception {
+        var admin = cookie(signIn(ADMIN_EMAIL, ADMIN_PASSWORD));
+        var groups = get("/api/interests", null);
+        assertThat(groups.statusCode()).isEqualTo(200);
+        assertThat(groups.body()).contains("culture", "Văn hóa", "food", "Ẩm thực", "beach", "Biển", "nature", "Thiên nhiên");
+        var city = write("POST", "/api/cities", admin, """
+                {"name":"Huế"}
+                """);
+        var payload = """
+                {"cityId":"%s","name":"Chợ","interestId":"culture","visitMinutes":45,"estimatedCostVnd":0}
+                """.formatted(idOf(city));
+        var point = write("POST", "/api/attractions", admin, payload);
+        assertThat(point.body()).contains("culture", "Văn hóa");
+        var path = "/api/attractions/" + idOf(point);
+        var changed = write("PUT", path, admin, payload.replace("culture", "food"));
+        assertThat(changed.statusCode()).isEqualTo(200);
+        assertThat(changed.body()).contains("food", "Ẩm thực").doesNotContain("Văn hóa");
+        assertThat(write("PUT", path, admin, payload.replace("culture", "unknown")).statusCode()).isEqualTo(400);
+        assertThat(get("/api/attractions", null).body()).contains(changed.body());
+    }
+
+    private void assertFieldError(String admin, String payload, String field) throws Exception {
+        var result = write("POST", "/api/attractions", admin, payload);
+        assertThat(result.statusCode()).isEqualTo(400);
+        assertThat(new tools.jackson.databind.ObjectMapper().readTree(result.body()).path("fields").has(field)).isTrue();
+    }
+
+    private String idOf(HttpResponse<String> response) {
+        return new tools.jackson.databind.ObjectMapper().readTree(response.body()).get("id").asString();
+    }
+
+    private HttpResponse<String> write(String method, String path, String cookie, String payload) throws Exception {
+        var builder = request(path).header("Content-Type", "application/json").header("X-TravelMate-Request", "1");
+        if (cookie != null) builder.header("Cookie", cookie);
+        return send(builder.method(method, BodyPublishers.ofString(payload)).build());
     }
 
     @Test
     void onlyAdministratorCanUpdateTheCatalog() throws Exception {
         var traveler = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
         var admin = cookie(signIn(ADMIN_EMAIL, ADMIN_PASSWORD));
-        String path = "/api/attractions/museum";
+        var city = write("POST", "/api/cities", admin, """
+                {"name":"Permission test city"}
+                """);
+        assertThat(city.statusCode()).isEqualTo(201);
+        var museum = write("POST", "/api/attractions", admin, """
+                {"cityId":"%s","name":"Original museum","interestId":"culture","visitMinutes":60,"estimatedCostVnd":50000}
+                """.formatted(idOf(city)));
+        assertThat(museum.statusCode()).isEqualTo(201);
+        String path = "/api/attractions/" + idOf(museum);
         String update = """
-                {"name":"Updated museum","interest":"Culture","visitMinutes":75,"estimatedCostVnd":0}
+                {"name":"Updated museum","interestId":"culture","visitMinutes":75,"estimatedCostVnd":0}
                 """;
         var original = get("/api/attractions", null).body();
 
@@ -256,7 +351,7 @@ class SessionApiTest {
 
         var saved = put(path, admin, update);
         assertThat(saved.statusCode()).isEqualTo(200);
-        assertThat(saved.body()).contains("Updated museum");
+        assertThat(saved.body()).contains("Updated museum", idOf(city), idOf(museum));
         assertThat(get("/api/attractions", null).body()).contains("Updated museum");
     }
 
@@ -443,10 +538,10 @@ class SessionApiTest {
 
         var originalCatalog = get("/api/attractions", null).body();
         var invalidAttraction = put("/api/attractions/market", admin, """
-                {"name":"Invalid attraction","interest":"Culture","visitMinutes":45}
+                {"name":"Invalid attraction","interestId":"culture","visitMinutes":45}
                 """);
         assertThat(invalidAttraction.statusCode()).isEqualTo(400);
-        assertThat(invalidAttraction.body()).contains("INVALID_ESTIMATED_COST");
+        assertThat(invalidAttraction.body()).contains("estimatedCostVnd");
         assertThat(get("/api/attractions", null).body()).isEqualTo(originalCatalog);
     }
 

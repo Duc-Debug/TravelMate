@@ -79,9 +79,12 @@ public final class SavedItineraryService implements SavedItineraryUseCase {
     }
 
     private String summarize(SavedItinerary trip, List<PlanDay> plan) {
-        var names = trip.rules().attractions().stream().collect(Collectors.toMap(Place::id, Place::name));
-        var summary = plan.stream().flatMap(day -> day.visits().stream().map(visit ->
-                LocalTime.ofSecondOfDay(visit.start() * 60L) + " · " + names.get(visit.attractionId())))
+        var places = trip.rules().attractions().stream().collect(Collectors.toMap(Place::id, place -> place));
+        var summary = plan.stream().flatMap(day -> day.visits().stream().map(visit -> {
+            var place = places.get(visit.attractionId());
+            return LocalTime.ofSecondOfDay(visit.start() * 60L) + " · " + place.name() + " · "
+                    + place.rules().feeVnd() + " VND";
+        }))
                 .collect(Collectors.joining(" • "));
         return summary.isEmpty() ? "Chưa có lượt tham quan" : summary;
     }

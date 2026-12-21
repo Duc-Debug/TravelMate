@@ -11,6 +11,9 @@ import org.junit.jupiter.api.io.TempDir;
 import org.sqlite.SQLiteConfig;
 import org.sqlite.SQLiteDataSource;
 import vn.travelmate.domain.model.AccountIdentity.Role;
+import vn.travelmate.domain.model.Attraction;
+import vn.travelmate.domain.model.City;
+import vn.travelmate.domain.model.Interest;
 import vn.travelmate.domain.model.ItineraryCheck.PlanDay;
 import vn.travelmate.domain.model.ItineraryCheck.Visit;
 
@@ -79,8 +82,66 @@ class SqliteTravelStoreTest {
             statement.executeUpdate("DROP TABLE saved_trip_itineraries");
         }
         var reopened = new SqliteTravelStore(dataSource);
-        assertThat(reopened.findItinerary("traveler@example.test", 1))
-                .hasValueSatisfying(draft -> assertThat(draft.plan()).isEqualTo(DemoSavedItinerary.PLAN));
+        assertThat(reopened.findItinerary("traveler@example.test", 1)).hasValueSatisfying(draft -> {
+            assertThat(draft.plan()).isEqualTo(DemoSavedItinerary.PLAN);
+            assertThat(draft.rules()).isEqualTo(DemoSavedItinerary.RULES);
+        });
+        try (var connection = dataSource.getConnection(); var statement = connection.createStatement();
+             var legacy = connection.prepareStatement("UPDATE saved_trips SET itinerary = ? WHERE id = 1")) {
+            statement.executeUpdate("DROP TABLE saved_trip_itineraries");
+            legacy.setString(1, DemoSavedItinerary.LEGACY_SUMMARY);
+            legacy.executeUpdate();
+        }
+        assertThat(new SqliteTravelStore(dataSource).findItinerary("traveler@example.test", 1))
+                .hasValueSatisfying(draft -> assertThat(draft.rules()).isEqualTo(DemoSavedItinerary.LEGACY_RULES));
+    }
+
+    @Test
+    void reopeningPreservesCatalogEditsAndHiddenEntries() throws Exception {
+        var source = dataSource(directory.resolve("catalog.sqlite3"));
+        var samples = List.of(new Attraction("A", "Bảo tàng", new Interest("culture", "Văn hóa"), 45, 0, "danang"));
+        var catalog = new SqliteCatalog(source, samples);
+        var edited = new Attraction("A", "Bảo tàng", new Interest("culture", "Văn hóa"), 45, 50000, "danang");
+        assertThat(catalog.saveAttraction(edited, false)).isTrue();
+        assertThat(new SqliteCatalog(source, samples).findAll()).containsExactly(edited);
+        assertThat(catalog.saveCity(new City("X", "Thành phố X"), true)).isTrue();
+        assertThat(catalog.deactivateAttraction("A")).isTrue();
+        assertThat(catalog.deactivateCity("X")).isTrue();
+        var reopened = new SqliteCatalog(source, samples);
+        assertThat(reopened.findAll()).isEmpty();
+        assertThat(reopened.cities()).containsExactly(new City("danang", "Đà Nẵng"));
+    }
+
+    @Test
+    void upgradesLegacyInterestNamesAndPreservesHiddenAttractions() throws Exception {
+        var source = dataSource(directory.resolve("legacy.sqlite3"));
+        try (var connection = source.getConnection(); var sql = connection.createStatement()) {
+            sql.executeUpdate("CREATE TABLE cities(id TEXT PRIMARY KEY, name TEXT, active INTEGER DEFAULT 1)");
+            sql.executeUpdate("INSERT INTO cities VALUES('X','Thành phố X',1)");
+            sql.executeUpdate("""
+                    CREATE TABLE attractions(id TEXT PRIMARY KEY, city_id TEXT REFERENCES cities(id),
+                        name TEXT, interest TEXT, minutes INTEGER, fee INTEGER, active INTEGER DEFAULT 1)
+                    """);
+            sql.executeUpdate("""
+                    INSERT INTO attractions VALUES
+                    ('A','X','Bảo tàng','Văn hóa',45,0,1),
+                    ('B','X','Chợ','Mua sắm',30,0,0)
+                    """);
+        }
+        new SqliteCatalog(source, List.of());
+        var reopened = new SqliteCatalog(source, List.of());
+        assertThat(reopened.interests()).extracting(Interest::name)
+                .containsExactlyInAnyOrder("Văn hóa", "Biển", "Thiên nhiên", "Ẩm thực", "Mua sắm");
+        assertThat(reopened.findAll()).containsExactly(new Attraction("A", "Bảo tàng", new Interest("culture", "Văn hóa"), 45, 0, "X"));
+        try (var connection = source.getConnection(); var sql = connection.createStatement()) {
+            try (var rows = sql.executeQuery("SELECT active FROM attractions WHERE id='B'")) {
+                assertThat(rows.next()).isTrue();
+                assertThat(rows.getInt(1)).isZero();
+            }
+            try (var rows = sql.executeQuery("PRAGMA foreign_key_check")) {
+                assertThat(rows.next()).isFalse();
+            }
+        }
     }
 
     private SQLiteDataSource dataSource(Path file) {

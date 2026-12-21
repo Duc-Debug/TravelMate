@@ -86,15 +86,18 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
     private void createDemoItineraryIfPresent(Connection connection) throws SQLException {
         try (var statement = connection.prepareStatement("""
                 INSERT INTO saved_trip_itineraries (trip_id, rules_json, plan_json)
-                SELECT id, ?, ? FROM saved_trips
+                SELECT id, CASE WHEN itinerary = ? THEN ? ELSE ? END, ? FROM saved_trips
                 WHERE id = 1 AND owner_email = 'traveler@example.test'
-                    AND title = 'Một ngày ở Đà Nẵng' AND trip_date = ? AND itinerary = ?
+                    AND title = 'Một ngày ở Đà Nẵng' AND trip_date = ? AND itinerary IN (?, ?)
                 ON CONFLICT(trip_id) DO NOTHING
                 """)) {
-            statement.setString(1, JSON.writeValueAsString(DemoSavedItinerary.RULES));
-            statement.setString(2, JSON.writeValueAsString(DemoSavedItinerary.PLAN));
-            statement.setString(3, DemoSavedItinerary.DATE.toString());
-            statement.setString(4, DemoSavedItinerary.SUMMARY);
+            statement.setString(1, DemoSavedItinerary.LEGACY_SUMMARY);
+            statement.setString(2, JSON.writeValueAsString(DemoSavedItinerary.LEGACY_RULES));
+            statement.setString(3, JSON.writeValueAsString(DemoSavedItinerary.RULES));
+            statement.setString(4, JSON.writeValueAsString(DemoSavedItinerary.PLAN));
+            statement.setString(5, DemoSavedItinerary.DATE.toString());
+            statement.setString(6, DemoSavedItinerary.SUMMARY);
+            statement.setString(7, DemoSavedItinerary.LEGACY_SUMMARY);
             statement.executeUpdate();
         }
     }

@@ -39,14 +39,24 @@ public class SessionApiErrors {
 
     @ExceptionHandler(DomainException.class)
     ResponseEntity<ApiError> domainError(DomainException exception) {
-        return error(HttpStatus.BAD_REQUEST, exception.code(), exception.getMessage(), Map.of());
+        String field = switch (exception.code()) {
+            case "INVALID_CITY_NAME", "INVALID_ATTRACTION_NAME" -> "name";
+            case "INVALID_CITY_ID" -> "cityId";
+            case "INVALID_ATTRACTION_INTEREST" -> "interestId";
+            case "INVALID_VISIT_MINUTES" -> "visitMinutes";
+            case "INVALID_ESTIMATED_COST" -> "estimatedCostVnd";
+            default -> null;
+        };
+        return error(HttpStatus.BAD_REQUEST, exception.code(), exception.getMessage(),
+                field == null ? Map.of() : Map.of(field, exception.getMessage()));
     }
 
     @ExceptionHandler(ApplicationException.class)
     ResponseEntity<ApiError> applicationError(ApplicationException exception) {
         var status = switch (exception.code()) {
             case "SIGN_IN_REQUIRED" -> HttpStatus.UNAUTHORIZED;
-            case "ITINERARY_NOT_FOUND" -> HttpStatus.NOT_FOUND;
+            case "FORBIDDEN" -> HttpStatus.FORBIDDEN;
+            case "NOT_FOUND", "ITINERARY_NOT_FOUND" -> HttpStatus.NOT_FOUND;
             case "STALE_ITINERARY" -> HttpStatus.CONFLICT;
             default -> HttpStatus.BAD_REQUEST;
         };

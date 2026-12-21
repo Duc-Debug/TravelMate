@@ -44,8 +44,8 @@ mvn spring-boot:run
 ```
 
 - `traveler@example.test` mở danh sách chuyến của khách, gồm một lịch Đà Nẵng đã lưu.
-- `admin@example.test` mở danh mục điểm tham quan.
-- `TRAVELMATE_SQLITE_PATH` mặc định là `travelmate.sqlite3` trong thư mục chạy backend. Bật `TRAVELMATE_DEMO_ENABLED` để nạp tài khoản và chuyến đi mẫu. Dùng đường dẫn đến một tệp SQLite mới nếu cần bộ dữ liệu mẫu mới.
+- `admin@example.test` quản lý thành phố và điểm tham quan.
+- `TRAVELMATE_SQLITE_PATH` mặc định là `travelmate.sqlite3` trong thư mục chạy backend. Dữ liệu mẫu chỉ được thêm khi bật `TRAVELMATE_DEMO_ENABLED`. Nạp lại vào cùng tệp giữ nguyên tài khoản, mật khẩu đã băm và lịch hiện có. Dùng đường dẫn đến một tệp SQLite mới nếu cần bộ dữ liệu mẫu mới.
 - `TRAVELMATE_SESSION_LIFETIME` mặc định là `30m` kể từ khi đăng nhập. Phiên nằm phía máy chủ và kết thúc khi đăng xuất, hết hạn hoặc backend khởi động lại. Tài khoản và lịch vẫn nằm trong SQLite.
 - Chỉ dùng tài khoản mẫu cho local/test. Khi chạy qua reverse proxy HTTPS, cấu hình máy chủ nhận diện HTTPS từ proxy tin cậy để cookie phiên có cờ `Secure`.
 
@@ -54,7 +54,7 @@ mvn spring-boot:run
 1. Đăng nhập với `traveler@example.test` và chọn **Mở lịch trình** trên chuyến **Một ngày ở Đà Nẵng**.
 2. Đổi giờ bắt đầu của Bảo tàng Điêu khắc Chăm từ **09:00** thành **16:45**. Giao diện báo vi phạm giờ mở cửa và khung giờ ngày.
 3. Chọn **Lưu bản nháp**. Quay lại danh sách rồi mở chuyến để thấy giờ **16:45** và các cảnh báo được tính lại.
-4. Sửa giờ thành **09:30**, thêm **Chợ Hàn** lúc **10:30** và lưu lại. Mở trang lại để kiểm tra cả hai lượt.
+4. Sửa giờ thành **09:30**, thêm **Chợ Hàn** lúc **10:45** và lưu lại. Mở trang lại để kiểm tra cả hai lượt.
 
 Backend tự dùng giờ mở cửa, các chặng và ngân sách của chuyến để kiểm tra. Bản nháp có thể lưu khi còn cảnh báo. Nếu phiên khác đã thay đổi lịch, mở lại chuyến để lấy phiên bản mới nhất.
 
@@ -65,8 +65,12 @@ Khi khởi động, SQLite tạo bảng `saved_trip_itineraries` bổ sung cho c
 | Phương thức | Đường dẫn | Kết quả |
 | --- | --- | --- |
 | GET | `/api/health` | Trạng thái API |
-| GET | `/api/attractions` | Danh sách điểm tham quan mẫu, nhóm sở thích, thời lượng và chi phí ước tính |
-| PUT | `/api/attractions/{id}` | Quản trị viên cập nhật điểm hiện có bằng JSON `name`, `interest`, `visitMinutes`, `estimatedCostVnd`. Gửi `X-TravelMate-Request: 1`. Thay đổi danh mục được lưu trong SQLite. |
+| GET | `/api/attractions` | Điểm đang hoạt động thuộc thành phố đang hoạt động, gồm cả `cityId` |
+| GET | `/api/interests` | Nhóm sở thích gồm `id` và `name` dùng để chọn và lọc điểm |
+| GET | `/api/cities` | Thành phố đang hoạt động |
+| POST | `/api/cities`, `/api/attractions` | Thêm thành phố hoặc điểm, trả `201` |
+| PUT | `/api/cities/{id}`, `/api/attractions/{id}` | Sửa thành phố hoặc điểm, trả `200` |
+| PATCH | `/api/cities/{id}`, `/api/attractions/{id}` | Ngừng sử dụng với `{"active":false}`, trả `204` |
 | POST | `/api/accounts` | Khách chưa đăng nhập gửi JSON `email` và `password` để tạo tài khoản. Trả `201` khi tạo thành công và `409 EMAIL_ALREADY_REGISTERED` nếu email đã tồn tại. |
 | POST | `/api/session` | Nhận JSON `email`, `password`. Trả `email`, `role`, `expiresAt` và cookie phiên khi thành công |
 | GET | `/api/session` | Trả danh tính, vai trò và thời điểm hết hạn của phiên hiện tại |
@@ -78,6 +82,13 @@ Khi khởi động, SQLite tạo bảng `saved_trip_itineraries` bổ sung cho c
 | POST | `/api/trips/{tripId}/itinerary/check` | Kiểm tra `{ revision, plan }` theo dữ liệu đã lưu và trả danh sách vi phạm |
 | PUT | `/api/trips/{tripId}/itinerary` | Lưu bản nháp `{ revision, plan }`, trả phiên bản mới và danh sách vi phạm. Gửi `X-TravelMate-Request: 1`. |
 | POST | `/api/itineraries/check` | Nhận lịch đề xuất và dữ liệu chuyến đi, trả danh sách vi phạm. Xem [hợp đồng kiểm tra lịch](evaluation/README.md#kiểm-tra-vi-phạm-lịch). |
+
+Các thao tác ghi danh mục yêu cầu phiên quản trị viên, JSON và header `X-TravelMate-Request: 1`. Thiếu phiên trả `401`, sai quyền hoặc thiếu header trả `403`, mục không còn hoạt động trả `404`. Lỗi dữ liệu trả `400` kèm `fields`.
+
+- Thành phố nhận `{"name":"Thành phố X"}`. Dùng `id` trả về làm `cityId` khi thêm điểm.
+- Khi tạo hoặc sửa điểm, chọn `interestId` từ `GET /api/interests`. API trả cả `interestId` và tên hiển thị `interest`. Chỉ gửi tên như phiên bản cũ sẽ nhận lỗi `400` tại `fields.interestId`.
+- Ví dụ điểm tại Đà Nẵng dùng `{"cityId":"danang","name":"Bảo tàng","interestId":"culture","visitMinutes":45,"estimatedCostVnd":0}`. Số phút là số nguyên dương, phí là số nguyên VND không âm. Khi sửa có thể bỏ qua `cityId` để giữ thành phố cũ.
+- Ngừng thành phố ẩn các điểm trực thuộc khỏi danh mục đang hoạt động. Nội dung lịch cũ giữ nguyên. Lịch mẫu mới lưu cả tên và phí tại thời điểm tạo. Lịch cũ thiếu phí không tự lấy giá hiện tại.
 
 Gửi `X-TravelMate-Request: 1` với `POST /api/accounts`, `POST /api/session` và `DELETE /api/session`. Đăng ký tạo tài khoản `TRAVELER`. Người dùng đăng nhập riêng qua `/api/session`. API riêng trả `401` với mã `SIGN_IN_REQUIRED` khi thiếu phiên hợp lệ. Sai thông tin đăng nhập trả `401` với mã `INVALID_CREDENTIALS`. Lỗi của các API này có các trường `status`, `code`, `message` và `fields`.
 
@@ -100,10 +111,10 @@ React → REST controller → ListAttractionsUseCase
                                 ↑ implements
                          ListAttractionsService → AttractionCatalog
                                                        ↑ implements
-                                               SqliteAttractionCatalog
+                                               SqliteCatalog
 ```
 
-`domain` và `application` dùng Java thuần. `SessionConfiguration` nối các use case phiên và danh sách chuyến với adapter SQLite và Servlet. `CatalogConfiguration` nối danh mục với adapter SQLite. Khi làm tính năng lập lịch, đặt quy tắc giờ mở cửa, thời gian và ngân sách trong `domain`, còn use case lập lịch nằm trong `application`. Tích hợp AI điền biểu mẫu qua một port trong `application.port.out` và triển khai port trong `adapter.out`.
+`domain` và `application` dùng Java thuần. `SessionConfiguration` nối các use case phiên và danh sách chuyến với adapter SQLite và Servlet. `CatalogConfiguration` nối danh mục với SQLite qua `CatalogStore` và `ManageCatalogUseCase`. Khi làm tính năng lập lịch, đặt quy tắc giờ mở cửa, thời gian và ngân sách trong `domain`, còn use case lập lịch nằm trong `application`. Tích hợp AI điền biểu mẫu qua một port trong `application.port.out` và triển khai port trong `adapter.out`.
 
 ## Yêu cầu và thiết kế
 
@@ -115,7 +126,7 @@ Xem [đặc tả yêu cầu](docs/srs.md) và [sơ đồ use case, sơ đồ l�
 - Frontend, chạy `npm run build` trong `frontend/`. Vite xuất web tĩnh vào `frontend/dist/`. Khi triển khai, cấu hình máy chủ chuyển `/api` sang backend.
 - Kiểm tra adapter US-06 của frontend bằng `node --test src/features/planner/api/itineraryApi.test.js` trong `frontend/`.
 
-SQLite lưu danh mục điểm tham quan, tài khoản, tóm tắt chuyến đi và bản nháp lịch có cấu trúc.
+SQLite tự tạo bảng `cities`, `interests` và `attractions` khi khởi động. Bốn nhóm mặc định là Văn hóa, Biển, Thiên nhiên và Ẩm thực. Khi nâng cấp, ứng dụng chuyển tên nhóm cũ sang khóa ngoại `attractions.interest_id` trong một giao dịch, giữ cả nhóm riêng và các điểm đã ngừng. Sao lưu tệp SQLite trước khi nâng cấp nếu cần quay về phiên bản dùng cột `interest`. Danh mục Đà Nẵng có sẵn cả khi tắt tài khoản demo. Khởi động lại không ghi đè thay đổi hoặc kích hoạt lại dữ liệu đã ngừng. SQLite cũng lưu tài khoản, tóm tắt chuyến đi và bản nháp lịch có cấu trúc.
 
 ## Tạo repo GitHub
 
