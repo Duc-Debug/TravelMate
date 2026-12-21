@@ -32,9 +32,4 @@ public final class InMemoryAttractionCatalog implements AttractionCatalog {
     public synchronized List<Attraction> findAll() {
         return List.copyOf(attractions.values());
     }
-
-    @Override
-    public synchronized boolean replace(Attraction attraction) {
-        return attractions.replace(attraction.id(), attraction) != null;
-    }
 }

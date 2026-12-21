@@ -198,7 +198,10 @@ class SessionApiTest {
                 """;
         assertThat(write("PUT", "/api/attractions/museum", admin, changed).statusCode()).isEqualTo(200);
         assertThat(write("PATCH", "/api/attractions/museum", admin, inactive).statusCode()).isEqualTo(204);
-        assertThat(get("/api/attractions", null).body()).doesNotContain("museum");
+        var active = new tools.jackson.databind.ObjectMapper().readTree(get("/api/attractions", null).body());
+        assertThat(active.findValues("id").stream().map(tools.jackson.databind.JsonNode::asString).toList())
+                .doesNotContain("museum");
+        assertThat(write("PUT", "/api/attractions/museum", admin, changed).statusCode()).isEqualTo(404);
         assertThat(get("/api/trips", traveler).body()).isEqualTo(history);
         assertThat(write("PATCH", "/api/cities/danang", admin, inactive).statusCode()).isEqualTo(204);
         assertThat(get("/api/cities", null).body()).doesNotContain("danang");
@@ -267,7 +270,15 @@ class SessionApiTest {
     void onlyAdministratorCanUpdateTheCatalog() throws Exception {
         var traveler = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
         var admin = cookie(signIn(ADMIN_EMAIL, ADMIN_PASSWORD));
-        String path = "/api/attractions/museum";
+        var city = write("POST", "/api/cities", admin, """
+                {"name":"Permission test city"}
+                """);
+        assertThat(city.statusCode()).isEqualTo(201);
+        var museum = write("POST", "/api/attractions", admin, """
+                {"cityId":"%s","name":"Original museum","interestId":"culture","visitMinutes":60,"estimatedCostVnd":50000}
+                """.formatted(idOf(city)));
+        assertThat(museum.statusCode()).isEqualTo(201);
+        String path = "/api/attractions/" + idOf(museum);
         String update = """
                 {"name":"Updated museum","interestId":"culture","visitMinutes":75,"estimatedCostVnd":0}
                 """;
@@ -280,7 +291,7 @@ class SessionApiTest {
 
         var saved = put(path, admin, update);
         assertThat(saved.statusCode()).isEqualTo(200);
-        assertThat(saved.body()).contains("Updated museum");
+        assertThat(saved.body()).contains("Updated museum", idOf(city), idOf(museum));
         assertThat(get("/api/attractions", null).body()).contains("Updated museum");
     }
 
