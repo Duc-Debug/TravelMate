@@ -1,12 +1,13 @@
 import { useCallback, useState } from 'react'
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource.js'
+import RenameForm from '../../../shared/ui/RenameForm.jsx'
 import AsyncState from '../../../shared/ui/AsyncState.jsx'
-import { getAttractions } from '../api/catalogApi.js'
+import { getAttractions, renameAttraction } from '../api/catalogApi.js'
 
 const currency = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' })
 const emptyAttractions = []
 
-export default function Catalog() {
+export default function Catalog({ onSessionEnded }) {
   const { status, data: attractions, retry } = useAsyncResource(getAttractions, {
     initialData: emptyAttractions,
   })
@@ -33,7 +34,7 @@ export default function Catalog() {
         <div className="catalog-header">
           <div>
             <h2 id="catalog-title">Điểm tham quan</h2>
-            <p>Dữ liệu mẫu dùng để chạy thử.</p>
+            <p>Tên điểm mẫu được giữ đến khi máy chủ khởi động lại.</p>
           </div>
           {status === 'ready' && (
             <span className="badge badge-neutral">
@@ -84,6 +85,13 @@ export default function Catalog() {
                   <div><dt>Tham quan</dt><dd>{attraction.visitMinutes} phút</dd></div>
                   <div><dt>Chi phí dự kiến</dt><dd>{currency.format(attraction.estimatedCostVnd)}</dd></div>
                 </dl>
+                <RenameForm
+                  label="Tên điểm tham quan"
+                  value={attraction.name}
+                  save={(name) => renameAttraction(attraction.id, name)}
+                  onSaved={retry}
+                  onSessionEnded={onSessionEnded}
+                />
               </li>
             ))}
           </ul>

@@ -1,6 +1,7 @@
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource.js'
+import RenameForm from '../../../shared/ui/RenameForm.jsx'
 import AsyncState from '../../../shared/ui/AsyncState.jsx'
-import { getTrips } from '../api/tripsApi.js'
+import { getTrips, renameTrip } from '../api/tripsApi.js'
 
 const dateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long', timeZone: 'UTC' })
 const emptyTrips = []
@@ -40,6 +41,13 @@ export default function SavedTrips({ onSessionEnded }) {
               <h2>{trip.title}</h2>
               <time dateTime={trip.date}>{dateFormat.format(new Date(trip.date))}</time>
               <p className="card-itinerary">{trip.itinerary}</p>
+              <RenameForm
+                label="Tên chuyến đi"
+                value={trip.title}
+                save={(name) => renameTrip(trip.id, name)}
+                onSaved={retry}
+                onSessionEnded={onSessionEnded}
+              />
             </li>
           ))}
         </ul>
