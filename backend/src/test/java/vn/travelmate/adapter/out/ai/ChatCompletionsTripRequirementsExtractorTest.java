@@ -59,6 +59,58 @@ class ChatCompletionsTripRequirementsExtractorTest {
                 .isInstanceOfSatisfying(AiPrefillException.class, error -> assertThat(error.reason()).isEqualTo(Reason.NOT_CONFIGURED));
     }
 
+    @Test
+    void rejectsMalformedAndIncompleteProviderResponses() throws Exception {
+        var body = new AtomicReference<>("{invalid");
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/chat/completions", exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            byte[] bytes = body.get().getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(200, bytes.length);
+            try (var output = exchange.getResponseBody()) { output.write(bytes); }
+        });
+        server.start();
+        try {
+            var extractor = extractor("http://127.0.0.1:" + server.getAddress().getPort() + "/chat/completions", "local-test-key");
+            assertThatThrownBy(() -> extractor.extract("Đi Huế", options))
+                    .isInstanceOfSatisfying(AiPrefillException.class, error -> assertThat(error.reason()).isEqualTo(Reason.INVALID_RESPONSE));
+            body.set(json.writeValueAsString(Map.of("choices", List.of(Map.of("finish_reason", "length",
+                    "message", Map.of("content", "{}"))))));
+            assertThatThrownBy(() -> extractor.extract("Đi Huế", options))
+                    .isInstanceOfSatisfying(AiPrefillException.class, error -> assertThat(error.reason()).isEqualTo(Reason.INVALID_RESPONSE));
+            body.set(json.writeValueAsString(Map.of("choices", List.of(Map.of("finish_reason", "stop",
+                    "message", Map.of("content", "{\"cityId\":\"hue\"}"))))));
+            assertThatThrownBy(() -> extractor.extract("Đi Huế", options))
+                    .isInstanceOfSatisfying(AiPrefillException.class, error -> assertThat(error.reason()).isEqualTo(Reason.INVALID_RESPONSE));
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void mapsRequestTimeoutWithoutLeakingProviderData() throws Exception {
+        var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/chat/completions", exchange -> {
+            exchange.getRequestBody().readAllBytes();
+            try { Thread.sleep(1000); }
+            catch (InterruptedException exception) { Thread.currentThread().interrupt(); }
+            finally { exchange.close(); }
+        });
+        server.start();
+        try {
+            var extractor = new ChatCompletionsTripRequirementsExtractor(HttpClient.newHttpClient(), json,
+                    "http://127.0.0.1:" + server.getAddress().getPort() + "/chat/completions", "local-test-key",
+                    "test-model", Duration.ofMillis(200));
+            assertThatThrownBy(() -> extractor.extract("Đi Huế", options))
+                    .isInstanceOfSatisfying(AiPrefillException.class, error -> {
+                        assertThat(error.reason()).isEqualTo(Reason.TIMEOUT);
+                        assertThat(error.getMessage()).doesNotContain("local-test-key");
+                    });
+        } finally {
+            server.stop(0);
+        }
+    }
+
     private ChatCompletionsTripRequirementsExtractor extractor(String endpoint, String key) {
         return new ChatCompletionsTripRequirementsExtractor(HttpClient.newHttpClient(), json, endpoint, key,
                 "test-model", Duration.ofSeconds(2));
