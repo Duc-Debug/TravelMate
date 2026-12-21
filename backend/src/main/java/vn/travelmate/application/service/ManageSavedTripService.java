@@ -25,7 +25,7 @@ public final class ManageSavedTripService implements ManageSavedTripUseCase {
     @Override
     public SavedTrip update(long id, UpdateTrip update) {
         String email = sessionEmail();
-        var trip = new SavedTrip(id, update.title(), update.date(), update.itinerary());
+        var trip = new SavedTrip(id, update.title(), update.date(), update.itinerary(), false);
         return trips.updateOwnedTrip(email, trip)
                 .orElseThrow(() -> new AccessException(Reason.NOT_FOUND));
     }

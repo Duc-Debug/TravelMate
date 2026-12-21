@@ -33,6 +33,7 @@ class SessionApiTest {
     private static final Instant START = Instant.parse("2027-06-05T09:00:00Z");
     private static final String TRAVELER_EMAIL = "traveler@example.test";
     private static final String ADMIN_EMAIL = "admin@example.test";
+    private static final String SAVED_ITINERARY = "/api/trips/1/itinerary";
     private static final String TRAVELER_PASSWORD = UUID.randomUUID().toString();
     private static final String ADMIN_PASSWORD = UUID.randomUUID().toString();
 
@@ -132,6 +133,67 @@ class SessionApiTest {
         var newCookie = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
         assertThat(newCookie).isNotEqualTo(cookie);
         assertThat(get("/api/trips", newCookie).body()).isEqualTo(saved.body());
+    }
+
+    @Test
+    void opensChecksSavesAndReopensADraftWithViolations() throws Exception {
+        String owner = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        var original = get(SAVED_ITINERARY, owner);
+        assertThat(original.statusCode()).isEqualTo(200);
+        assertThat(original.body()).contains("\"revision\":0", "\"start\":\"09:00\"", "\"budgetVnd\":100000");
+        assertThat(original.body()).contains("\"startPointId\":\"hotel\"",
+                "\"travelLegs\":[{\"from\":\"hotel\",\"to\":\"museum\",\"minutes\":15}");
+        assertThat(original.headers().firstValue("Cache-Control")).contains("no-store");
+
+        String invalidPlace = itineraryEdit(0, "unknown", "16:45");
+        assertThat(writeItinerary(SAVED_ITINERARY, "PUT", owner, invalidPlace, true).statusCode()).isEqualTo(400);
+        String updated = itineraryEdit(0, "museum", "16:45");
+        var checked = writeItinerary(SAVED_ITINERARY + "/check", "POST", owner, updated, true);
+        assertThat(checked.statusCode()).isEqualTo(200);
+        assertThat(checked.body()).contains("OPENING_HOURS", "DAY_LIMIT", "\"attractionId\":\"museum\"");
+        assertThat(get(SAVED_ITINERARY, owner).body()).isEqualTo(original.body());
+
+        var saved = writeItinerary(SAVED_ITINERARY, "PUT", owner, updated, true);
+        assertThat(saved.statusCode()).isEqualTo(200);
+        assertThat(saved.body()).contains("\"revision\":1", "OPENING_HOURS", "DAY_LIMIT");
+        assertThat(get(SAVED_ITINERARY, owner).body()).contains("\"revision\":1", "\"start\":\"16:45\"");
+        assertThat(get("/api/trips", owner).body()).contains("16:45 · Bảo tàng Điêu khắc Chăm", "\"editable\":true");
+        var stale = writeItinerary(SAVED_ITINERARY, "PUT", owner, updated, true);
+        assertThat(stale.statusCode()).isEqualTo(409);
+        assertThat(stale.body()).contains("STALE_ITINERARY");
+        assertThat(writeItinerary(SAVED_ITINERARY + "/check", "POST", owner,
+                itineraryEdit(1, "museum", "16:45"), true).body()).contains("OPENING_HOURS", "DAY_LIMIT");
+    }
+
+    @Test
+    void scopesSavedItinerariesToTheOwnerAndRequiresTheWriteHeader() throws Exception {
+        assertThat(get(SAVED_ITINERARY, null).statusCode()).isEqualTo(401);
+        String outsiderEmail = "draft-outsider@example.test";
+        String password = UUID.randomUUID().toString();
+        assertThat(register(outsiderEmail, password, null).statusCode()).isEqualTo(201);
+        String outsider = cookie(signIn(outsiderEmail, password));
+        String admin = cookie(signIn(ADMIN_EMAIL, ADMIN_PASSWORD));
+        String body = itineraryEdit(0, "museum", "09:00");
+
+        assertThat(get(SAVED_ITINERARY, admin).statusCode()).isEqualTo(404);
+        assertThat(get(SAVED_ITINERARY, outsider).statusCode()).isEqualTo(404);
+        assertThat(writeItinerary(SAVED_ITINERARY + "/check", "POST", outsider, body, true).statusCode()).isEqualTo(404);
+        assertThat(writeItinerary(SAVED_ITINERARY, "PUT", outsider, body, true).statusCode()).isEqualTo(404);
+        String owner = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        assertThat(writeItinerary(SAVED_ITINERARY, "PUT", owner, body, false).statusCode()).isEqualTo(403);
+    }
+
+    private String itineraryEdit(int revision, String attraction, String start) {
+        return """
+                {"revision":%d,"plan":[{"date":"2027-06-05","visits":[{"attractionId":"%s","start":"%s"}]}]}
+                """.formatted(revision, attraction, start);
+    }
+
+    private HttpResponse<String> writeItinerary(String path, String method, String cookie, String body, boolean marked)
+            throws Exception {
+        var command = request(path).header("Cookie", cookie).header("Content-Type", "application/json");
+        if (marked) command.header("X-TravelMate-Request", "1");
+        return send(command.method(method, BodyPublishers.ofString(body)).build());
     }
 
     @Test

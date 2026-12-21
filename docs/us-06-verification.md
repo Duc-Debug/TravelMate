@@ -34,7 +34,7 @@ npm --prefix frontend run build
 git diff --check
 ```
 
-Các bước thao tác trên trình duyệt có trong [README](../README.md#thử-chỉnh-lịch-mẫu-cho-us-06).
+Các bước thao tác trên trình duyệt có trong [README](../README.md#mở-sửa-và-lưu-lịch-trong-sqlite).
 
 Build React và 13 test Node đạt. Chrome đăng nhập, mở lịch mẫu, đổi giờ, đổi thứ tự, thêm và xóa lượt trên bản build React chạy qua Vite với Spring Boot thật. Cảnh báo biến mất khi sửa lịch. Luồng lỗi kết nối, thử lại và màn hình rộng 390 px cũng đạt. Baseline chạy qua API Java trên đủ 20 fixture. `SC-01` giữ lượt A. `SC-20` trả lịch trống có 0 vi phạm và không khả thi.
 
