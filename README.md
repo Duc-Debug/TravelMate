@@ -48,6 +48,7 @@ Danh mục được lưu mặc định tại `backend/data/travelmate.mv.db` khi
 | --- | --- | --- |
 | GET | `/api/health` | Trạng thái API |
 | GET | `/api/attractions` | Điểm tham quan đang sử dụng thuộc điểm đến đang sử dụng |
+| GET | `/api/suggestions?interest=...` | Gợi ý điểm tham quan đang sử dụng, có thể lọc theo nhóm sở thích |
 | GET | `/api/attractions/{id}` | Chi tiết theo ID để hiển thị lượt tham quan đã lưu, kể cả sau khi ngừng sử dụng |
 | GET | `/api/admin/catalog` | Toàn bộ điểm đến và điểm tham quan, kèm trạng thái |
 | POST | `/api/admin/catalog/{destinations\|attractions}` | Thêm điểm đến hoặc điểm tham quan |
@@ -81,7 +82,7 @@ React → REST controller → ListAttractionsUseCase
 ## Build
 
 - Backend, chạy `mvn package` trong `backend/`. Maven xuất JAR trong `backend/target/`.
-- Frontend, chạy `npm run build` trong `frontend/`. Vite xuất web tĩnh vào `frontend/dist/`. Khi triển khai, cấu hình máy chủ chuyển `/api` sang backend và phục vụ `index.html` cho đường dẫn `/quan-tri`.
+- Frontend, chạy `npm run build` trong `frontend/`. Vite xuất web tĩnh vào `frontend/dist/`. Khi triển khai, cấu hình máy chủ chuyển `/api` sang backend và phục vụ `index.html` cho các đường dẫn `/quan-tri` và `/goi-y`.
 
 Các phần nghiệp vụ trong backlog như PostgreSQL, đăng nhập, lưu chuyến đi, thuật toán lập lịch và AI điền biểu mẫu sẽ được tích hợp ở các sprint sau.
 

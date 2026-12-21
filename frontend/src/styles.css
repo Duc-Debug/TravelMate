@@ -11,9 +11,10 @@ body { margin: 0; }
 .site-header { border-bottom: 1px solid #dbdfd3; }
 .site-header-inner { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
 .brand { display: flex; align-items: center; gap: .7rem; min-height: 4.25rem; font-weight: 750; }
-.brand, .site-nav { color: inherit; }
+.brand, .site-nav a { color: inherit; }
 .brand { text-decoration: none; }
-.site-nav { font-size: .9rem; text-underline-offset: .2em; }
+.site-nav { display: flex; flex-wrap: wrap; justify-content: end; gap: .5rem 1rem; font-size: .9rem; text-underline-offset: .2em; }
+.site-nav a[aria-current="page"] { font-weight: 750; }
 .brand-mark { display: grid; place-items: center; width: 2rem; aspect-ratio: 1; border-radius: .5rem; background: #1b4b38; color: #fff; }
 .intro { padding-block: clamp(3rem, 8vw, 6.5rem); border-bottom: 1px solid #dbdfd3; }
 h1, h2, h3, p { margin: 0; }
@@ -57,3 +58,8 @@ button:disabled { cursor: default; opacity: .65; }
 .admin-entry p { margin-top: .4rem; color: #465e52; overflow-wrap: anywhere; }
 .admin-error { color: #8a231e; }
 .admin-notice { color: #1b4b38; }
+
+.trip-page { display: grid; gap: 1.5rem; padding-block: clamp(2rem, 6vw, 4.5rem); }
+.trip-page h1 { font-size: clamp(2.25rem, 6vw, 4rem); }
+.suggestion-form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+.suggestion-form .filter { width: min(100%, 21rem); }

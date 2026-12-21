@@ -60,11 +60,14 @@ class CatalogApiTest {
         String attractionPath = ATTRACTIONS + "/" + attraction;
         assertThat(call(PUT, attractionPath, details, TOKEN).status()).isEqualTo(204);
         assertThat(publicAttractionIds()).contains(attraction);
+        assertThat(attractionIds("/api/suggestions?interest=vĂn HÓa")).contains(attraction);
+        assertThat(attractionIds("/api/suggestions?interest=Ẩm thực")).doesNotContain(attraction);
 
         assertThat(call(POST, attractionPath + "/deactivate", null, TOKEN).status()).isEqualTo(204);
         assertThat(call(POST, attractionPath + "/deactivate", null, TOKEN).status()).isEqualTo(204);
         assertThat(call(PUT, attractionPath, details, TOKEN).status()).isEqualTo(204);
         assertThat(publicAttractionIds()).doesNotContain(attraction);
+        assertThat(attractionIds("/api/suggestions?interest=Văn hóa")).doesNotContain(attraction);
         JsonNode resolved = publicAttraction(attraction);
         assertThat(resolved.path("name").asString()).isEqualTo("Hoàng thành Huế");
         assertThat(resolved.path("visitMinutes").asInt()).isEqualTo(90);
@@ -72,9 +75,11 @@ class CatalogApiTest {
 
         String second = create(ATTRACTIONS, attraction(destination, "Cầu Trường Tiền"));
         assertThat(publicAttractionIds()).contains(second);
+        assertThat(attractionIds("/api/suggestions")).contains(second);
         assertThat(call(POST, DESTINATIONS + "/" + destination + "/deactivate", null, TOKEN).status())
                 .isEqualTo(204);
         assertThat(publicAttractionIds()).doesNotContain(second);
+        assertThat(attractionIds("/api/suggestions")).doesNotContain(attraction, second);
         assertThat(publicAttraction(second).path("id").asString()).isEqualTo(second);
         assertThat(call(GET, PUBLIC + "/missing", null, null).status()).isEqualTo(404);
 
@@ -126,7 +131,11 @@ class CatalogApiTest {
     }
 
     private List<String> publicAttractionIds() {
-        Result result = call(GET, PUBLIC, null, null);
+        return attractionIds(PUBLIC);
+    }
+
+    private List<String> attractionIds(String path) {
+        Result result = call(GET, path, null, null);
         assertThat(result.status()).isEqualTo(200);
         List<String> ids = new ArrayList<>();
         result.body().forEach(item -> ids.add(item.path("id").asString()));

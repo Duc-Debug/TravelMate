@@ -19,6 +19,18 @@ public final class ListAttractionsService implements ListAttractionsUseCase {
     }
 
     @Override
+    public List<Attraction> suggestAttractions(String interest) {
+        List<Attraction> candidates = listAttractions();
+        if (interest.isBlank()) {
+            return candidates;
+        }
+        String selectedInterest = interest.strip();
+        return candidates.stream()
+                .filter(attraction -> attraction.interest().equalsIgnoreCase(selectedInterest))
+                .toList();
+    }
+
+    @Override
     public Optional<Attraction> findAttractionById(String id) {
         return catalog.findAttraction(id);
     }
