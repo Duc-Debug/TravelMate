@@ -24,7 +24,7 @@ export default function ItinerarySummary({ summary }) {
       : `Còn lại ${formatVnd(remainingBudgetVnd)}`
 
   return (
-    <aside className={`glass-panel ${styles.results}`} aria-labelledby="itinerary-summary-title">
+    <aside className={styles.results} aria-labelledby="itinerary-summary-title">
       <h2 id="itinerary-summary-title">Tổng hợp thời gian &amp; chi phí</h2>
       <div className={styles.resultBody} aria-live="polite" aria-atomic="true">
         <dl className={styles.summaryGrid}>

@@ -2,6 +2,7 @@ import { useSession } from '../features/auth/hooks/useSession.js'
 import GuestAuth from '../features/auth/components/GuestAuth.jsx'
 import Catalog from '../features/catalog/components/Catalog.jsx'
 import TravelerWorkspace from '../features/recommendations/components/TravelerWorkspace.jsx'
+import { ErrorState, LoadingState } from '../components/feedback/StateFeedback.jsx'
 import AppHeader from './AppHeader.jsx'
 
 export default function App() {
@@ -25,18 +26,16 @@ export default function App() {
         logoutPending={logout.pending}
         onSignOut={onSignOut}
       />
-      <main id="main-content" className="container">
+      <main id="main-content" className="container app-main">
         {status === 'checking' && (
-          <div className="loading-state session-message" role="status">
-            <span className="loading-dot" aria-hidden="true" />
-            <span>Đang kiểm tra phiên…</span>
-          </div>
+          <LoadingState message="Đang kiểm tra phiên…" className="session-message" />
         )}
         {status === 'error' && (
-          <div className="message session-message">
-            <p className="alert alert-danger" role="alert">Không thể kiểm tra phiên. Vui lòng thử lại.</p>
-            <button type="button" className="btn-primary" onClick={retryCheck}>Thử lại</button>
-          </div>
+          <ErrorState
+            message="Không thể kiểm tra phiên. Vui lòng thử lại."
+            onRetry={retryCheck}
+            className="session-message"
+          />
         )}
         {status === 'ready' && !session && <GuestAuth notice={notice} onSignedIn={onSignedIn} />}
         {status === 'ready' && session && (

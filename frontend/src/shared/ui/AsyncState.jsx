@@ -1,3 +1,5 @@
+import { EmptyState, ErrorState, LoadingState } from '../../components/feedback/StateFeedback.jsx'
+
 export default function AsyncState({
   status,
   isEmpty,
@@ -9,25 +11,15 @@ export default function AsyncState({
   children,
 }) {
   if (status === 'loading') {
-    return (
-      <div className={className ? `loading-state ${className}` : 'loading-state'} role="status">
-        <span className="loading-dot" aria-hidden="true" />
-        <span>{loadingMessage}</span>
-      </div>
-    )
+    return <LoadingState message={loadingMessage} className={className} />
   }
 
   if (status === 'error') {
-    return (
-      <div className={className ? `message ${className}` : 'message'}>
-        <p className="alert alert-danger" role="alert">{errorMessage}</p>
-        <button type="button" className="btn-primary" onClick={onRetry}>Thử lại</button>
-      </div>
-    )
+    return <ErrorState message={errorMessage} onRetry={onRetry} className={className} />
   }
 
   if (isEmpty) {
-    return <p className={className ? `empty-state ${className}` : 'empty-state'} role="status">{emptyMessage}</p>
+    return <EmptyState title={emptyMessage} className={className} />
   }
 
   return children

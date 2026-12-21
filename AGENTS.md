@@ -26,3 +26,6 @@ Read [.agent/README.md](.agent/README.md) before changing code. It routes work t
 - When asked to assign an issue to GitHub Copilot, verify the repository and issue number, then use the workflow in [docs/issue-workflow.md](docs/issue-workflow.md). If GitHub CLI or repository access is unavailable, report the blocker and give the exact command for the verified issue.
 - When drafting a PR, summarize the change and verification steps. Use `Closes #N` if the PR completes all acceptance criteria. For partial work, use a plain reference such as `Related to #N`.
 - In the handoff, include the issue, branch, commit if created, verification results, and any remaining acceptance criteria.
+
+## TravelMate frontend and design
+For UI work, read `.agent/skills/travelmate-ui-design/SKILL.md` and `docs/design-system/README.md`. Apply the existing issue workflow when relevant. Use English identifiers and Vietnamese UI. Preserve JavaScript, Vite and the existing API. Reuse `frontend/src/styles/ocean.css` and `components/ui/OceanDock`. Only `OceanDock` may import `liquid-glass-react`. Do not add dependencies, routes or backlog scope solely because a reference design shows them. Check applicable acceptance criteria and report build, breakpoints, keyboard states and untested browsers. Keep existing Git and handoff rules.

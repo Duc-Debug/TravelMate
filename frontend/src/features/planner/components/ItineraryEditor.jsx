@@ -177,62 +177,64 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
         <button className="btn-ghost" type="button" disabled={saving} onClick={onBack}>← Chuyến đi của tôi</button>
         <h1 id="itinerary-editor-title" tabIndex={-1} ref={title}>Chỉnh lịch trình</h1>
         <p>{itinerary.title} · Ngân sách đã lưu {formatVnd(itinerary.budgetVnd)}</p>
-        <div className={styles.budgetControl}>
-          <label htmlFor="trip-budget-input">Thử ngân sách trong bảng tổng hợp (VND)</label>
-          <input id="trip-budget-input" type="number" min="0" step="1" inputMode="numeric"
-            value={budgetInput} aria-invalid={budgetInvalid}
-            aria-describedby={budgetInvalid ? 'trip-budget-error' : 'trip-budget-hint'}
-            onChange={handleBudgetChange} />
-          <p id="trip-budget-hint" className={styles.muted}>Kiểm tra lịch và lưu bản nháp dùng ngân sách đã lưu.</p>
-          {budgetInvalid && <span id="trip-budget-error" className={styles.fieldError} role="alert">
-            Nhập ngân sách là số nguyên không âm.
-          </span>}
-        </div>
-        <div className={styles.actions}>
-          <button
-            type="button"
-            className="btn-primary"
-            disabled={generateState.pending || saving}
-            onClick={handleGenerate}
-          >
-            {generateState.pending ? 'Đang sinh lịch…' : 'Sinh lịch khả thi'}
-          </button>
-          <button
-            className="btn-secondary"
-            type="button"
-            onClick={save}
-            disabled={saving || stale || savedDays === days || result.status === 'incomplete'}
-          >
-            {saving ? 'Đang lưu…' : 'Lưu bản nháp'}
-          </button>
-          <button
-            type="button"
-            className="btn-secondary"
-            disabled={!canConfirm || saving}
-            onClick={() => setConfirmed(true)}
-          >
-            Xác nhận lịch
-          </button>
-        </div>
-        {generateState.error && (
-          <p className="alert alert-danger" role="alert">{generateState.error}</p>
-        )}
-        {saveError && <p className="alert alert-danger" role="alert">{saveError}</p>}
-        {savedDays === days && revision > itinerary.revision && (
-          <p className="alert alert-success" role="status">Đã lưu bản nháp.</p>
-        )}
-        {totalVisits === 0 && (
-          <p className="alert alert-warning" role="status">
-            Lịch đang trống, không thể xác nhận lịch rỗng.
-          </p>
-        )}
-        {confirmed && (
-          <p className="alert alert-success" role="status">
-            Đã xác nhận phương án lịch trình khả thi.
-          </p>
-        )}
       </header>
       <div className={styles.layout}>
+        <aside className={styles.leftPanel} aria-label="Thông tin và lưu lịch trình">
+          <div className={styles.budgetControl}>
+            <label htmlFor="trip-budget-input">Thử ngân sách trong bảng tổng hợp (VND)</label>
+            <input id="trip-budget-input" type="number" min="0" step="1" inputMode="numeric"
+              value={budgetInput} aria-invalid={budgetInvalid}
+              aria-describedby={budgetInvalid ? 'trip-budget-error' : 'trip-budget-hint'}
+              onChange={handleBudgetChange} />
+            <p id="trip-budget-hint" className={styles.muted}>Kiểm tra lịch và lưu bản nháp dùng ngân sách đã lưu.</p>
+            {budgetInvalid && <span id="trip-budget-error" className={styles.fieldError} role="alert">
+              Nhập ngân sách là số nguyên không âm.
+            </span>}
+          </div>
+          <div className={styles.actions}>
+            <button
+              type="button"
+              className="btn-primary btn-block"
+              disabled={generateState.pending || saving}
+              onClick={handleGenerate}
+            >
+              {generateState.pending ? 'Đang sinh lịch…' : 'Sinh lịch khả thi'}
+            </button>
+            <button
+              className="btn-secondary btn-block"
+              type="button"
+              onClick={save}
+              disabled={saving || stale || savedDays === days || result.status === 'incomplete'}
+            >
+              {saving ? 'Đang lưu…' : 'Lưu bản nháp'}
+            </button>
+            <button
+              type="button"
+              className="btn-secondary btn-block"
+              disabled={!canConfirm || saving}
+              onClick={() => setConfirmed(true)}
+            >
+              Xác nhận lịch
+            </button>
+          </div>
+          {generateState.error && (
+            <p className="alert alert-danger" role="alert">{generateState.error}</p>
+          )}
+          {saveError && <p className="alert alert-danger" role="alert">{saveError}</p>}
+          {savedDays === days && revision > itinerary.revision && (
+            <p className="alert alert-success" role="status">Đã lưu bản nháp.</p>
+          )}
+          {totalVisits === 0 && (
+            <p className="alert alert-warning" role="status">
+              Lịch đang trống, không thể xác nhận lịch rỗng.
+            </p>
+          )}
+          {confirmed && (
+            <p className="alert alert-success" role="status">
+              Đã xác nhận phương án lịch trình khả thi.
+            </p>
+          )}
+        </aside>
         <fieldset className={styles.days} disabled={saving}>
           {days.map((day, index) => <ItineraryDay key={day.date} day={day} summary={summary.days[index]} violations={violations}
             attractions={itinerary.attractions} onChange={changeDay} onAdd={addVisit} />)}

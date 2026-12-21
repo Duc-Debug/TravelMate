@@ -1,25 +1,36 @@
+import { LogOut, ShieldCheck, User } from 'lucide-react'
+import Button from '../components/ui/Button'
+
 export default function AppHeader({ session, status, logoutPending, onSignOut }) {
-  const roleLabel = session?.role === 'ADMINISTRATOR' ? 'Quản trị viên' : 'Khách du lịch'
+  const isAdmin = session?.role === 'ADMINISTRATOR'
+  const roleLabel = isAdmin ? 'Quản trị viên' : 'Khách du lịch'
 
   return (
     <header className="site-header">
       <div className="container brand">
         <div className="brand-identity">
           <span className="brand-mark" aria-hidden="true">T</span>
-          <span>TravelMate</span>
+          <div className="brand-copy">
+            <span>TravelMate</span>
+            <span className="brand-tag">Ocean Glass</span>
+          </div>
         </div>
         {session && status === 'ready' && (
           <div className="account">
-            <span className="badge badge-neutral">{roleLabel}</span>
-            <span className="account-email">{session.email}</span>
-            <button
-              type="button"
-              className="btn-secondary btn-sm"
-              disabled={logoutPending}
+            <span className="badge badge-neutral">
+              {isAdmin ? <ShieldCheck size={14} aria-hidden="true" /> : <User size={14} aria-hidden="true" />}
+              <span>{roleLabel}</span>
+            </span>
+            <span className="account-email" title={session.email}>{session.email}</span>
+            <Button
+              variant="glass"
+              size="sm"
+              loading={logoutPending}
               onClick={onSignOut}
             >
-              {logoutPending ? 'Đang đăng xuất…' : 'Đăng xuất'}
-            </button>
+              <LogOut size={15} aria-hidden="true" />
+              <span>{logoutPending ? 'Đang đăng xuất…' : 'Đăng xuất'}</span>
+            </Button>
           </div>
         )}
       </div>

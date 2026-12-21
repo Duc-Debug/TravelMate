@@ -162,6 +162,58 @@
 .rec-card {
   display: grid;
   gap: var(--space-3);
+  background: var(--tm-paper);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.rec-card-media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--tm-field);
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--tm-ice), #dbeafe);
+  border: 1px solid var(--tm-border);
+}
+
+.rec-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rec-card-placeholder {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  color: var(--tm-primary);
+  background:
+    radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.25), transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(20, 184, 166, 0.2), transparent 50%),
+    var(--tm-ice);
+}
+
+.rec-rank-badge {
+  position: absolute;
+  top: var(--tm-sm);
+  left: var(--tm-sm);
+  background: var(--tm-strong);
+  backdrop-filter: blur(8px);
+}
+
+.rec-score-badge {
+  position: absolute;
+  top: var(--tm-sm);
+  right: var(--tm-sm);
+  background: var(--tm-strong);
+  backdrop-filter: blur(8px);
+}
+
+.rec-card dt {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tm-xs);
 }
 
 .rec-chip-row {
@@ -204,7 +256,7 @@
 }
 
 .rec-tab:hover:not(:disabled) {
-  background: rgba(27, 75, 56, 0.08);
+  background: rgba(0, 119, 200, 0.08);
   color: var(--color-text);
   border-color: transparent;
 }

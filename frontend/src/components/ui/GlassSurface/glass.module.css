@@ -1,0 +1,31 @@
+.surface {
+  background: var(--tm-paper);
+  border: 1px solid var(--tm-edge);
+  border-radius: var(--tm-card);
+  box-shadow: var(--tm-shadow);
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .surface {
+    background: var(--tm-glass);
+    backdrop-filter: var(--tm-blur);
+    -webkit-backdrop-filter: var(--tm-blur);
+  }
+
+  .strong {
+    background: var(--tm-strong);
+  }
+}
+
+.padded {
+  padding: var(--tm-xl);
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .surface,
+  .strong {
+    background: var(--tm-paper);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
