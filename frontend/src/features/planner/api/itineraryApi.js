@@ -30,3 +30,15 @@ async function submitItinerary(tripId, suffix, method, revision, days, signal) {
   }
   return result
 }
+
+export async function generateItinerary(fixture, rankedAttractionIds, signal) {
+  const response = await request('/api/itineraries/generate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fixture, rankedAttractionIds }),
+    signal,
+  })
+  const data = await response.json()
+  if (!Array.isArray(data?.days)) throw new Error('Invalid itinerary generate response')
+  return data
+}
