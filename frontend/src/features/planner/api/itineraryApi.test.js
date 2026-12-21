@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ApiError } from '../../../shared/api/httpClient.js'
-import { checkItinerary } from './itineraryApi.js'
+import { checkItinerary, generateItinerary } from './itineraryApi.js'
 
 const fixture = { trip: { budgetVnd: 100000 } }
 const days = [{
@@ -33,4 +33,26 @@ test('keeps HTTP and malformed response failures separate from a feasible result
     error instanceof ApiError && error.status === 400 && error.message === 'Invalid input')
   fetch.mock.mockImplementation(async () => Response.json({}))
   await assert.rejects(checkItinerary(fixture, days), /Invalid itinerary check response/)
+})
+
+test('posts ranked attractions to US-07 generate endpoint and returns scheduled days', async (context) => {
+  const generated = {
+    days: [{ date: '2027-06-07', visits: [{ order: 1, attractionId: 'museum', start: '09:00', end: '09:45' }] }],
+    feasible: true,
+    empty: false,
+    canConfirm: true,
+    violations: [],
+  }
+  const fetch = context.mock.method(globalThis, 'fetch', async () => Response.json(generated))
+  const { signal } = new AbortController()
+
+  assert.deepEqual(await generateItinerary(fixture, ['museum'], signal), generated)
+  const [[path, options]] = fetch.mock.calls.map(({ arguments: args }) => args)
+  assert.equal(path, '/api/itineraries/generate')
+  assert.equal(options.method, 'POST')
+  assert.equal(options.signal, signal)
+  assert.deepEqual(JSON.parse(options.body), {
+    fixture,
+    rankedAttractionIds: ['museum'],
+  })
 })
