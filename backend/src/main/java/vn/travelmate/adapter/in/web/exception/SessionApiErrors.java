@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import vn.travelmate.adapter.in.web.controller.CatalogController;
 import vn.travelmate.adapter.in.web.controller.ItineraryCheckController;
+import vn.travelmate.adapter.in.web.controller.ItineraryGenerationController;
 import vn.travelmate.adapter.in.web.controller.SavedTripController;
 import vn.travelmate.adapter.in.web.controller.SessionController;
 import vn.travelmate.adapter.in.web.controller.TravelerRegistrationController;
@@ -21,7 +22,8 @@ import vn.travelmate.domain.exception.InvalidTripRequirements;
 
 @RestControllerAdvice(assignableTypes = {
         SessionController.class, SavedTripController.class, CatalogController.class,
-        TravelerRegistrationController.class, ItineraryCheckController.class, TripRequirementsController.class
+        TravelerRegistrationController.class, ItineraryCheckController.class, TripRequirementsController.class,
+        ItineraryGenerationController.class
 })
 public class SessionApiErrors {
     @ExceptionHandler(SessionApiException.class)

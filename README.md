@@ -81,6 +81,8 @@ Màn hình dùng dữ liệu mẫu có giờ mở cửa, phí và các chặng d
 | GET | `/api/trips/{id}` | Trả một chuyến đã lưu thuộc tài khoản trong phiên. Chuyến không tồn tại hoặc ngoài quyền trả `404`. |
 | PUT | `/api/trips/{id}` | Cập nhật chuyến của tài khoản trong phiên bằng JSON `title`, `date` (`YYYY-MM-DD`), `itinerary`. Gửi `X-TravelMate-Request: 1`. Chuyến không tồn tại hoặc ngoài quyền trả `404`. |
 | POST | `/api/itineraries/check` | Nhận lịch đề xuất và dữ liệu chuyến đi, trả danh sách vi phạm. Xem [hợp đồng kiểm tra lịch](evaluation/README.md#kiểm-tra-vi-phạm-lịch). |
+| POST | `/api/itineraries/generate` | Nhận `fixture` theo cấu trúc US-06 và `rankedAttractionIds` theo thứ hạng, trả lịch theo ngày, chặng, thời gian chờ, phí và `canConfirm`. |
+| POST | `/api/trip-requirements/{id}/itinerary/generate` | Sinh lịch từ yêu cầu đã lưu của chủ chuyến, xếp hạng bằng US-05 và kiểm tra bằng US-06. |
 
 Các thao tác ghi danh mục yêu cầu phiên quản trị viên, JSON và header `X-TravelMate-Request: 1`. Thiếu phiên trả `401`, sai quyền hoặc thiếu header trả `403`, mục không còn hoạt động trả `404`. Lỗi dữ liệu trả `400` kèm `fields`.
 
@@ -96,6 +98,12 @@ Gửi `X-TravelMate-Request: 1` với `POST /api/accounts`, `POST /api/session` 
 Trong **Chuyến đi của tôi**, chọn **Tạo chuyến**. Backend dùng dữ liệu mẫu có điểm xuất phát theo thành phố ở Huế và Đà Nẵng. Yêu cầu đã lưu xuất hiện trong **Yêu cầu chuyến đã lưu**.
 
 API tạo yêu cầu nhận `cityId`, `startDate`, `endDate`, `budgetVnd`, `interests` (mã nhóm và trọng số nguyên 1–5) và `days` (mỗi ngày có `date`, `departurePointId`, `startTime`, `endTime`). Ngày có dạng `YYYY-MM-DD`, giờ địa phương có dạng `HH:mm`. Ngân sách 0 hợp lệ. Khi kiểm tra thất bại, `400 INVALID_TRIP_REQUIREMENTS` chứa các trường sai trong `fields`. Tạo thành công trả `201` và địa chỉ đọc lại ở header `Location`.
+
+## Sinh lịch khả thi (US-07)
+
+Mở yêu cầu chuyến đã lưu và chọn **Sinh lịch trình**. Thuật toán thử chèn từng điểm theo thứ hạng tại mọi vị trí trong mọi ngày, tính lại lượt, giờ chờ và chặng có hướng. Ưu tiên mức tăng phút di chuyển nhỏ nhất, sau đó ngày sớm, giờ bắt đầu sớm và vị trí nhỏ hơn. Chỉ lịch có lượt và không có vi phạm mới có `canConfirm: true`.
+
+Trong lúc US-02 chưa cung cấp giờ mở cửa và chặng di chuyển từ dữ liệu quản trị, chuyến đã lưu sử dụng giờ mở cửa mẫu của US-05 và các chặng mẫu khai báo riêng ở `SamplePlanningTravelLegs` cho Ga/Sân bay Đà Nẵng và ba điểm mẫu. Điểm hoặc thành phố thiếu chặng được bỏ qua. API fixture hỗ trợ giờ mở cửa và chặng riêng theo ca kiểm thử, kể cả ngày đóng cửa và chặng 0 phút. US-07 sinh lịch đề xuất, việc lưu và xác nhận lịch thuộc US-08/US-10.
 
 ## Kiến trúc backend
 
