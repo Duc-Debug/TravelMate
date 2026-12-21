@@ -56,6 +56,8 @@ mvn spring-boot:run
 3. Chọn **Lưu bản nháp**. Quay lại danh sách rồi mở chuyến để thấy giờ **16:45** và các cảnh báo được tính lại.
 4. Sửa giờ thành **09:30**, thêm **Chợ Hàn** lúc **10:45** và lưu lại. Mở trang lại để kiểm tra cả hai lượt.
 
+Để thử chuyển lượt giữa các ngày, mở chuyến **Hai ngày ở Đà Nẵng** của tài khoản mẫu. Trong ngày 05/06, chọn ngày 06/06 ở mục **Chuyển sang ngày**, rồi bấm **Chuyển lượt**. Lượt 60 phút giữ giờ 09:00, chuyển sang cuối danh sách ngày 06/06 và vượt khung giờ 09:00–09:20. Kiểm tra cảnh báo ở ngày đích, tổng hợp của hai ngày, rồi lưu bản nháp và mở lại để đối chiếu.
+
 Backend tự dùng giờ mở cửa, các chặng và ngân sách của chuyến để kiểm tra. Bản nháp có thể lưu khi còn cảnh báo. Nếu phiên khác đã thay đổi lịch, mở lại chuyến để lấy phiên bản mới nhất.
 
 Khi khởi động, SQLite tạo bảng `saved_trip_itineraries` bổ sung cho chuyến đã lưu. Bản ghi mẫu Đà Nẵng ban đầu được bổ sung dữ liệu có cấu trúc tự động. Các chuyến cũ chỉ có văn bản vẫn hiển thị phần tóm tắt gốc.
