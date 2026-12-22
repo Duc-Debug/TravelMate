@@ -100,6 +100,8 @@ Khi khởi động, SQLite tạo bảng `saved_trip_itineraries` bổ sung cho c
 | GET | `/api/trips/{tripId}/itinerary` | Mở lịch có cấu trúc của khách sở hữu chuyến, kèm phiên bản và danh sách điểm |
 | POST | `/api/trips/{tripId}/itinerary/check` | Kiểm tra `{ revision, plan }` theo dữ liệu đã lưu và trả danh sách vi phạm |
 | PUT | `/api/trips/{tripId}/itinerary` | Lưu bản nháp `{ revision, plan }`, trả phiên bản mới và danh sách vi phạm. Gửi `X-TravelMate-Request: 1`. |
+| POST | `/api/trips/{tripId}/itinerary/preview` | Nhận `{ revision }` và trả phương án mới theo yêu cầu đã lưu, gồm lượt tham quan và các tổng. Không ghi SQLite. |
+| PUT | `/api/trips/{tripId}/itinerary/replace` | Nhận `{ revision, plan }` và chỉ lưu khi phương án có lượt, qua kiểm tra US-06 và đúng phiên bản. Gửi `X-TravelMate-Request: 1`. |
 | POST | `/api/itineraries/check` | Nhận lịch đề xuất và dữ liệu chuyến đi, trả danh sách vi phạm. Xem [hợp đồng kiểm tra lịch](evaluation/README.md#kiểm-tra-vi-phạm-lịch). |
 
 Các thao tác ghi danh mục yêu cầu phiên quản trị viên, JSON và header `X-TravelMate-Request: 1`. Thiếu phiên trả `401`, sai quyền hoặc thiếu header trả `403`, mục không còn hoạt động trả `404`. Lỗi dữ liệu trả `400` kèm `fields`.
