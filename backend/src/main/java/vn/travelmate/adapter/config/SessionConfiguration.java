@@ -20,6 +20,7 @@ import vn.travelmate.application.port.in.RegisterTravelerUseCase;
 import vn.travelmate.application.port.in.SavedItineraryUseCase;
 import vn.travelmate.application.port.out.AccountAuthenticator;
 import vn.travelmate.application.port.out.SavedTripStore;
+import vn.travelmate.application.port.out.ScheduleDataStore;
 import vn.travelmate.application.port.out.SessionStore;
 import vn.travelmate.application.port.out.TravelerAccountRegistration;
 import vn.travelmate.application.service.ListSavedTripsService;
@@ -76,7 +77,8 @@ public class SessionConfiguration {
     }
 
     @Bean
-    SavedItineraryUseCase savedItinerary(CurrentSessionUseCase sessions, SavedTripStore trips, CheckItineraryUseCase checker) {
-        return new SavedItineraryService(sessions, trips, checker);
+    SavedItineraryUseCase savedItinerary(CurrentSessionUseCase sessions, SavedTripStore trips,
+            CheckItineraryUseCase checker, ScheduleDataStore schedule) {
+        return new SavedItineraryService(sessions, trips, checker, schedule);
     }
 }

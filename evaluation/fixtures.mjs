@@ -39,8 +39,8 @@ const cases = {
   'SC-20': [10, 1, 300000, 'V4 B2', { windows: [] }],
 }
 
-function buildFixture(scenarioId, [attractionCount, dayCount, budgetVnd, interestWeights, options = {}]) {
-  const ids = [...attractionIds.slice(0, attractionCount)]
+export function buildFixture(scenarioId, [attractionCount, dayCount, budgetVnd, interestWeights, options = {}]) {
+  const ids = Array.from({ length: attractionCount }, (_, index) => attractionIds[index] ?? 'P' + (index + 1))
   const days = Array.from({ length: dayCount }, (_, index) => ({
     date: new Date(Date.UTC(2027, 5, 7 + index)).toISOString().slice(0, 10),
     start: '08:00',

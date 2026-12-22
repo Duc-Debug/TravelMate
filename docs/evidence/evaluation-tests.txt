@@ -1,0 +1,29 @@
+✔ appends attractions in rank order to the first feasible day (26.8679ms)
+✔ skips an infeasible attraction without reordering accepted visits (0.4569ms)
+✔ checks the whole trip against a shared budget (0.3742ms)
+✔ never inserts before an accepted visit and preserves empty days (6.4996ms)
+✔ rankAttractions sorts by matched weight DESC, feeVnd ASC, id ASC and filters inactive/over-budget (3.1857ms)
+✔ computePreferenceCoverage counts each selected interest category once (US-11 AC4) (0.7659ms)
+✔ evaluateMethodResult marks empty itinerary with 0% coverage, 0 violations, not feasible (US-11 AC2) (0.8288ms)
+✔ computeTravelMinutes sums directional legs from origin and between visits (0.3393ms)
+✔ deduplicateViolations counts each (code, target) pair once per BR-22 (0.3772ms)
+✔ TECH-09 rejects missing interests and propagates planner failures (47.6524ms)
+✔ TECH-09 rejects inconsistent result identities on either side (3.0035ms)
+✔ TECH-09 compares only complete pairs from the 20 scenarios (66.2925ms)
+✔ createTravelMatePlanner sends fixture + rankedAttractionIds and normalizes days (0.6051ms)
+✔ generating twice produces all 20 fixtures byte for byte (251.6957ms)
+✔ validation stops and reports the missing case (160.736ms)
+✔ keeps the opening, cost and travel edge cases from the backlog (67.5837ms)
+✔ sends the complete proposed trip to the backend (224.2564ms)
+✔ baseline awaits feasibility results from the backend (1.8815ms)
+✔ an empty itinerary has zero violations and is infeasible (1.8724ms)
+✔ HTTP failure aborts the comparison instead of rejecting a candidate (1.4628ms)
+✔ TECH-04 counts inclusive boundary and rejects incomplete or failed runs (2.5536ms)
+ℹ tests 21
+ℹ suites 0
+ℹ pass 21
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 864.2575

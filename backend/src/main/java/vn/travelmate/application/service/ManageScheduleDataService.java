@@ -1,6 +1,7 @@
 package vn.travelmate.application.service;
 
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -18,14 +19,27 @@ import vn.travelmate.domain.model.AccountIdentity.Role;
 import vn.travelmate.domain.model.Attraction;
 import vn.travelmate.domain.model.DayOpeningSchedule;
 import vn.travelmate.domain.model.StartPoint;
-import vn.travelmate.domain.model.TravelLeg;
 import vn.travelmate.domain.model.TravelLeg.FromKind;
+import vn.travelmate.domain.model.TravelLeg;
 
 public record ManageScheduleDataService(
         ScheduleDataStore store,
         CatalogStore catalog,
         CurrentSessionUseCase sessions
 ) implements ManageScheduleDataUseCase {
+    @Override
+    public List<LocalDate> closures(String attractionId) {
+        if (!store.hasActiveAttraction(attractionId)) throw missing();
+        return store.closures(attractionId);
+    }
+
+    @Override
+    public void setClosure(String attractionId, LocalDate date, boolean closed) {
+        requireAdmin();
+        if (!store.hasActiveAttraction(attractionId)) throw missing();
+        store.setClosure(attractionId, date, closed);
+    }
+
     private void requireAdmin() {
         var session = sessions.currentSession().orElseThrow(() ->
                 new ApplicationException("SIGN_IN_REQUIRED", "Vui lòng đăng nhập để tiếp tục."));

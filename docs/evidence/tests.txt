@@ -1,0 +1,48 @@
+Pre-CR · SavedItineraryConfirmApiTest before test isolation
+expected: 401
+ but was: 404
+[ERROR] Tests run: 1, Failures: 1, Errors: 0, Skipped: 0
+tmfinal
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.915 s -- in vn.travelmate.adapter.out.ai.ChatCompletionsTripRequirementsExtractorTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.879 s -- in vn.travelmate.adapter.out.sqlite.SqliteTravelStoreTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.972 s -- in vn.travelmate.adapter.out.sqlite.SqliteTripRequirementsStoreTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.015 s -- in vn.travelmate.application.service.RankAttractionsServiceTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in vn.travelmate.domain.model.AttractionTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.010 s -- in vn.travelmate.domain.model.ScheduleDomainTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.008 s -- in vn.travelmate.domain.model.TripRequirementsTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in vn.travelmate.domain.policy.AttractionRankingPolicyTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.024 s -- in vn.travelmate.domain.policy.InsertionPlannerStrategyTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in vn.travelmate.domain.policy.ItineraryViolationPolicyTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in vn.travelmate.domain.policy.TripPrefillPolicyTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.399 s -- in vn.travelmate.ItineraryCheckApiTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.645 s -- in vn.travelmate.ItineraryGenerateApiTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.220 s -- in vn.travelmate.RecommendationApiTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.085 s -- in vn.travelmate.SavedItineraryConfirmApiTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.813 s -- in vn.travelmate.ScheduleDataApiTest
+[INFO] Tests run: 29, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.651 s -- in vn.travelmate.SessionApiTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.326 s -- in vn.travelmate.TripLifecycleIntegrationTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.786 s -- in vn.travelmate.TripPrefillApiTest
+[INFO] Tests run: 99, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS
+tmverify
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.963 s -- in vn.travelmate.adapter.out.ai.ChatCompletionsTripRequirementsExtractorTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.448 s -- in vn.travelmate.adapter.out.sqlite.SqliteTravelStoreTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.965 s -- in vn.travelmate.adapter.out.sqlite.SqliteTripRequirementsStoreTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in vn.travelmate.application.service.RankAttractionsServiceTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in vn.travelmate.domain.model.AttractionTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in vn.travelmate.domain.model.ScheduleDomainTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in vn.travelmate.domain.model.TripRequirementsTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.012 s -- in vn.travelmate.domain.policy.AttractionRankingPolicyTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.021 s -- in vn.travelmate.domain.policy.InsertionPlannerStrategyTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.014 s -- in vn.travelmate.domain.policy.ItineraryViolationPolicyTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in vn.travelmate.domain.policy.TripPrefillPolicyTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.256 s -- in vn.travelmate.ItineraryCheckApiTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.710 s -- in vn.travelmate.ItineraryGenerateApiTest
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.271 s -- in vn.travelmate.RecommendationApiTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.813 s -- in vn.travelmate.SavedItineraryConfirmApiTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.556 s -- in vn.travelmate.ScheduleDataApiTest
+[INFO] Tests run: 29, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.749 s -- in vn.travelmate.SessionApiTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.268 s -- in vn.travelmate.TripLifecycleIntegrationTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.764 s -- in vn.travelmate.TripPrefillApiTest
+[INFO] Tests run: 99, Failures: 0, Errors: 0, Skipped: 0
+[INFO] BUILD SUCCESS

@@ -103,3 +103,87 @@ classDiagram
 ```
 
 `RankedAttraction` biểu diễn kết quả đọc của US-05. Tên, thời lượng và chi phí lấy từ `Attraction`. Chi tiết giờ mở cửa lấy theo `OpeningWindow`.
+
+## Use case của bản tích hợp Sprint 3
+
+Các sơ đồ nền tảng phía trên mô tả thiết kế ban đầu. Các sơ đồ dưới đây dùng tên lớp và luồng của bản tích hợp sau CR-01.
+
+```mermaid
+flowchart LR
+    Admin[Quản trị viên] --> Close([Thêm hoặc bỏ ngày nghỉ riêng])
+    Owner[Chủ chuyến] --> Create([Nhập và xác nhận yêu cầu])
+    Owner --> Plan([Sinh, sửa và chốt lịch])
+    Owner --> Open([Mở lại lịch đã lưu])
+    Open --> Check([Kiểm tra lượt theo giờ hiệu lực])
+    Plan --> Check
+    Reviewer[Người đánh giá] --> Compare([So sánh hai thuật toán trên dữ liệu mẫu])
+```
+
+## Lớp và quan hệ của CR-01
+
+```mermaid
+classDiagram
+    ManageScheduleDataUseCase <|.. ManageScheduleDataService
+    ScheduleDataStore <|.. SqliteScheduleDataStore
+    ManageScheduleDataService --> ScheduleDataStore
+    SavedItineraryService --> ScheduleDataStore
+    SavedItineraryService --> TripItineraryRules : applyClosures
+    SavedItineraryService --> CheckItineraryUseCase
+    TripRequirementsService --> TripItineraryRules
+    SavedItinerary *-- Rules
+    Rules *-- Place
+    Place *-- AttractionRules
+    class Place {
+        +withClosures(dates) Place
+    }
+    class ScheduleDataStore {
+        +closures(attractionId)
+        +setClosure(attractionId, date, closed)
+    }
+```
+
+## Tuần tự khi mở lịch đã xác nhận
+
+```mermaid
+sequenceDiagram
+    actor A as Quản trị viên
+    participant C as ScheduleDataController
+    participant M as ManageScheduleDataService
+    participant S as SqliteScheduleDataStore
+    participant R as React
+    participant H as SavedItineraryController
+    participant U as SavedItineraryService
+    participant T as SavedTripStore
+    participant V as CheckItineraryUseCase
+    A->>C: PUT /api/attractions/museum/closures
+    C->>M: setClosure
+    M->>M: Kiểm tra quyền và điểm đang hoạt động
+    M->>S: Ghi ngoại lệ ngày 02/06
+    R->>H: GET /api/trips/{id}/itinerary
+    H->>U: open
+    U->>T: Tìm lịch theo chủ chuyến và mã chuyến
+    U->>S: Đọc ngày đóng cửa của từng điểm
+    U-->>H: Lịch gốc và khung giờ hiệu lực
+    H-->>R: plan, revision, status và dữ liệu xếp lịch
+    R->>H: POST /api/trips/{id}/itinerary/check
+    H->>U: check
+    U->>V: Kiểm tra lại giờ hiệu lực và kế hoạch
+    V-->>U: OPENING_HOURS
+    U-->>H: Danh sách vi phạm
+    H-->>R: Cảnh báo theo lượt
+```
+
+## Thành phần
+
+```mermaid
+flowchart LR
+    Web[React và Vite] --> HTTP[Spring MVC]
+    Eval[Node BL và TM] --> HTTP
+    HTTP --> Use[Application use cases]
+    Use --> Domain[Domain models và policies]
+    Use --> Ports[Output ports]
+    SQLiteAdapter[SQLite adapters] -. triển khai .-> Ports
+    SQLiteAdapter --> DB[(SQLite)]
+    AIAdapter[AI adapter] -. triển khai .-> Ports
+    AIAdapter --> AI[Dịch vụ AI tùy cấu hình]
+```

@@ -2,6 +2,7 @@ package vn.travelmate.adapter.out.sqlite;
 
 import java.sql.SQLException;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -14,8 +15,8 @@ import vn.travelmate.application.port.out.ScheduleDataStore;
 import vn.travelmate.domain.model.DayOpeningSchedule;
 import vn.travelmate.domain.model.OpeningWindow;
 import vn.travelmate.domain.model.StartPoint;
-import vn.travelmate.domain.model.TravelLeg;
 import vn.travelmate.domain.model.TravelLeg.FromKind;
+import vn.travelmate.domain.model.TravelLeg;
 
 public final class SqliteScheduleDataStore implements ScheduleDataStore {
     private final DataSource source;
@@ -64,7 +65,44 @@ public final class SqliteScheduleDataStore implements ScheduleDataStore {
                     SELECT 'danang-station', 'danang', 'Ga Đà Nẵng'
                     WHERE EXISTS (SELECT 1 FROM cities WHERE id = 'danang')
                     """);
+            statement.executeUpdate("""
+                    CREATE TABLE IF NOT EXISTS attraction_closures (
+                        attraction_id TEXT NOT NULL REFERENCES attractions(id),
+                        closure_date TEXT NOT NULL,
+                        PRIMARY KEY (attraction_id, closure_date)
+                    )
+                    """);
             connection.commit();
+        }
+    }
+
+    @Override
+    public List<LocalDate> closures(String attractionId) {
+        try (var connection = source.getConnection();
+             var query = connection.prepareStatement(
+                     "SELECT closure_date FROM attraction_closures WHERE attraction_id = ? ORDER BY closure_date")) {
+            query.setString(1, attractionId);
+            var dates = new ArrayList<LocalDate>();
+            try (var rows = query.executeQuery()) {
+                while (rows.next()) dates.add(LocalDate.parse(rows.getString(1)));
+            }
+            return List.copyOf(dates);
+        } catch (SQLException e) {
+            throw new IllegalStateException("Cannot load attraction closures", e);
+        }
+    }
+
+    @Override
+    public void setClosure(String attractionId, LocalDate date, boolean closed) {
+        var sql = closed
+                ? "INSERT OR IGNORE INTO attraction_closures (attraction_id, closure_date) VALUES (?, ?)"
+                : "DELETE FROM attraction_closures WHERE attraction_id = ? AND closure_date = ?";
+        try (var connection = source.getConnection(); var statement = connection.prepareStatement(sql)) {
+            statement.setString(1, attractionId);
+            statement.setString(2, date.toString());
+            statement.executeUpdate();
+        } catch (SQLException e) {
+            throw new IllegalStateException("Cannot update attraction closure", e);
         }
     }
 

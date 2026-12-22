@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import {
   createStartPoint,
   getOpeningHours,
+  getClosures,
+  setClosure,
   getTravelLegs,
   saveOpeningHours,
   saveTravelLegs,
@@ -16,6 +18,74 @@ const dayLabels = {
   FRIDAY: 'Thứ Sáu',
   SATURDAY: 'Thứ Bảy',
   SUNDAY: 'Chủ Nhật',
+}
+
+function ClosureEditor({ attraction, onSessionEnded }) {
+  const [dates, setDates] = useState(null)
+  const [date, setDate] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState('')
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    getClosures(attraction.id, controller.signal)
+      .then(result => {
+        if (!controller.signal.aborted) setDates(result)
+      })
+      .catch(error => {
+        if (controller.signal.aborted) return
+        if (error.status === 401) onSessionEnded()
+        else setMessage(error.message)
+      })
+    return () => controller.abort()
+  }, [attraction.id, attempt, onSessionEnded])
+
+  async function update(value, closed) {
+    if (saving || !value) return
+    setSaving(true)
+    try {
+      setDates(await setClosure(attraction.id, value, closed))
+      setMessage(closed ? 'Đã lưu ngày đóng cửa.' : 'Đã khôi phục giờ theo tuần.')
+      setDate('')
+    } catch (error) {
+      if (error.status === 401) onSessionEnded()
+      else setMessage(error.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form className="glass-panel stack" onSubmit={event => {
+      event.preventDefault()
+      update(date, true)
+    }}>
+      <h3>Ngày đóng cửa riêng · {attraction.name}</h3>
+      <p>Ngày này được ưu tiên hơn giờ mở cửa theo tuần. Lịch đã lưu sẽ hiển thị cảnh báo.</p>
+      {dates ? (
+        <>
+          <div className="cluster">
+            <label>Ngày đóng cửa
+              <input type="date" required value={date} disabled={saving} onChange={event => setDate(event.target.value)} />
+            </label>
+            <button className="btn-primary" type="submit" disabled={saving || dates.includes(date)}>Thêm ngày nghỉ</button>
+          </div>
+          {dates.length === 0 && <p>Chưa có ngày nghỉ riêng.</p>}
+          {dates.map(value => (
+            <div className="cluster" key={value}>
+              <time dateTime={value}>{value.split('-').reverse().join('/')}</time>
+              <button type="button" className="btn-secondary" disabled={saving}
+                aria-label={`Bỏ ngày nghỉ ${value}`} onClick={() => update(value, false)}>Bỏ ngày nghỉ</button>
+            </div>
+          ))}
+        </>
+      ) : message ? (
+        <button type="button" onClick={() => { setMessage(''); setAttempt(attempt + 1) }}>Thử lại</button>
+      ) : <p>Đang tải ngày nghỉ…</p>}
+      <p role="status">{saving ? 'Đang lưu…' : message}</p>
+    </form>
+  )
 }
 
 export default function ScheduleDataPanel({ city, attractions, onSessionEnded }) {
@@ -290,6 +360,11 @@ export default function ScheduleDataPanel({ city, attractions, onSessionEnded })
             </button>
           </div>
         </form>
+      )}
+
+      {activeAttractionId && (
+        <ClosureEditor key={activeAttractionId} attraction={attractions.find(item => item.id === activeAttractionId)}
+          onSessionEnded={onSessionEnded} />
       )}
 
       <div className="glass-panel stack">

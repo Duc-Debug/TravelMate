@@ -15,12 +15,23 @@ import vn.travelmate.domain.model.ItineraryCheck.Window;
 import vn.travelmate.domain.model.SavedItinerary.Place;
 import vn.travelmate.domain.model.SavedItinerary.Rules;
 import vn.travelmate.domain.model.SavedItinerary.TravelLeg;
-import vn.travelmate.domain.model.TripRequirements;
+import vn.travelmate.domain.model.SavedItinerary;
 import vn.travelmate.domain.model.TravelLeg.FromKind;
+import vn.travelmate.domain.model.TripRequirements;
 
 final class TripItineraryRules {
     private final CatalogStore catalog;
     private final ScheduleDataStore schedule;
+
+    SavedItinerary.Rules effective(SavedItinerary.Rules rules) {
+        return applyClosures(rules, schedule);
+    }
+
+    static SavedItinerary.Rules applyClosures(SavedItinerary.Rules rules, ScheduleDataStore schedule) {
+        var places = rules.attractions().stream()
+                .map(place -> place.withClosures(schedule.closures(place.id()))).toList();
+        return new SavedItinerary.Rules(rules.budgetVnd(), rules.days(), places, rules.travelLegs());
+    }
 
     TripItineraryRules(CatalogStore catalog, ScheduleDataStore schedule) {
         this.catalog = catalog;

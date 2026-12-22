@@ -42,12 +42,17 @@ class TripPrefillApiTest {
         registry.add("travelmate.demo.administrator-password", () -> "prefill-test-admin");
     }
 
+    private static final String COMPLETE = "Huế 02/06/2027 đến 02/06/2027, 800 nghìn, Ga Huế 08:00–17:00, văn hóa 5";
+
     @TestConfiguration
     static class FakeAi {
         @Bean
         @Primary
         TripRequirementsExtractor fakeExtractor() {
             return (description, options) -> switch (description) {
+                case COMPLETE -> new ExtractedTripRequirements("hue", "2027-06-02", "2027-06-02", "800000",
+                        List.of(new ExtractedTripRequirements.ExtractedDay("2027-06-02", "hue-station", "08:00", "17:00")),
+                        List.of(new ExtractedInterest("culture", 5)));
                 case "timeout" -> throw new AiPrefillException(Reason.TIMEOUT);
                 case "malformed" -> throw new AiPrefillException(Reason.INVALID_RESPONSE);
                 case "Đi Đà Nẵng hôm nào rảnh" -> new ExtractedTripRequirements("danang", null, null, null, List.of(), List.of());
@@ -55,6 +60,18 @@ class TripPrefillApiTest {
                         List.of(), List.of(new ExtractedInterest("culture", null)));
             };
         }
+    }
+
+    @Test
+    void completeRequestProposesAllFieldsWithoutPersisting() throws Exception {
+        var owner = signIn("traveler@example.test", "prefill-test-traveler");
+        var before = getTrips(owner).body();
+        var result = post(PATH, Map.of("description", COMPLETE), owner, true);
+        assertThat(result.statusCode()).isEqualTo(200);
+        var proposal = json.readTree(result.body());
+        assertThat(proposal.get("issues")).isEmpty();
+        assertThat(result.body()).contains("hue-station", "800000", "2027-06-02", "culture");
+        assertThat(getTrips(owner).body()).isEqualTo(before);
     }
 
     @Test
