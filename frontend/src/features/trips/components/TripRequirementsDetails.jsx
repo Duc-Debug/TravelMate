@@ -1,16 +1,12 @@
 import { useCallback } from 'react'
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource.js'
 import AsyncState from '../../../shared/ui/AsyncState.jsx'
-import { rankAttractions } from '../../recommendations/api/recommendationsApi.js'
+import { rankTrip } from '../../recommendations/api/recommendationsApi.js'
 import { getTripOptions, getTripRequirements } from '../api/tripRequirementsApi.js'
 import { displayDate, moneyFormat } from '../model/requirementsDates.js'
 
 function TripRecommendations({ trip, labels }) {
-  const load = useCallback((signal) => rankAttractions({
-    city: trip.cityName,
-    budgetVnd: Math.min(trip.budgetVnd, 2147483647),
-    preferences: Object.entries(trip.interests).map(([id, weight]) => ({ interest: labels.get(id) ?? id, weight })),
-  }, { signal }), [trip, labels])
+  const load = useCallback((signal) => rankTrip(trip, labels, signal), [trip, labels])
   const { status, data, retry } = useAsyncResource(load, { initialData: null })
 
   return (
