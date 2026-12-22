@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useSession } from '../features/auth/hooks/useSession.js'
 import GuestAuth from '../features/auth/components/GuestAuth.jsx'
 import Catalog from '../features/catalog/components/Catalog.jsx'
@@ -16,6 +17,17 @@ export default function App() {
     onSignedIn,
     onSignOut,
   } = useSession()
+  const [activeTab, setActiveTab] = useState('trips')
+
+  function handleSignedIn(nextSession) {
+    setActiveTab('trips')
+    onSignedIn(nextSession)
+  }
+
+  function handleSignOut() {
+    setActiveTab('trips')
+    onSignOut()
+  }
 
   return (
     <>
@@ -23,8 +35,10 @@ export default function App() {
       <AppHeader
         session={session}
         status={status}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
         logoutPending={logout.pending}
-        onSignOut={onSignOut}
+        onSignOut={handleSignOut}
       />
       <main id="main-content" className="container app-main">
         {status === 'checking' && (
@@ -37,12 +51,16 @@ export default function App() {
             className="session-message"
           />
         )}
-        {status === 'ready' && !session && <GuestAuth notice={notice} onSignedIn={onSignedIn} />}
+        {status === 'ready' && !session && <GuestAuth notice={notice} onSignedIn={handleSignedIn} />}
         {status === 'ready' && session && (
           <>
             {logout.error && <p className="alert alert-danger session-message" role="alert">{logout.error}</p>}
             {session.role === 'ADMINISTRATOR' ? <Catalog onSessionEnded={sessionEnded} /> : (
-              <TravelerWorkspace key={session.email} onSessionEnded={sessionEnded} />
+              <TravelerWorkspace
+                key={session.email}
+                activeTab={activeTab}
+                onSessionEnded={sessionEnded}
+              />
             )}
           </>
         )}
