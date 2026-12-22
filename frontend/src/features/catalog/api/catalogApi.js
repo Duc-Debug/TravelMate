@@ -23,6 +23,18 @@ export async function getOpeningHours(attractionId, signal) {
   return (await request(`/api/attractions/${encodeURIComponent(attractionId)}/opening-hours`, { signal })).json()
 }
 
+export async function getClosures(id, signal) {
+  return (await request(`/api/attractions/${encodeURIComponent(id)}/closures`, { signal })).json()
+}
+
+export async function setClosure(id, date, closed) {
+  return (await request(`/api/attractions/${encodeURIComponent(id)}/closures`, {
+    method: 'PUT',
+    headers: { ...requestHeader, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ date, closed }),
+  })).json()
+}
+
 export async function saveOpeningHours(attractionId, days) {
   return (await request(`/api/attractions/${encodeURIComponent(attractionId)}/opening-hours`, {
     method: 'PUT',

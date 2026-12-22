@@ -10,21 +10,25 @@ import vn.travelmate.application.port.in.CheckItineraryUseCase;
 import vn.travelmate.application.port.in.CurrentSessionUseCase;
 import vn.travelmate.application.port.in.SavedItineraryUseCase;
 import vn.travelmate.application.port.out.SavedTripStore;
+import vn.travelmate.application.port.out.ScheduleDataStore;
 import vn.travelmate.domain.exception.DomainException;
 import vn.travelmate.domain.model.AccountIdentity.Role;
-import vn.travelmate.domain.model.ItineraryCheck;
 import vn.travelmate.domain.model.ItineraryCheck.PlanDay;
-import vn.travelmate.domain.model.SavedItinerary;
+import vn.travelmate.domain.model.ItineraryCheck;
 import vn.travelmate.domain.model.SavedItinerary.Place;
+import vn.travelmate.domain.model.SavedItinerary;
 
 public final class SavedItineraryService implements SavedItineraryUseCase {
     private final CurrentSessionUseCase sessions;
     private final SavedTripStore trips;
+    private final ScheduleDataStore schedule;
     private final CheckItineraryUseCase checker;
 
-    public SavedItineraryService(CurrentSessionUseCase sessions, SavedTripStore trips, CheckItineraryUseCase checker) {
+    public SavedItineraryService(CurrentSessionUseCase sessions, SavedTripStore trips,
+            CheckItineraryUseCase checker, ScheduleDataStore schedule) {
         this.sessions = sessions;
         this.trips = trips;
+        this.schedule = schedule;
         this.checker = checker;
     }
 
@@ -80,7 +84,9 @@ public final class SavedItineraryService implements SavedItineraryUseCase {
     }
 
     private SavedItinerary load(String email, long tripId) {
-        return trips.findItinerary(email, tripId).orElseThrow(this::missingTrip);
+        var trip = trips.findItinerary(email, tripId).orElseThrow(this::missingTrip);
+        return new SavedItinerary(trip.tripId(), trip.title(), trip.revision(), trip.status(),
+                TripItineraryRules.applyClosures(trip.rules(), schedule), trip.plan());
     }
 
     private ItineraryCheck prepare(SavedItinerary trip, long revision, List<PlanDay> plan) {

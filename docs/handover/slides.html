@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TravelMate · Sprint 3</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#06354a;background:#f2faf8;font:clamp(18px,2.2vw,40px)/1.42 system-ui}
+section{min-height:100svh;padding:8vh 9vw 15vh;display:flex;flex-direction:column;justify-content:center;gap:3vh}
+section[hidden]{display:none}section:first-child,section:last-child{background:#07394d;color:#fff}
+h1,h2,p{margin:0}h1,h2{letter-spacing:-.04em;line-height:1.08;text-wrap:balance}h1{font-size:clamp(48px,9vw,170px)}h2{font-size:clamp(32px,4.5vw,90px)}
+small{font-size:.65em;letter-spacing:.14em;text-transform:uppercase;color:#007765;font-weight:700}
+section:first-child small,section:last-child small{color:#72ebce}
+p{max-width:52ch}strong{color:#007765;font-size:2.6em;line-height:1}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:right;border-bottom:1px solid #8dbab5;padding:.35em 0}
+th:first-child,td:first-child{text-align:left}nav{position:fixed;bottom:3vh;right:4vw;display:flex;align-items:center;gap:1em;background:#fff;color:#07394d;padding:.35em;border-radius:1em;font-size:18px}
+button{background:#075466;color:white;border:0;border-radius:50%;width:46px;height:46px;font-size:24px;cursor:pointer}button:disabled{opacity:.35}
+@media print{section[hidden],section{display:flex;break-after:page;min-height:95vh;background:white!important;color:#07394d!important}nav{display:none}small{color:#007765!important}@page{size:landscape;margin:0}}
+</style>
+</head>
+<body>
+<main>
+<section><small>Sprint 3 · Engineering demo</small><h1>TravelMate</h1><p>Planning a day in Đà Nẵng when opening hours change.</p></section>
+<section><small>01 / Traveler workflow</small><h2>Can we still visit the museum on Wednesday?</h2><p>A traveler plans two days with a 500,000 VND budget. They move the museum visit to 10 am on 2 June and confirm the itinerary.</p><p>The museum then announces a one-day closure.</p></section>
+<section><small>02 / Live demo</small><h2>The saved visit stays visible</h2><p>The administrator closes the museum for 2 June. When the traveler reopens the trip, they see a warning on the original visit.</p><p>A new plan skips the museum that day. Regular hours still apply on 1 and 3 June.</p></section>
+<section><small>03 / Architecture</small><h2>One rule serves planning and review</h2><p>SQLite stores closure dates separately from weekly hours. The Java application applies those dates when it reads a trip.</p><p>React displays the checker’s warning. Only administrators can change closures, and only the trip owner can open the private plan.</p></section>
+<section><small>04 / Twenty paired scenarios</small><h2>Broader coverage took more travel time</h2>
+<table><thead><tr><th>Measure</th><th>Baseline</th><th>TravelMate</th></tr></thead><tbody>
+<tr><td>Mean interest coverage</td><td>62.5%</td><td>70.8%</td></tr>
+<tr><td>Visits</td><td>90</td><td>98</td></tr>
+<tr><td>Travel minutes</td><td>1,350</td><td>1,455</td></tr>
+<tr><td>Empty plans</td><td>1</td><td>1</td></tr></tbody></table>
+<p>Both methods used the same inputs, ranking and checker. Neither recorded a violation.</p></section>
+<section><small>05 / Two examples</small><h2>Visit order can make room for an extra stop</h2><p>In SC-01, B closes at 10 am. The baseline schedules only A. TravelMate visits B first, then A, covering both interests.</p><p>In SC-20, every attraction is closed. Both plans are empty and infeasible even though the checker reports zero violations.</p></section>
+<section><small>06 / Local performance</small><strong>20 of 20</strong><h2>Every request finished within three seconds</h2><p>The slowest took 322 ms. The target was 19 successful requests out of 20.</p><p>Each request used 100 attractions and seven days. We ran them sequentially on one machine after three warm-up requests.</p></section>
+<section><small>07 / Release review</small><h2>What remains before handover?</h2><p>All 99 backend, 38 frontend and 21 evaluation tests passed on the working copy.</p><p>The team still needs to review the changes, verify a clean installation, confirm individual contributions and rehearse the release demo.</p></section>
+</main>
+<nav aria-label="Slides"><button aria-label="Previous slide">←</button><output aria-live="polite"></output><button aria-label="Next slide">→</button></nav>
+<script>
+const pages = [...document.querySelectorAll('section')]
+const [prev, next] = document.querySelectorAll('button')
+let current = 0
+function show(index) {
+  current = Math.max(0, Math.min(pages.length - 1, index))
+  pages.forEach((page, i) => page.hidden = i !== current)
+  document.querySelector('output').textContent = (current + 1) + ' / ' + pages.length
+  prev.disabled = current === 0
+  next.disabled = current === pages.length - 1
+  window.scrollTo(0, 0)
+}
+prev.onclick = () => show(current - 1)
+next.onclick = () => show(current + 1)
+document.addEventListener('keydown', event => {
+  if (event.key === 'ArrowRight') show(current + 1)
+  if (event.key === 'ArrowLeft') show(current - 1)
+  if (event.key === 'Home') show(0)
+  if (event.key === 'End') show(pages.length - 1)
+})
+show(0)
+</script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+[
+  {
+    "date": "2027-06-01",
+    "closed": false,
+    "bl": [
+      {
+        "date": "2027-06-01",
+        "attractionIds": [
+          "A"
+        ]
+      }
+    ],
+    "tm": [
+      {
+        "date": "2027-06-01",
+        "attractionIds": [
+          "A"
+        ]
+      }
+    ]
+  },
+  {
+    "date": "2027-06-02",
+    "closed": false,
+    "bl": [
+      {
+        "date": "2027-06-02",
+        "attractionIds": [
+          "A"
+        ]
+      }
+    ],
+    "tm": [
+      {
+        "date": "2027-06-02",
+        "attractionIds": [
+          "A"
+        ]
+      }
+    ]
+  },
+  {
+    "date": "2027-06-02",
+    "closed": true,
+    "bl": [
+      {
+        "date": "2027-06-02",
+        "attractionIds": []
+      }
+    ],
+    "tm": [
+      {
+        "date": "2027-06-02",
+        "attractionIds": []
+      }
+    ]
+  },
+  {
+    "date": "2027-06-03",
+    "closed": false,
+    "bl": [
+      {
+        "date": "2027-06-03",
+        "attractionIds": [
+          "A"
+        ]
+      }
+    ],
+    "tm": [
+      {
+        "date": "2027-06-03",
+        "attractionIds": [
+          "A"
+        ]
+      }
+    ]
+  }
+]

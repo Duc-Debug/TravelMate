@@ -2,6 +2,7 @@ package vn.travelmate.adapter.in.web.controller;
 
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import org.springframework.http.CacheControl;
@@ -19,13 +20,13 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.travelmate.adapter.in.web.exception.SessionApiException;
 import vn.travelmate.adapter.in.web.validation.WriteRequestValidator;
-import vn.travelmate.application.port.in.ManageScheduleDataUseCase;
 import vn.travelmate.application.port.in.ManageScheduleDataUseCase.CityTravelLegs;
+import vn.travelmate.application.port.in.ManageScheduleDataUseCase;
 import vn.travelmate.domain.model.DayOpeningSchedule;
 import vn.travelmate.domain.model.OpeningWindow;
 import vn.travelmate.domain.model.StartPoint;
-import vn.travelmate.domain.model.TravelLeg;
 import vn.travelmate.domain.model.TravelLeg.FromKind;
+import vn.travelmate.domain.model.TravelLeg;
 
 @RestController
 @RequestMapping("/api")
@@ -34,6 +35,25 @@ public class ScheduleDataController {
 
     public ScheduleDataController(ManageScheduleDataUseCase scheduleData) {
         this.scheduleData = scheduleData;
+    }
+
+    public record ClosureRequest(LocalDate date, Boolean closed) {}
+
+    @GetMapping("/attractions/{id}/closures")
+    public ResponseEntity<List<LocalDate>> closures(@PathVariable String id) {
+        return ok(scheduleData.closures(id));
+    }
+
+    @PutMapping(path = "/attractions/{id}/closures", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<List<LocalDate>> setClosure(
+            @RequestHeader(name = WriteRequestValidator.HEADER, required = false) String header,
+            @PathVariable String id, @RequestBody ClosureRequest request) {
+        WriteRequestValidator.requireHeader(header);
+        if (request == null || request.date() == null || request.closed() == null) {
+            throw SessionApiException.invalidField("date", "Hãy chọn ngày và trạng thái đóng cửa.");
+        }
+        scheduleData.setClosure(id, request.date(), request.closed());
+        return closures(id);
     }
 
     @GetMapping("/attractions/{id}/opening-hours")

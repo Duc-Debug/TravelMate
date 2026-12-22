@@ -1,0 +1,1133 @@
+{
+  "complete": true,
+  "expectedPairs": 20,
+  "completedPairs": 20,
+  "missingScenarios": [],
+  "invalidPairs": [],
+  "scenarios": [
+    {
+      "scenarioId": "SC-01",
+      "bl": {
+        "scenarioId": "SC-01",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 1,
+        "travelMinutes": 15,
+        "preferenceCoverage": 0.5,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "A"
+            ]
+          }
+        ]
+      },
+      "tm": {
+        "scenarioId": "SC-01",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 2,
+        "travelMinutes": 30,
+        "preferenceCoverage": 1,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "B",
+              "A"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenarioId": "SC-02",
+      "bl": {
+        "scenarioId": "SC-02",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 5,
+        "travelMinutes": 75,
+        "preferenceCoverage": 1,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "A",
+              "C",
+              "B",
+              "E",
+              "D"
+            ]
+          }
+        ]
+      },
+      "tm": {
+        "scenarioId": "SC-02",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 5,
+        "travelMinutes": 75,
+        "preferenceCoverage": 1,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "D",
+              "E",
+              "B",
+              "C",
+              "A"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenarioId": "SC-03",
+      "bl": {
+        "scenarioId": "SC-03",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 2,
+        "travelMinutes": 30,
+        "preferenceCoverage": 0.3333333333333333,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "A",
+              "F"
+            ]
+          }
+        ]
+      },
+      "tm": {
+        "scenarioId": "SC-03",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 2,
+        "travelMinutes": 30,
+        "preferenceCoverage": 0.3333333333333333,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "F",
+              "A"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenarioId": "SC-04",
+      "bl": {
+        "scenarioId": "SC-04",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 2,
+        "travelMinutes": 30,
+        "preferenceCoverage": 1,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "A",
+              "B"
+            ]
+          }
+        ]
+      },
+      "tm": {
+        "scenarioId": "SC-04",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 2,
+        "travelMinutes": 30,
+        "preferenceCoverage": 1,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "B",
+              "A"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenarioId": "SC-05",
+      "bl": {
+        "scenarioId": "SC-05",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 2,
+        "travelMinutes": 30,
+        "preferenceCoverage": 1,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "A",
+              "B"
+            ]
+          }
+        ]
+      },
+      "tm": {
+        "scenarioId": "SC-05",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 2,
+        "travelMinutes": 30,
+        "preferenceCoverage": 1,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "B",
+              "A"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenarioId": "SC-06",
+      "bl": {
+        "scenarioId": "SC-06",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 1,
+        "travelMinutes": 15,
+        "preferenceCoverage": 0.5,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "A"
+            ]
+          }
+        ]
+      },
+      "tm": {
+        "scenarioId": "SC-06",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 1,
+        "travelMinutes": 15,
+        "preferenceCoverage": 0.5,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "A"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenarioId": "SC-07",
+      "bl": {
+        "scenarioId": "SC-07",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 3,
+        "travelMinutes": 45,
+        "preferenceCoverage": 0.5,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "A",
+              "F",
+              "C"
+            ]
+          }
+        ]
+      },
+      "tm": {
+        "scenarioId": "SC-07",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 7,
+        "travelMinutes": 105,
+        "preferenceCoverage": 1,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "J",
+              "E",
+              "I",
+              "D",
+              "C",
+              "F",
+              "A"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenarioId": "SC-08",
+      "bl": {
+        "scenarioId": "SC-08",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 1,
+        "travelMinutes": 15,
+        "preferenceCoverage": 0.5,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "B"
+            ]
+          }
+        ]
+      },
+      "tm": {
+        "scenarioId": "SC-08",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 1,
+        "travelMinutes": 15,
+        "preferenceCoverage": 0.5,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "B"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenarioId": "SC-09",
+      "bl": {
+        "scenarioId": "SC-09",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 4,
+        "travelMinutes": 60,
+        "preferenceCoverage": 0.6666666666666666,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "B"
+            ]
+          },
+          {
+            "date": "2027-06-08",
+            "attractionIds": [
+              "G",
+              "L",
+              "A"
+            ]
+          }
+        ]
+      },
+      "tm": {
+        "scenarioId": "SC-09",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 4,
+        "travelMinutes": 60,
+        "preferenceCoverage": 0.6666666666666666,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "B"
+            ]
+          },
+          {
+            "date": "2027-06-08",
+            "attractionIds": [
+              "A",
+              "L",
+              "G"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenarioId": "SC-10",
+      "bl": {
+        "scenarioId": "SC-10",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 5,
+        "travelMinutes": 75,
+        "preferenceCoverage": 0.5,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "A",
+              "F",
+              "K",
+              "C",
+              "H"
+            ]
+          }
+        ]
+      },
+      "tm": {
+        "scenarioId": "SC-10",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 5,
+        "travelMinutes": 75,
+        "preferenceCoverage": 0.5,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "H",
+              "C",
+              "K",
+              "F",
+              "A"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenarioId": "SC-11",
+      "bl": {
+        "scenarioId": "SC-11",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 4,
+        "travelMinutes": 60,
+        "preferenceCoverage": 0.3333333333333333,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "A",
+              "F",
+              "K",
+              "P"
+            ]
+          }
+        ]
+      },
+      "tm": {
+        "scenarioId": "SC-11",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 7,
+        "travelMinutes": 105,
+        "preferenceCoverage": 1,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "B",
+              "I",
+              "D",
+              "P",
+              "K",
+              "F",
+              "A"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenarioId": "SC-12",
+      "bl": {
+        "scenarioId": "SC-12",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 10,
+        "travelMinutes": 150,
+        "preferenceCoverage": 1,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "D",
+              "I",
+              "N",
+              "F",
+              "K",
+              "H",
+              "E"
+            ]
+          },
+          {
+            "date": "2027-06-08",
+            "attractionIds": [
+              "A",
+              "C",
+              "J"
+            ]
+          }
+        ]
+      },
+      "tm": {
+        "scenarioId": "SC-12",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 10,
+        "travelMinutes": 150,
+        "preferenceCoverage": 1,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "E",
+              "H",
+              "K",
+              "F",
+              "N",
+              "I",
+              "D"
+            ]
+          },
+          {
+            "date": "2027-06-08",
+            "attractionIds": [
+              "J",
+              "C",
+              "A"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenarioId": "SC-13",
+      "bl": {
+        "scenarioId": "SC-13",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 2,
+        "travelMinutes": 30,
+        "preferenceCoverage": 0.3333333333333333,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "A",
+              "F"
+            ]
+          }
+        ]
+      },
+      "tm": {
+        "scenarioId": "SC-13",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 2,
+        "travelMinutes": 30,
+        "preferenceCoverage": 0.3333333333333333,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "F",
+              "A"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenarioId": "SC-14",
+      "bl": {
+        "scenarioId": "SC-14",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 3,
+        "travelMinutes": 45,
+        "preferenceCoverage": 0.3333333333333333,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "B",
+              "G",
+              "E"
+            ]
+          }
+        ]
+      },
+      "tm": {
+        "scenarioId": "SC-14",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 3,
+        "travelMinutes": 45,
+        "preferenceCoverage": 0.3333333333333333,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "E",
+              "G",
+              "B"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenarioId": "SC-15",
+      "bl": {
+        "scenarioId": "SC-15",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 5,
+        "travelMinutes": 75,
+        "preferenceCoverage": 1,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "A",
+              "B",
+              "C",
+              "D",
+              "E"
+            ]
+          }
+        ]
+      },
+      "tm": {
+        "scenarioId": "SC-15",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 5,
+        "travelMinutes": 75,
+        "preferenceCoverage": 1,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "E",
+              "D",
+              "C",
+              "B",
+              "A"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenarioId": "SC-16",
+      "bl": {
+        "scenarioId": "SC-16",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 6,
+        "travelMinutes": 90,
+        "preferenceCoverage": 0.5,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "A",
+              "F",
+              "K",
+              "C",
+              "H",
+              "E"
+            ]
+          }
+        ]
+      },
+      "tm": {
+        "scenarioId": "SC-16",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 6,
+        "travelMinutes": 90,
+        "preferenceCoverage": 0.5,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "E",
+              "H",
+              "C",
+              "K",
+              "F",
+              "A"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenarioId": "SC-17",
+      "bl": {
+        "scenarioId": "SC-17",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 7,
+        "travelMinutes": 105,
+        "preferenceCoverage": 1,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "D",
+              "I",
+              "N",
+              "B",
+              "G",
+              "L",
+              "A"
+            ]
+          }
+        ]
+      },
+      "tm": {
+        "scenarioId": "SC-17",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 7,
+        "travelMinutes": 90,
+        "preferenceCoverage": 1,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "B",
+              "A",
+              "L",
+              "G",
+              "N",
+              "I",
+              "D"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenarioId": "SC-18",
+      "bl": {
+        "scenarioId": "SC-18",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 6,
+        "travelMinutes": 90,
+        "preferenceCoverage": 0.5,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "A",
+              "F",
+              "K",
+              "P",
+              "C",
+              "D"
+            ]
+          },
+          {
+            "date": "2027-06-08",
+            "attractionIds": []
+          },
+          {
+            "date": "2027-06-09",
+            "attractionIds": []
+          }
+        ]
+      },
+      "tm": {
+        "scenarioId": "SC-18",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 6,
+        "travelMinutes": 90,
+        "preferenceCoverage": 0.5,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "D",
+              "C",
+              "P",
+              "K",
+              "F",
+              "A"
+            ]
+          },
+          {
+            "date": "2027-06-08",
+            "attractionIds": []
+          },
+          {
+            "date": "2027-06-09",
+            "attractionIds": []
+          }
+        ]
+      }
+    },
+    {
+      "scenarioId": "SC-19",
+      "bl": {
+        "scenarioId": "SC-19",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 21,
+        "travelMinutes": 315,
+        "preferenceCoverage": 1,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "E",
+              "J",
+              "O"
+            ]
+          },
+          {
+            "date": "2027-06-08",
+            "attractionIds": [
+              "T",
+              "Y",
+              "D"
+            ]
+          },
+          {
+            "date": "2027-06-09",
+            "attractionIds": [
+              "I",
+              "N",
+              "S"
+            ]
+          },
+          {
+            "date": "2027-06-10",
+            "attractionIds": [
+              "X",
+              "B",
+              "G"
+            ]
+          },
+          {
+            "date": "2027-06-11",
+            "attractionIds": [
+              "L",
+              "Q",
+              "V"
+            ]
+          },
+          {
+            "date": "2027-06-12",
+            "attractionIds": [
+              "A",
+              "F",
+              "K"
+            ]
+          },
+          {
+            "date": "2027-06-13",
+            "attractionIds": [
+              "P",
+              "U",
+              "C"
+            ]
+          }
+        ]
+      },
+      "tm": {
+        "scenarioId": "SC-19",
+        "fixtureVersion": 1,
+        "empty": false,
+        "feasible": true,
+        "visitCount": 21,
+        "travelMinutes": 315,
+        "preferenceCoverage": 1,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": [
+              "O",
+              "J",
+              "E"
+            ]
+          },
+          {
+            "date": "2027-06-08",
+            "attractionIds": [
+              "D",
+              "Y",
+              "T"
+            ]
+          },
+          {
+            "date": "2027-06-09",
+            "attractionIds": [
+              "S",
+              "N",
+              "I"
+            ]
+          },
+          {
+            "date": "2027-06-10",
+            "attractionIds": [
+              "G",
+              "B",
+              "X"
+            ]
+          },
+          {
+            "date": "2027-06-11",
+            "attractionIds": [
+              "V",
+              "Q",
+              "L"
+            ]
+          },
+          {
+            "date": "2027-06-12",
+            "attractionIds": [
+              "K",
+              "F",
+              "A"
+            ]
+          },
+          {
+            "date": "2027-06-13",
+            "attractionIds": [
+              "C",
+              "U",
+              "P"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "scenarioId": "SC-20",
+      "bl": {
+        "scenarioId": "SC-20",
+        "fixtureVersion": 1,
+        "empty": true,
+        "feasible": false,
+        "visitCount": 0,
+        "travelMinutes": 0,
+        "preferenceCoverage": 0,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": []
+          }
+        ]
+      },
+      "tm": {
+        "scenarioId": "SC-20",
+        "fixtureVersion": 1,
+        "empty": true,
+        "feasible": false,
+        "visitCount": 0,
+        "travelMinutes": 0,
+        "preferenceCoverage": 0,
+        "violationCount": 0,
+        "violationsByType": {},
+        "violations": [],
+        "plan": [
+          {
+            "date": "2027-06-07",
+            "attractionIds": []
+          }
+        ]
+      }
+    }
+  ],
+  "aggregates": {
+    "bl": {
+      "count": 20,
+      "totalViolations": 0,
+      "violationsByType": {},
+      "averageCoverage": 0.625,
+      "totalVisits": 90,
+      "totalTravelMinutes": 1350,
+      "feasibleCount": 19,
+      "emptyCount": 1
+    },
+    "tm": {
+      "count": 20,
+      "totalViolations": 0,
+      "violationsByType": {},
+      "averageCoverage": 0.7083333333333334,
+      "totalVisits": 98,
+      "totalTravelMinutes": 1455,
+      "feasibleCount": 19,
+      "emptyCount": 1
+    }
+  }
+}

@@ -82,6 +82,7 @@ Khi khởi động, SQLite tạo bảng `saved_trip_itineraries` bổ sung cho c
 | POST | `/api/cities`, `/api/attractions` | Thêm thành phố hoặc điểm, trả `201` |
 | PUT | `/api/cities/{id}`, `/api/attractions/{id}` | Sửa thành phố hoặc điểm, trả `200` |
 | PATCH | `/api/cities/{id}`, `/api/attractions/{id}` | Ngừng sử dụng với `{"active":false}`, trả `204` |
+| GET, PUT | `/api/attractions/{id}/closures` | Xem danh sách ngày nghỉ riêng. Quản trị viên gửi `{"date":"2027-06-02","closed":true}` cùng `X-TravelMate-Request: 1`. Gửi `false` để bỏ ngoại lệ. Trả danh sách ngày ISO tăng dần. |
 | GET, PUT | `/api/attractions/{id}/opening-hours` | Đọc và cập nhật nhiều khung giờ mở cửa theo thứ hoặc ngày nghỉ |
 | GET, POST | `/api/cities/{cityId}/start-points` | Đọc và thêm điểm xuất phát thuộc thành phố (`201` khi tạo) |
 | GET, PUT | `/api/cities/{cityId}/travel-legs` | Đọc và cập nhật chặng di chuyển có hướng (phân biệt thiếu chặng với `0` phút) |
@@ -194,3 +195,9 @@ git commit -m "chore: scaffold TravelMate Java and React"
 git remote add origin https://github.com/YOUR-ORG/travelmate.git
 git push -u origin main
 ```
+
+## Bảo trì và nghiệm thu Sprint 3
+
+Khi khởi động, SQLite tạo thêm bảng `attraction_closures` nếu chưa có. Sao lưu SQLite khi ứng dụng đã dừng trước khi nâng cấp. Bản cũ bỏ qua ngoại lệ nên cần khôi phục đúng bản sao và mã tương ứng nếu quay lại trước CR-01.
+
+Trong danh mục, chọn điểm và thêm ngày nghỉ riêng. Khách mở lại chuyến để nhận giờ hiệu lực. Lượt đã lưu vẫn còn và bộ kiểm tra báo ngoài giờ mở cửa. Xem [hồ sơ CR và kiểm thử](docs/verification-sprint-3.md), [báo cáo](docs/handover/report.md) và [kịch bản demo](docs/handover/demo.md).

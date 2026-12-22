@@ -1,0 +1,154 @@
+{
+  "os": "win32 10.0.26300",
+  "cpu": "AMD Ryzen 5 7535HS with Radeon Graphics        ",
+  "ramBytes": 7863046144,
+  "node": "v24.19.0",
+  "baseUrl": "http://localhost:18093",
+  "attractions": 100,
+  "days": 7,
+  "sha256": "6cc123998ca91b5231159f6947fe585e527379474ce3d55e51ab4165c52255f4",
+  "warmup": [
+    {
+      "run": -2,
+      "ms": 397.9117,
+      "valid": true,
+      "visits": 49
+    },
+    {
+      "run": -1,
+      "ms": 309.7622,
+      "valid": true,
+      "visits": 49
+    },
+    {
+      "run": 0,
+      "ms": 364.6393999999999,
+      "valid": true,
+      "visits": 49
+    }
+  ],
+  "runs": [
+    {
+      "run": 1,
+      "ms": 321.9034999999999,
+      "valid": true,
+      "visits": 49
+    },
+    {
+      "run": 2,
+      "ms": 289.08850000000007,
+      "valid": true,
+      "visits": 49
+    },
+    {
+      "run": 3,
+      "ms": 292.34730000000013,
+      "valid": true,
+      "visits": 49
+    },
+    {
+      "run": 4,
+      "ms": 317.54989999999975,
+      "valid": true,
+      "visits": 49
+    },
+    {
+      "run": 5,
+      "ms": 290.0472,
+      "valid": true,
+      "visits": 49
+    },
+    {
+      "run": 6,
+      "ms": 304.47760000000017,
+      "valid": true,
+      "visits": 49
+    },
+    {
+      "run": 7,
+      "ms": 297.4483,
+      "valid": true,
+      "visits": 49
+    },
+    {
+      "run": 8,
+      "ms": 266.60379999999986,
+      "valid": true,
+      "visits": 49
+    },
+    {
+      "run": 9,
+      "ms": 290.97199999999975,
+      "valid": true,
+      "visits": 49
+    },
+    {
+      "run": 10,
+      "ms": 272.5526,
+      "valid": true,
+      "visits": 49
+    },
+    {
+      "run": 11,
+      "ms": 287.28020000000015,
+      "valid": true,
+      "visits": 49
+    },
+    {
+      "run": 12,
+      "ms": 273.73189999999977,
+      "valid": true,
+      "visits": 49
+    },
+    {
+      "run": 13,
+      "ms": 277.97059999999965,
+      "valid": true,
+      "visits": 49
+    },
+    {
+      "run": 14,
+      "ms": 271.6073000000006,
+      "valid": true,
+      "visits": 49
+    },
+    {
+      "run": 15,
+      "ms": 286.54369999999926,
+      "valid": true,
+      "visits": 49
+    },
+    {
+      "run": 16,
+      "ms": 269.65589999999975,
+      "valid": true,
+      "visits": 49
+    },
+    {
+      "run": 17,
+      "ms": 273.66379999999936,
+      "valid": true,
+      "visits": 49
+    },
+    {
+      "run": 18,
+      "ms": 268.0524999999998,
+      "valid": true,
+      "visits": 49
+    },
+    {
+      "run": 19,
+      "ms": 270.5091999999995,
+      "valid": true,
+      "visits": 49
+    },
+    {
+      "run": 20,
+      "ms": 266.1804999999995,
+      "valid": true,
+      "visits": 49
+    }
+  ],
+  "withinLimit": 20,
+  "passed": true
+}

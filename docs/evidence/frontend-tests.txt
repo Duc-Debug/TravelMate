@@ -1,0 +1,46 @@
+✔ loads, adds and removes a calendar date without timezone conversion (32.6359ms)
+✔ keeps a permission error and names the affected attraction in saved plans (1.0655ms)
+✔ posts edited visits to US-06 and returns backend violations (124.2826ms)
+✔ opens a saved itinerary and saves a new revision as a marked PUT (1.4877ms)
+✔ keeps HTTP and malformed response failures separate from a feasible result (10.4844ms)
+✔ posts ranked attractions to US-07 generate endpoint and returns scheduled days (1.3007ms)
+✔ posts revision to US-10 confirm endpoint with request header (0.6937ms)
+✔ previews ranked visits at the saved budget without changing or writing the previous plan (21.9897ms)
+✔ keeps the draft on changed revision (3.0993ms)
+✔ keeps the draft on wrong trip (1.4227ms)
+✔ keeps the draft on no matches (1.3419ms)
+✔ keeps the draft on no visits (2.7456ms)
+✔ keeps the draft on generation error (5.2503ms)
+✔ keeps the draft on invalid result (1.4663ms)
+✔ keeps the draft on draft violation (1.3258ms)
+✔ keeps the draft on access denied (0.8884ms)
+✔ parseTimeToMinutes parses valid HH:mm and rejects invalid strings (4.9401ms)
+✔ findTravelMinutes distinguishes 0-minute legs from missing directed legs (0.4053ms)
+✔ US-09-AC1: summarizes daily visit count, travel, wait, visit minutes, and remaining budget (5.1584ms)
+✔ US-09-AC2: reports over-budget amount and clarifies cost scope as attraction fees only (0.8926ms)
+✔ treats exact budget and zero budget with free visits as within budget (0.5138ms)
+✔ sums costs across multiple days and updates when visit order changes (0.3854ms)
+✔ tracks missing travel legs and incomplete visit times without producing NaN (0.3199ms)
+✔ moves a visit once, keeps its start time and appends it after the existing destination visits (2.8839ms)
+✔ recalculates both day totals using the new start point and directed legs (1.3137ms)
+✔ ignores same-day moves, unknown visits and dates outside the trip (0.8592ms)
+✔ clears timing metadata that refers to the old generated schedule (0.4883ms)
+✔ requests a proposal without posting to the create trip endpoint (55.9367ms)
+✔ rejects malformed proposal and propagates API errors (6.1797ms)
+✔ sends all daily requirements with zero budget and opens the saved trip by ID (45.6807ms)
+✔ preserves exact field errors and the submitted values after an invalid request (1.6038ms)
+✔ returns departure points grouped by configured city (1.0248ms)
+✔ requires explicit consent after the server reports removed visits (2.1289ms)
+✔ applies only selected valid AI values and preserves other manually entered fields (4.8587ms)
+✔ accepts zero budget and removes incompatible departure point when city changes (0.308ms)
+✔ maps existing and proposed daily fields by calendar date when dates change (0.257ms)
+✔ describeTripStatus maps CONFIRMED, DRAFT, and SUMMARY states (1.7586ms)
+✔ describeTripStatus falls back using editable flag when status is missing (0.4713ms)
+ℹ tests 38
+ℹ suites 0
+ℹ pass 38
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 420.4275

@@ -4,8 +4,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import vn.travelmate.application.exception.AccessException;
 import vn.travelmate.application.exception.AccessException.Reason;
+import vn.travelmate.application.exception.AccessException;
 import vn.travelmate.application.exception.ApplicationException;
 import vn.travelmate.application.port.in.CheckItineraryUseCase;
 import vn.travelmate.application.port.in.CurrentSessionUseCase;
@@ -19,8 +19,8 @@ import vn.travelmate.domain.exception.InvalidTripRequirements;
 import vn.travelmate.domain.model.AccountIdentity.Role;
 import vn.travelmate.domain.model.ItineraryCheck.PlanDay;
 import vn.travelmate.domain.model.SavedItinerary;
-import vn.travelmate.domain.model.SavedTripRequirements;
 import vn.travelmate.domain.model.SavedTripRequirements.Summary;
+import vn.travelmate.domain.model.SavedTripRequirements;
 import vn.travelmate.domain.model.TripPlanningOptions;
 import vn.travelmate.domain.model.TripRequirements;
 
@@ -80,7 +80,7 @@ public final class TripRequirementsService implements TripRequirementsUseCase {
                 .orElseThrow(TripRequirementsService::stale);
         if (draft != null && !java.util.Objects.equals(revision, draft.revision())) throw stale();
         if (draft != null && current.requirements().equals(requirements)) {
-            return new UpdateResult(current, checker.check(draft.rules().forPlan(draft.plan())));
+            return new UpdateResult(current, checker.check(itineraryRules.effective(draft.rules()).forPlan(draft.plan())));
         }
         var rules = itineraryRules.build(requirements, draft == null ? List.of() : draft.rules().attractions());
         var oldPlan = draft == null ? List.<PlanDay>of() : draft.plan();
@@ -91,7 +91,7 @@ public final class TripRequirementsService implements TripRequirementsUseCase {
             throw new ApplicationException("VISITS_WOULD_BE_REMOVED",
                     "Thay đổi ngày sẽ xóa " + removed + " lượt tham quan. Bạn có muốn tiếp tục?");
         }
-        var violations = checker.check(rules.forPlan(kept));
+        var violations = checker.check(itineraryRules.effective(rules).forPlan(kept));
         if (!store.update(owner, current, requirements, rules, kept, SavedItineraryService.summarize(rules, kept))) {
             throw stale();
         }

@@ -1,6 +1,7 @@
 package vn.travelmate.domain.model;
 
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -24,7 +25,15 @@ public record SavedItinerary(long tripId, String title, long revision, Status st
         }
     }
 
-    public record Place(String id, String name, AttractionRules rules) {}
+    public record Place(String id, String name, AttractionRules rules) {
+        public Place withClosures(List<LocalDate> dates) {
+            if (dates.isEmpty()) return this;
+            var windows = new HashMap<>(rules.openingWindows());
+            dates.forEach(date -> windows.computeIfPresent(date, (key, value) -> List.of()));
+            return new Place(id, name, new AttractionRules(rules.active(), rules.visitMinutes(),
+                    rules.feeVnd(), Map.copyOf(windows)));
+        }
+    }
 
     public record TravelLeg(String from, String to, int minutes) {}
 }
