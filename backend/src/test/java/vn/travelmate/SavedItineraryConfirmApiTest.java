@@ -100,9 +100,11 @@ class SavedItineraryConfirmApiTest {
     void tripListReflectsItineraryStatusAndIsolatesAccounts() throws Exception {
         String travelerCookie = signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD);
         var beforeConfirm = JSON.readTree(get("/api/trips", travelerCookie).body());
-        assertThat(beforeConfirm).hasSize(1);
+        assertThat(beforeConfirm).hasSize(2);
+        assertThat(beforeConfirm.get(0).get("id").asLong()).isEqualTo(1L);
         assertThat(beforeConfirm.get(0).get("status").asText()).isEqualTo("DRAFT");
         assertThat(beforeConfirm.get(0).get("editable").asBoolean()).isTrue();
+        assertThat(beforeConfirm.get(1).get("status").asText()).isEqualTo("DRAFT");
 
         long rev = JSON.readTree(get("/api/trips/1/itinerary", travelerCookie).body()).get("revision").asLong();
         var prepared = put("/api/trips/1/itinerary", """
@@ -128,8 +130,9 @@ class SavedItineraryConfirmApiTest {
 
         String reSignedTraveler = signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD);
         var reopenedList = JSON.readTree(get("/api/trips", reSignedTraveler).body());
-        assertThat(reopenedList).hasSize(1);
+        assertThat(reopenedList).hasSize(2);
         assertThat(reopenedList.get(0).get("status").asText()).isEqualTo("CONFIRMED");
+        assertThat(reopenedList.get(1).get("status").asText()).isEqualTo("DRAFT");
     }
 
     private String signIn(String email, String password) throws Exception {

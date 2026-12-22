@@ -4,7 +4,7 @@ import java.time.LocalDate;
 import java.util.Map;
 
 public record SavedTripRequirements(long id, String cityName, TripRequirements requirements,
-                                    Map<String, String> departurePointNames) {
+                                    Map<String, String> departurePointNames, Long itineraryId, Long itineraryRevision) {
     public SavedTripRequirements {
         departurePointNames = Map.copyOf(departurePointNames);
     }

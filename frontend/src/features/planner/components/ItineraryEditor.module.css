@@ -227,8 +227,17 @@
   justify-self: start;
 }
 
+.preview {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(20rem, 1fr);
+  align-items: start;
+  gap: var(--space-5);
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 64rem) {
-  .layout {
+  .layout,
+  .preview {
     grid-template-columns: minmax(0, 1fr);
   }
 }

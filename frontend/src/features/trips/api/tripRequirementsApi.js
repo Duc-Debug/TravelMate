@@ -21,3 +21,11 @@ export async function listTripRequirements(signal) {
 export async function getTripRequirements(id, signal) {
   return (await request(path + '/' + encodeURIComponent(id), { signal })).json()
 }
+
+export async function updateTripRequirements(id, revision, requirements, allowVisitRemoval = false) {
+  return (await request(path + '/' + encodeURIComponent(id), {
+    method: 'PUT',
+    headers: { ...requestHeader, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ revision, requirements, allowVisitRemoval }),
+  })).json()
+}
