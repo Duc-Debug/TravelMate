@@ -819,6 +819,97 @@ class SessionApiTest {
         assertThat(get(resource, newSession).body()).contains("\"endDate\":\"2027-06-05\"");
     }
 
+    @Test
+    void previewsUpdatedPreferencesAndReplacesOnlyAfterExplicitSave() throws Exception {
+        String owner = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        String admin = cookie(signIn(ADMIN_EMAIL, ADMIN_PASSWORD));
+        String cityId = idOf(write("POST", "/api/cities", admin, "{\"name\":\"Preview test city\"}"));
+        String cityPath = "/api/cities/" + cityId;
+        String station = idOf(write("POST", cityPath + "/start-points", admin, "{\"name\":\"Preview station\"}"));
+        String airport = idOf(write("POST", cityPath + "/start-points", admin, "{\"name\":\"Preview airport\"}"));
+        String attraction = """
+                {"cityId":"%s","name":"%s","interestId":"%s","visitMinutes":60,"estimatedCostVnd":%d}
+                """;
+        String museum = idOf(write("POST", "/api/attractions", admin,
+                attraction.formatted(cityId, "Preview museum", "culture", 50000)));
+        String beach = idOf(write("POST", "/api/attractions", admin,
+                attraction.formatted(cityId, "Preview beach", "nature", 0)));
+        String hours = """
+                {"days":[{"dayOfWeek":"SUNDAY","windows":[{"openTime":"08:00","closeTime":"17:00"}]}]}
+                """;
+        assertThat(put("/api/attractions/" + museum + "/opening-hours", admin, hours).statusCode()).isEqualTo(200);
+        assertThat(put("/api/attractions/" + beach + "/opening-hours", admin, hours).statusCode()).isEqualTo(200);
+        assertThat(put(cityPath + "/travel-legs", admin, """
+                {"legs":[{"fromKind":"START_POINT","fromId":"%s","toAttractionId":"%s","minutes":15},
+                         {"fromKind":"START_POINT","fromId":"%s","toAttractionId":"%s","minutes":20},
+                         {"fromKind":"START_POINT","fromId":"%s","toAttractionId":"%s","minutes":15}]}
+                """.formatted(station, museum, airport, beach, airport, museum)).statusCode()).isEqualTo(200);
+        String requirements = """
+                {"cityId":"%s","startDate":"2027-06-06","endDate":"2027-06-06","budgetVnd":100000,
+                 "interests":{"culture":5},"days":[{"date":"2027-06-06","departurePointId":"%s",
+                 "startTime":"08:30","endTime":"10:00"}]}
+                """.formatted(cityId, station);
+        var created = postRequirements(owner, requirements);
+        assertThat(created.statusCode()).isEqualTo(201);
+        String resource = created.headers().firstValue("Location").orElseThrow();
+        var mapper = new tools.jackson.databind.ObjectMapper();
+        long tripId = mapper.readTree(get(resource, owner).body()).path("itineraryId").asLong();
+        String draft = "/api/trips/" + tripId + "/itinerary";
+        var plan = """
+                {"revision":%d,"plan":[{"date":"2027-06-06","visits":[{"attractionId":"%s","start":"%s"}]}]}
+                """;
+        assertThat(put(draft, owner, plan.formatted(0, museum, "08:45")).statusCode()).isEqualTo(200);
+        var updated = requirements.replace("culture", "nature").replace(station, airport)
+                .replace("08:30", "09:00").replace("10:00", "10:30");
+        assertThat(put(resource, owner, "{\"revision\":1,\"requirements\":" + updated + "}").statusCode()).isEqualTo(200);
+        String previous = get(draft, owner).body();
+        assertThat(previous).contains("\"revision\":2", "\"attractionId\":\"" + museum + "\"");
+
+        String previewBody = "{\"revision\":2}";
+        assertThat(write("POST", draft + "/preview", null, previewBody).statusCode()).isEqualTo(401);
+        assertThat(write("POST", draft + "/preview", admin, previewBody).statusCode()).isEqualTo(404);
+        assertThat(write("POST", draft + "/preview", owner, "{\"revision\":1}").statusCode()).isEqualTo(409);
+        var preview = write("POST", draft + "/preview", owner, previewBody);
+        assertThat(preview.statusCode()).as(preview.body()).isEqualTo(200);
+        var generated = mapper.readTree(preview.body());
+        assertThat(generated.path("canConfirm").asBoolean()).isTrue();
+        assertThat(generated.path("totalCostVnd").asLong()).isZero();
+        assertThat(generated.path("totalTravelMinutes").asInt()).isEqualTo(20);
+        assertThat(generated.path("days").path(0).path("visits").size()).isEqualTo(1);
+        assertThat(generated.path("days").path(0).path("visits").path(0).path("attractionId").asText()).isEqualTo(beach);
+        assertThat(generated.path("days").path(0).path("visits").path(0).path("start").asText()).startsWith("09:20");
+        assertThat(get(draft, owner).body()).isEqualTo(previous);
+
+        String replacement = plan.formatted(2, beach, "09:20");
+        var emptyReplace = put(draft + "/replace", owner, "{\"revision\":2,\"plan\":[]}");
+        assertThat(emptyReplace.statusCode()).isEqualTo(400);
+        assertThat(emptyReplace.body()).contains("EMPTY_ITINERARY");
+        var invalidReplace = put(draft + "/replace", owner, replacement.replace("09:20", "08:45"));
+        assertThat(invalidReplace.statusCode()).isEqualTo(400);
+        assertThat(invalidReplace.body()).contains("ITINERARY_HAS_VIOLATIONS");
+        assertThat(writeItinerary(draft + "/replace", "PUT", owner, replacement, false).statusCode()).isEqualTo(403);
+        assertThat(put(draft + "/replace", admin, replacement).statusCode()).isEqualTo(404);
+        assertThat(get(draft, owner).body()).isEqualTo(previous);
+
+        var result = put(draft + "/replace", owner, replacement);
+        assertThat(result.statusCode()).isEqualTo(200);
+        assertThat(result.body()).contains("\"revision\":3", "\"status\":\"DRAFT\"", "\"violations\":[]");
+        assertThat(put(draft + "/replace", owner, replacement).statusCode()).isEqualTo(409);
+        String freshSession = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        assertThat(get(draft, freshSession).body())
+                .contains("\"revision\":3", "\"attractionId\":\"" + beach + "\"", "09:20")
+                .doesNotContain("\"attractionId\":\"" + museum + "\"");
+        assertThat(get("/api/trips", freshSession).body()).contains("09:20 · Preview beach · 0 VND");
+
+        var tighter = updated.replace("10:30", "09:30").replace("100000", "0");
+        assertThat(put(resource, owner, "{\"revision\":3,\"requirements\":" + tighter + "}").statusCode()).isEqualTo(200);
+        String beforeEmpty = get(draft, owner).body();
+        var empty = write("POST", draft + "/preview", owner, "{\"revision\":4}");
+        assertThat(empty.statusCode()).isEqualTo(200);
+        assertThat(empty.body()).contains("\"empty\":true", "\"canConfirm\":false");
+        assertThat(get(draft, owner).body()).isEqualTo(beforeEmpty);
+    }
+
     private static String validRequirements() {
         return """
                 {"cityId":"hue","startDate":"2027-06-01","endDate":"2027-06-02","budgetVnd":0,

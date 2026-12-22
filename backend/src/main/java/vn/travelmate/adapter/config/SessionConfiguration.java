@@ -14,14 +14,18 @@ import vn.travelmate.adapter.out.security.ServletSessionStore;
 import vn.travelmate.adapter.out.sqlite.SqliteTravelStore;
 import vn.travelmate.application.port.in.CheckItineraryUseCase;
 import vn.travelmate.application.port.in.CurrentSessionUseCase;
+import vn.travelmate.application.port.in.GenerateItineraryUseCase;
 import vn.travelmate.application.port.in.ListSavedTripsUseCase;
 import vn.travelmate.application.port.in.ManageSavedTripUseCase;
+import vn.travelmate.application.port.in.RankAttractionsUseCase;
 import vn.travelmate.application.port.in.RegisterTravelerUseCase;
 import vn.travelmate.application.port.in.SavedItineraryUseCase;
 import vn.travelmate.application.port.out.AccountAuthenticator;
 import vn.travelmate.application.port.out.SavedTripStore;
 import vn.travelmate.application.port.out.SessionStore;
 import vn.travelmate.application.port.out.TravelerAccountRegistration;
+import vn.travelmate.application.port.out.TripPlanningCatalog;
+import vn.travelmate.application.port.out.TripRequirementsStore;
 import vn.travelmate.application.service.ListSavedTripsService;
 import vn.travelmate.application.service.ManageSavedTripService;
 import vn.travelmate.application.service.RegisterTravelerService;
@@ -76,7 +80,9 @@ public class SessionConfiguration {
     }
 
     @Bean
-    SavedItineraryUseCase savedItinerary(CurrentSessionUseCase sessions, SavedTripStore trips, CheckItineraryUseCase checker) {
-        return new SavedItineraryService(sessions, trips, checker);
+    SavedItineraryUseCase savedItinerary(CurrentSessionUseCase sessions, SavedTripStore trips, CheckItineraryUseCase checker,
+                                         GenerateItineraryUseCase generator, RankAttractionsUseCase ranking,
+                                         TripRequirementsStore requirements, TripPlanningCatalog catalog) {
+        return new SavedItineraryService(sessions, trips, checker, generator, ranking, requirements, catalog);
     }
 }

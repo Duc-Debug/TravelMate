@@ -65,15 +65,34 @@ public class SavedItineraryController {
         return result(itineraries.save(tripId, request.revision(), plan));
     }
 
+    @PostMapping(path = "/preview", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<ItineraryGenerateController.Result> preview(@PathVariable long tripId,
+            @RequestBody ConfirmRequest request) {
+        return uncached(ItineraryGenerateController.Result.from(itineraries.preview(tripId, readRevision(request))));
+    }
+
+    @PutMapping(path = "/replace", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<CheckResponse> replace(@PathVariable long tripId,
+            @RequestHeader(name = WriteRequestValidator.HEADER, required = false) String marker,
+            @RequestBody EditRequest request) {
+        WriteRequestValidator.requireHeader(marker);
+        List<PlanDay> plan = readPlan(request);
+        return result(itineraries.replace(tripId, request.revision(), plan));
+    }
+
     @PostMapping(path = "/confirm", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<CheckResponse> confirm(@PathVariable long tripId,
             @RequestHeader(name = WriteRequestValidator.HEADER, required = false) String marker,
             @RequestBody ConfirmRequest request) {
         WriteRequestValidator.requireHeader(marker);
+        return result(itineraries.confirm(tripId, readRevision(request)));
+    }
+
+    private static long readRevision(ConfirmRequest request) {
         if (request == null || request.revision() == null || request.revision() < 0) {
             throw invalidInput();
         }
-        return result(itineraries.confirm(tripId, request.revision()));
+        return request.revision();
     }
 
     private ResponseEntity<CheckResponse> result(SavedItineraryUseCase.Result result) {

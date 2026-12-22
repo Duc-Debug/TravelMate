@@ -71,7 +71,7 @@ public class ItineraryGenerateController {
             int totalVisitMinutes,
             List<ViolationResponse> violations
     ) {
-        private static Result from(GeneratedItinerary itinerary) {
+        static Result from(GeneratedItinerary itinerary) {
             return new Result(
                     itinerary.days().stream().map(DayResult::from).toList(),
                     itinerary.feasible(),

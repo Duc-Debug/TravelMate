@@ -361,21 +361,39 @@ public final class SqliteTripRequirementsStore implements TripPlanningCatalog, T
 
     @Override
     public Optional<SavedTripRequirements> findOwnedBy(String ownerEmail, long id) {
-        try (var connection = dataSource.getConnection();
+        return findDetails(ownerEmail, id, null);
+    }
+
+    @Override
+    public Optional<SavedTripRequirements> findByItinerary(String ownerEmail, long itineraryId) {
+        return findDetails(ownerEmail, null, itineraryId);
+    }
+
+    private Optional<SavedTripRequirements> findDetails(String ownerEmail, Long requirementId, Long itineraryId) {
+        try (var connection = dataSource.getConnection()) {
+            connection.setAutoCommit(false);
+            return findDetails(connection, ownerEmail, requirementId, itineraryId);
+        } catch (SQLException exception) {
+            throw new IllegalStateException("Cannot load trip requirements", exception);
+        }
+    }
+
+    private static Optional<SavedTripRequirements> findDetails(Connection connection, String ownerEmail,
+                                                               Long requirementId, Long itineraryId) throws SQLException {
+        try (
              var statement = connection.prepareStatement("""
-                     SELECT t.city_id, c.name, t.start_date, t.end_date, t.budget_vnd, i.trip_id, i.revision
+                     SELECT t.city_id, c.name, t.start_date, t.end_date, t.budget_vnd, i.trip_id, i.revision, t.id
                      FROM trip_requirements t JOIN cities c ON c.id = t.city_id
                      LEFT JOIN requirement_itineraries r ON r.requirement_id = t.id
                      LEFT JOIN saved_trip_itineraries i ON i.trip_id = r.trip_id
-                     WHERE t.owner_email = ? AND t.id = ?
+                     WHERE t.owner_email = ? AND (t.id = ? OR r.trip_id = ?)
                      """)) {
             statement.setString(1, ownerEmail);
-            statement.setLong(2, id);
+            statement.setObject(2, requirementId);
+            statement.setObject(3, itineraryId);
             try (var row = statement.executeQuery()) {
-                return row.next() ? Optional.of(readDetails(connection, id, row)) : Optional.empty();
+                return row.next() ? Optional.of(readDetails(connection, row.getLong(8), row)) : Optional.empty();
             }
-        } catch (SQLException exception) {
-            throw new IllegalStateException("Cannot load trip requirements", exception);
         }
     }
 

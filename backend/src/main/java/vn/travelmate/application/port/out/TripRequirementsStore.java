@@ -19,4 +19,6 @@ public interface TripRequirementsStore {
     List<Summary> findAllOwnedBy(String ownerEmail);
 
     Optional<SavedTripRequirements> findOwnedBy(String ownerEmail, long id);
+
+    Optional<SavedTripRequirements> findByItinerary(String ownerEmail, long itineraryId);
 }
