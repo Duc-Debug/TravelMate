@@ -62,9 +62,10 @@ public class SavedTripController {
         }
     }
 
-    public record TripListItem(long id, String title, LocalDate date, String itinerary, boolean editable) {
+    public record TripListItem(long id, String title, LocalDate date, String itinerary, boolean editable, String status) {
         private static TripListItem from(SavedTrip trip) {
-            return new TripListItem(trip.id(), trip.title(), trip.date(), trip.itinerary(), trip.editable());
+            return new TripListItem(trip.id(), trip.title(), trip.date(), trip.itinerary(), trip.editable(),
+                    trip.status().name());
         }
     }
 }

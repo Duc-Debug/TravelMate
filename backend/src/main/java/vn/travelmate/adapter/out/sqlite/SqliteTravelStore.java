@@ -172,7 +172,7 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
         try (var connection = dataSource.getConnection();
              var statement = connection.prepareStatement("""
                      SELECT t.id, t.title, t.trip_date, coalesce(i.summary, t.itinerary) AS itinerary,
-                            i.trip_id IS NOT NULL AS editable
+                            i.trip_id IS NOT NULL AS editable, coalesce(i.status, 'SUMMARY') AS status
                      FROM saved_trips t LEFT JOIN saved_trip_itineraries i ON i.trip_id = t.id
                      WHERE t.owner_email = ? ORDER BY t.trip_date, t.id
                      """)) {
@@ -193,8 +193,10 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
     public Optional<SavedTrip> findByOwnerAndId(String email, long id) {
         try (var connection = dataSource.getConnection();
              var statement = connection.prepareStatement("""
-                     SELECT id, title, trip_date, itinerary, 0 AS editable FROM saved_trips
-                     WHERE owner_email = ? AND id = ?
+                     SELECT t.id, t.title, t.trip_date, coalesce(i.summary, t.itinerary) AS itinerary,
+                            i.trip_id IS NOT NULL AS editable, coalesce(i.status, 'SUMMARY') AS status
+                     FROM saved_trips t LEFT JOIN saved_trip_itineraries i ON i.trip_id = t.id
+                     WHERE t.owner_email = ? AND t.id = ?
                      """)) {
             statement.setString(1, email);
             statement.setLong(2, id);
@@ -249,7 +251,7 @@ public final class SqliteTravelStore implements AccountAuthenticator, SavedTripS
     private static SavedTrip readTrip(ResultSet result) throws SQLException {
         return new SavedTrip(result.getLong("id"), result.getString("title"),
                 LocalDate.parse(result.getString("trip_date")), result.getString("itinerary"),
-                result.getBoolean("editable"));
+                result.getBoolean("editable"), SavedTrip.Status.valueOf(result.getString("status")));
     }
 
     @Override

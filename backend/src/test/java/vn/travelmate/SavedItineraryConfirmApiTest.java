@@ -96,6 +96,45 @@ class SavedItineraryConfirmApiTest {
         assertThat(afterRejected.get("status").asText()).isEqualTo("DRAFT");
     }
 
+    @Test
+    void tripListReflectsItineraryStatusAndIsolatesAccounts() throws Exception {
+        String travelerCookie = signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD);
+        var beforeConfirm = JSON.readTree(get("/api/trips", travelerCookie).body());
+        assertThat(beforeConfirm).hasSize(2);
+        assertThat(beforeConfirm.get(0).get("id").asLong()).isEqualTo(1L);
+        assertThat(beforeConfirm.get(0).get("status").asText()).isEqualTo("DRAFT");
+        assertThat(beforeConfirm.get(0).get("editable").asBoolean()).isTrue();
+        assertThat(beforeConfirm.get(1).get("status").asText()).isEqualTo("DRAFT");
+
+        long rev = JSON.readTree(get("/api/trips/1/itinerary", travelerCookie).body()).get("revision").asLong();
+        var prepared = put("/api/trips/1/itinerary", """
+                {"revision":%d,"plan":[{"date":"2027-06-05","visits":[{"attractionId":"museum","start":"09:00"}]}]}
+                """.formatted(rev), travelerCookie);
+        assertThat(prepared.statusCode()).isEqualTo(200);
+        long draftRev = JSON.readTree(prepared.body()).get("revision").asLong();
+
+        var confirmed = post("/api/trips/1/itinerary/confirm", "{\"revision\":" + draftRev + "}", travelerCookie);
+        assertThat(confirmed.statusCode()).isEqualTo(200);
+
+        var afterConfirm = JSON.readTree(get("/api/trips", travelerCookie).body());
+        assertThat(afterConfirm.get(0).get("status").asText()).isEqualTo("CONFIRMED");
+
+        String secondEmail = "second-traveler@example.test";
+        String secondPassword = UUID.randomUUID().toString();
+        var registered = post("/api/accounts",
+                "{\"email\":\"" + secondEmail + "\",\"password\":\"" + secondPassword + "\"}", null);
+        assertThat(registered.statusCode()).isEqualTo(201);
+        String secondCookie = signIn(secondEmail, secondPassword);
+        var secondTrips = JSON.readTree(get("/api/trips", secondCookie).body());
+        assertThat(secondTrips).isEmpty();
+
+        String reSignedTraveler = signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD);
+        var reopenedList = JSON.readTree(get("/api/trips", reSignedTraveler).body());
+        assertThat(reopenedList).hasSize(2);
+        assertThat(reopenedList.get(0).get("status").asText()).isEqualTo("CONFIRMED");
+        assertThat(reopenedList.get(1).get("status").asText()).isEqualTo("DRAFT");
+    }
+
     private String signIn(String email, String password) throws Exception {
         var response = post("/api/session",
                 "{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}", null);

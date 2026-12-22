@@ -83,6 +83,10 @@ class SqliteTravelStoreTest {
         assertThat(reopened.findByOwner("traveler@example.test"))
                 .filteredOn(trip -> trip.id() != DemoSavedItinerary.TRANSFER_TRIP_ID).extracting(trip -> trip.itinerary())
                 .containsExactly("Văn bản cũ", "10:15 · Bảo tàng");
+        assertThat(reopened.findByOwner("traveler@example.test"))
+                .filteredOn(trip -> trip.id() != DemoSavedItinerary.TRANSFER_TRIP_ID)
+                .extracting(trip -> trip.status().name())
+                .containsExactly("SUMMARY", "DRAFT");
         assertThat(reopened.findItinerary("traveler@example.test", 2)).isEmpty();
     }
 

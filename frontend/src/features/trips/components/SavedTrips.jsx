@@ -1,8 +1,9 @@
-import { Calendar, CheckCircle2, FolderOpen, Plus } from 'lucide-react'
+import { Calendar, CheckCircle2, FileEdit, FolderOpen, Plus } from 'lucide-react'
 import { EmptyState, ErrorState, LoadingState } from '../../../components/feedback/StateFeedback.jsx'
 import Button from '../../../components/ui/Button'
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource.js'
 import { getTrips } from '../api/tripsApi.js'
+import { describeTripStatus } from '../model/tripStatus.js'
 import styles from './TripRequirements.module.css'
 
 const dateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'long', timeZone: 'UTC' })
@@ -58,30 +59,38 @@ export default function SavedTrips({ onSessionEnded, onOpenTrip, onCreateTrip })
       )}
       {status === 'ready' && trips.length > 0 && (
         <ul className="cards trip-cards">
-          {trips.map((trip) => (
-            <li className="card card-interactive" key={trip.id}>
-              <div className="card-header">
-                <span className="badge badge-success">
-                  <CheckCircle2 size={14} aria-hidden="true" />
-                  <span>Đã lưu</span>
-                </span>
-              </div>
-              <h2>{trip.title}</h2>
-              <TripDate date={trip.date} />
-              <p className="card-itinerary">{trip.itinerary}</p>
-              {trip.editable ? (
-                <Button variant="secondary" size="sm" onClick={() => onOpenTrip(trip.id)}>
-                  <FolderOpen size={16} aria-hidden="true" />
-                  <span>Mở lịch trình</span>
-                </Button>
-              ) : (
-                <span className="badge badge-neutral">
-                  <Calendar size={14} aria-hidden="true" />
-                  <span>Chỉ có bản tóm tắt</span>
-                </span>
-              )}
-            </li>
-          ))}
+          {trips.map((trip) => {
+            const tripStatus = describeTripStatus(trip)
+            const StatusIcon = tripStatus.kind === 'confirmed'
+              ? CheckCircle2
+              : tripStatus.kind === 'draft'
+                ? FileEdit
+                : Calendar
+            return (
+              <li className="card card-interactive" key={trip.id}>
+                <div className="card-header">
+                  <span className={tripStatus.badgeClass}>
+                    <StatusIcon size={14} aria-hidden="true" />
+                    <span>{tripStatus.label}</span>
+                  </span>
+                </div>
+                <h2>{trip.title}</h2>
+                <TripDate date={trip.date} />
+                <p className="card-itinerary">{trip.itinerary}</p>
+                {trip.editable ? (
+                  <Button variant="secondary" size="sm" onClick={() => onOpenTrip(trip.id)}>
+                    <FolderOpen size={16} aria-hidden="true" />
+                    <span>Mở lịch trình</span>
+                  </Button>
+                ) : (
+                  <span className="badge badge-neutral">
+                    <Calendar size={14} aria-hidden="true" />
+                    <span>Chỉ có bản tóm tắt</span>
+                  </span>
+                )}
+              </li>
+            )
+          })}
         </ul>
       )}
     </section>

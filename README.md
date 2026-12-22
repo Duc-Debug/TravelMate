@@ -93,7 +93,7 @@ Khi khởi động, SQLite tạo bảng `saved_trip_itineraries` bổ sung cho c
 | POST | `/api/trip-requirements` | Lưu yêu cầu chuyến của tài khoản khách trong phiên. Gửi header `X-TravelMate-Request: 1`. |
 | GET | `/api/trip-requirements`, `/api/trip-requirements/{id}` | Liệt kê hoặc mở lại yêu cầu chuyến của tài khoản khách hiện tại. |
 | PUT | `/api/trip-requirements/{id}` | Cập nhật yêu cầu của chủ chuyến. Nhận `{ revision, requirements, allowVisitRemoval }`, cần header `X-TravelMate-Request: 1`. Trả yêu cầu đã lưu và cảnh báo US-06. Ngày mới làm mất lượt trả `409 VISITS_WOULD_BE_REMOVED` cho đến khi có xác nhận. |
-| GET | `/api/trips` | Trả các chuyến của tài khoản trong phiên, gồm `id`, `title`, `date`, `itinerary` và `editable` |
+| GET | `/api/trips` | Trả các chuyến của tài khoản trong phiên, gồm `id`, `title`, `date`, `itinerary`, `editable` và `status` (`DRAFT`, `CONFIRMED`, `SUMMARY`) |
 | GET | `/api/trips/{id}` | Trả một chuyến đã lưu thuộc tài khoản trong phiên. Chuyến không tồn tại hoặc ngoài quyền trả `404`. |
 | PUT | `/api/trips/{id}` | Cập nhật chuyến của tài khoản trong phiên bằng JSON `title`, `date` (`YYYY-MM-DD`), `itinerary`. Gửi `X-TravelMate-Request: 1`. Chuyến không tồn tại hoặc ngoài quyền trả `404`. |
 | GET | `/api/trips/{tripId}/itinerary` | Mở lịch có cấu trúc của khách sở hữu chuyến, kèm phiên bản và danh sách điểm |
