@@ -12,7 +12,9 @@ export default function ItineraryPreview({ itinerary, days, saving, stale, error
   const summary = summarizeItinerary({ trip: { budgetVnd }, attractions, travelLegs }, days)
 
   return (
-    <section className={styles.editor} aria-labelledby="preview-title">
+    <section className={styles.editor} aria-labelledby="preview-title" onKeyDown={(event) => {
+      if (event.key === 'Escape' && !saving) onCancel()
+    }}>
       <header className={styles.header}>
         <h1 id="preview-title" ref={heading} tabIndex={-1}>Bản xem trước</h1>
         <p>{itinerary.title} · Ngân sách đã lưu {formatVnd(budgetVnd)}</p>

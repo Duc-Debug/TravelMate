@@ -13,25 +13,16 @@ const itinerary = {
   travelLegs: [{ from: 'O', to: 'A', minutes: 15 }],
   plan: [{ date, visits: [{ attractionId: 'C', start: '09:00' }] }],
 }
-const trip = { itineraryId: 12, itineraryRevision: 2, budgetVnd: 50000, cityName: 'Đà Nẵng', interests: { culture: 5 } }
+const previewPath = '/api/trips/12/itinerary/preview'
 const generated = {
   feasible: true, canConfirm: true, violations: [],
   days: [{ date, visits: [{ attractionId: 'A', start: '08:15', end: '09:15' }] }],
 }
 
-function mockPreview(context, overrides = {}) {
+function mockPreview(context, value = generated) {
   const calls = []
-  const responses = {
-    '/api/trip-requirements/7': trip,
-    '/api/trip-requirements/options': { interests: [{ id: 'culture', name: 'Văn hóa' }] },
-    '/api/recommendations': { items: [{ id: 'A' }, { id: 'B' }] },
-    '/api/itineraries/generate': generated,
-    '/api/trips/12/itinerary/check': { revision: 2, violations: [] },
-    ...overrides,
-  }
   context.mock.method(globalThis, 'fetch', async (path, options) => {
-    calls.push({ path, method: options.method, body: options.body && JSON.parse(options.body) })
-    const value = responses[path]
+    calls.push({ path, method: options.method, body: JSON.parse(options.body), signal: options.signal })
     return value instanceof Response ? value : Response.json(value)
   })
   return calls
@@ -40,37 +31,31 @@ function mockPreview(context, overrides = {}) {
 test('previews ranked visits at the saved budget without changing or writing the previous plan', async context => {
   const calls = mockPreview(context)
   const original = structuredClone(itinerary)
-  const preview = await createPreview(itinerary, 7, 2)
-  assert.deepEqual(calls[2].body, {
-    city: 'Đà Nẵng', budgetVnd: 50000, preferences: [{ interest: 'Văn hóa', weight: 5 }],
-  })
-  assert.deepEqual(calls[3].body.rankedAttractionIds, ['A', 'B'])
-  assert.deepEqual(calls[4].body, {
-    revision: 2, plan: [{ date, visits: [{ attractionId: 'A', start: '08:15' }] }],
-  })
-  const summary = summarizeItinerary({ ...itinerary, trip }, preview).trip
+  const { signal } = new AbortController()
+  const preview = await createPreview(itinerary, 2, signal)
+  assert.deepEqual(calls, [{ path: previewPath, method: 'POST', body: { revision: 2 }, signal }])
+  const summary = summarizeItinerary({ ...itinerary, trip: { budgetVnd: itinerary.budgetVnd } }, preview).trip
   assert.equal(summary.totalCostVnd, 50000)
   assert.equal(summary.remainingBudgetVnd, 0)
   assert.deepEqual(itinerary, original)
-  assert.equal(calls.length, 5)
-  assert.ok(calls.every(call => call.method !== 'PUT'))
 })
 
-for (const [name, path, response, expected] of [
-  ['changed revision', '/api/trip-requirements/7', { ...trip, itineraryRevision: 3 }, /mở lại/],
-  ['wrong trip', '/api/trip-requirements/7', { ...trip, itineraryId: 13 }, /mở lại/],
-  ['no matches', '/api/recommendations', { items: [] }, /Không có điểm/],
-  ['no visits', '/api/itineraries/generate', { days: [{ date, visits: [] }] }, /Không xếp/],
-  ['generation error', '/api/itineraries/generate', Response.json({}, { status: 503 }), { status: 503 }],
-  ['invalid result', '/api/itineraries/generate', { ...generated, feasible: false }, /chưa hợp lệ/],
-  ['draft violation', '/api/trips/12/itinerary/check', { revision: 2, violations: [{ code: 'BUDGET' }] }, /vi phạm/],
-  ['access denied', '/api/trip-requirements/7', Response.json({}, { status: 403 }), { status: 403 }],
+for (const [name, response, expected] of [
+  ['changed revision', Response.json({ code: 'STALE_ITINERARY' }, { status: 409 }), { status: 409 }],
+  ['wrong date', { ...generated, days: [{ ...generated.days[0], date: '2027-06-08' }] }, /không khớp/],
+  ['unknown attraction', { ...generated, days: [{ date, visits: [{ attractionId: 'D' }] }] }, /không khớp/],
+  ['no visits', { ...generated, canConfirm: false, days: [{ date, visits: [] }] }, /Không xếp/],
+  ['generation error', Response.json({}, { status: 503 }), { status: 503 }],
+  ['invalid result', { ...generated, feasible: false }, /chưa hợp lệ/],
+  ['draft violation', { ...generated, violations: [{ code: 'BUDGET' }] }, /chưa hợp lệ/],
+  ['access denied', Response.json({}, { status: 404 }), { status: 404 }],
 ]) {
   test('keeps the draft on ' + name, async context => {
-    const calls = mockPreview(context, { [path]: response })
+    const calls = mockPreview(context, response)
     const original = structuredClone(itinerary)
-    await assert.rejects(createPreview(itinerary, 7, 2), expected)
+    await assert.rejects(createPreview(itinerary, 2), expected)
     assert.deepEqual(itinerary, original)
-    assert.ok(calls.every(call => call.method !== 'PUT'))
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0].method, 'POST')
   })
 }

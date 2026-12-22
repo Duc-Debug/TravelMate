@@ -13,6 +13,24 @@ export function saveItinerary(tripId, revision, days) {
   return submitItinerary(tripId, '', 'PUT', revision, days)
 }
 
+export async function previewItinerary(tripId, revision, signal) {
+  const response = await request(`/api/trips/${tripId}/itinerary/preview`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ revision }),
+    signal,
+  })
+  const result = await response.json()
+  if (!Array.isArray(result?.days) || typeof result.canConfirm !== 'boolean') {
+    throw new Error('Máy chủ trả về bản xem trước không hợp lệ.')
+  }
+  return result
+}
+
+export function replaceItinerary(tripId, revision, days) {
+  return submitItinerary(tripId, '/replace', 'PUT', revision, days)
+}
+
 export async function confirmItinerary(tripId, revision) {
   const response = await request(`/api/trips/${tripId}/itinerary/confirm`, {
     method: 'POST',

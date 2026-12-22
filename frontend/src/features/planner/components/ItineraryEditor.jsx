@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { confirmItinerary, generateItinerary, saveItinerary } from '../api/itineraryApi.js'
+import { confirmItinerary, generateItinerary, replaceItinerary, saveItinerary } from '../api/itineraryApi.js'
 import { useItineraryCheck } from '../hooks/useItineraryCheck.js'
 import { summarizeItinerary } from '../model/itinerarySummary.js'
 import { moveDraftVisit } from '../model/moveDraftVisit.js'
@@ -138,7 +138,7 @@ export default function ItineraryEditor({ itinerary, requirementId, lookupFailed
       const controller = new AbortController()
       generation.current = controller
       try {
-        const candidate = await createPreview(itinerary, requirementId, revision, controller.signal)
+        const candidate = await createPreview(itinerary, revision, controller.signal)
         setPreview(candidate)
         setGenerateState({ pending: false, error: null })
       } catch (error) {
@@ -196,14 +196,17 @@ export default function ItineraryEditor({ itinerary, requirementId, lookupFailed
   }
 
   async function save(candidate = days) {
-    if (saving || generateState.pending || stale || savedDays === candidate || result.status === 'incomplete') return
+    const replacing = candidate === preview
+    if (saving || generateState.pending || stale || savedDays === candidate ||
+        (!replacing && result.status === 'incomplete')) return
     setSaving(true)
     setSaveError('')
     try {
-      const response = await saveItinerary(itinerary.tripId, revision, candidate)
+      const persist = replacing ? replaceItinerary : saveItinerary
+      const response = await persist(itinerary.tripId, revision, candidate)
       setRevision(response.revision)
       setSavedDays(candidate)
-      if (candidate === preview) {
+      if (replacing) {
         setDays(candidate)
         setBudgetInput(String(itinerary.budgetVnd))
         setLastValidBudget(itinerary.budgetVnd)
@@ -212,7 +215,7 @@ export default function ItineraryEditor({ itinerary, requirementId, lookupFailed
       setConfirmed(response.status === 'CONFIRMED')
     } catch (error) {
       if (error.status === 401) return onSessionEnded()
-      if (preview && (!error.status || error.status >= 500)) {
+      if (replacing && (!error.status || error.status >= 500)) {
         setStale(true)
         setSaveError('Chưa rõ kết quả lưu. Vui lòng mở lại lịch để kiểm tra trước khi thử tiếp.')
         return

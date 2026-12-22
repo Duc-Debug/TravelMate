@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { ApiError } from '../../../shared/api/httpClient.js'
-import { checkItinerary, confirmItinerary, generateItinerary, openItinerary, saveItinerary } from './itineraryApi.js'
+import { checkItinerary, confirmItinerary, generateItinerary, openItinerary, previewItinerary, replaceItinerary, saveItinerary } from './itineraryApi.js'
 
 const days = [{
   date: '2027-06-07',
@@ -80,4 +80,38 @@ test('posts revision to US-10 confirm endpoint with request header', async (cont
   assert.equal(options.method, 'POST')
   assert.equal(options.headers['X-TravelMate-Request'], '1')
   assert.deepEqual(JSON.parse(options.body), { revision: 4 })
+})
+
+test('requests a preview using the saved revision and replaces only by a separate marked request', async (context) => {
+  const plan = { days, canConfirm: true }
+  const updated = { revision: 5, status: 'DRAFT', violations: [] }
+  const fetch = context.mock.method(globalThis, 'fetch', async (_url, options) =>
+    Response.json(options.method === 'POST' ? plan : updated))
+
+  assert.deepEqual(await previewItinerary(12, 4), plan)
+  assert.equal(fetch.mock.callCount(), 1)
+  const [previewPath, previewOptions] = fetch.mock.calls[0].arguments
+  assert.equal(previewPath, '/api/trips/12/itinerary/preview')
+  assert.equal(previewOptions.method, 'POST')
+  assert.deepEqual(JSON.parse(previewOptions.body), { revision: 4 })
+
+  assert.deepEqual(await replaceItinerary(12, 4, days), updated)
+  const [replacePath, replaceOptions] = fetch.mock.calls[1].arguments
+  assert.equal(replacePath, '/api/trips/12/itinerary/replace')
+  assert.equal(replaceOptions.method, 'PUT')
+  assert.equal(replaceOptions.headers['X-TravelMate-Request'], '1')
+  assert.deepEqual(JSON.parse(replaceOptions.body), {
+    revision: 4,
+    plan: [{ date: '2027-06-07', visits: [{ attractionId: 'museum', start: '09:00' }] }],
+  })
+})
+
+test('returns empty previews and propagates generation or stale-revision failures', async (context) => {
+  const empty = { days: [{ date: '2027-06-07', visits: [] }], empty: true, canConfirm: false }
+  const fetch = context.mock.method(globalThis, 'fetch', async () => Response.json(empty))
+  assert.deepEqual(await previewItinerary(12, 4), empty)
+  fetch.mock.mockImplementation(async () => Response.json({}, { status: 500 }))
+  await assert.rejects(previewItinerary(12, 4), { status: 500 })
+  fetch.mock.mockImplementation(async () => Response.json({ code: 'STALE_ITINERARY' }, { status: 409 }))
+  await assert.rejects(replaceItinerary(12, 4, days), { status: 409, code: 'STALE_ITINERARY' })
 })
