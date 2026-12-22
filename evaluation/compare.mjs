@@ -127,6 +127,7 @@ export function evaluateMethodResult(fixture, plan, violations) {
 
   return {
     scenarioId: fixture.scenarioId,
+    fixtureVersion: fixture.fixtureVersion,
     empty,
     feasible,
     visitCount,
@@ -179,6 +180,7 @@ function aggregateMethodResults(results) {
  */
 export function compareScenarioPairs(fixtures, baselineResultsById, travelMateResultsById) {
   const missingScenarios = []
+  const invalidPairs = []
   const scenarios = []
   const blCompleteList = []
   const tmCompleteList = []
@@ -194,18 +196,31 @@ export function compareScenarioPairs(fixtures, baselineResultsById, travelMateRe
 
     if (missingMethods.length > 0) {
       missingScenarios.push({ scenarioId: id, missingMethods })
+    } else if (bl.scenarioId !== id || tm.scenarioId !== id) {
+      invalidPairs.push({ scenarioId: id, reason: 'SCENARIO_ID_MISMATCH' })
+    } else if (!Number.isInteger(fixture.fixtureVersion)
+      || bl.fixtureVersion !== fixture.fixtureVersion || tm.fixtureVersion !== fixture.fixtureVersion) {
+      invalidPairs.push({
+        scenarioId: id,
+        reason: 'FIXTURE_VERSION_MISMATCH',
+        expectedVersion: fixture.fixtureVersion,
+        baselineVersion: bl.fixtureVersion ?? null,
+        travelMateVersion: tm.fixtureVersion ?? null,
+      })
+    } else {
+      blCompleteList.push(bl)
+      tmCompleteList.push(tm)
     }
-    if (bl) blCompleteList.push(bl)
-    if (tm) tmCompleteList.push(tm)
 
     scenarios.push({ scenarioId: id, bl, tm })
   }
 
   return {
-    complete: missingScenarios.length === 0,
+    complete: blCompleteList.length === fixtures.length,
     expectedPairs: fixtures.length,
-    completedPairs: scenarios.filter((item) => item.bl && item.tm).length,
+    completedPairs: blCompleteList.length,
     missingScenarios,
+    invalidPairs,
     scenarios,
     aggregates: {
       bl: aggregateMethodResults(blCompleteList),
@@ -223,18 +238,26 @@ function formatPercent(ratio) {
  */
 export function formatComparisonMarkdown(report, sampleIds = ['SC-01', 'SC-11', 'SC-16', 'SC-20']) {
   const lines = [
-    '# US-11 — Báo cáo so sánh TravelMate (TM) và Baseline (BL)',
+    '# So sánh TravelMate (TM) và Baseline (BL)',
     '',
     `- **Trạng thái đối chiếu:** ${report.complete ? 'ĐỦ CẶP (COMPLETE)' : 'CHƯA ĐỦ CẶP (INCOMPLETE)'} (${report.completedPairs}/${report.expectedPairs} cặp)`,
   ]
 
-  if (!report.complete) {
+  if (report.missingScenarios.length) {
     const missingText = report.missingScenarios
       .map((item) => `${item.scenarioId} (thiếu ${item.missingMethods.join(', ')})`)
       .join('; ')
     lines.push(`- **Kịch bản thiếu kết quả:** ${missingText}`)
   }
 
+  const invalidIds = new Set()
+  for (const pair of report.invalidPairs ?? []) {
+    invalidIds.add(pair.scenarioId)
+    const detail = pair.reason === 'SCENARIO_ID_MISMATCH'
+      ? 'sai mã ca'
+      : `phiên bản yêu cầu ${pair.expectedVersion}, BL ${pair.baselineVersion ?? 'thiếu'}, TM ${pair.travelMateVersion ?? 'thiếu'}`
+    lines.push(`- ${pair.scenarioId} không hợp lệ (${detail}), đã loại khỏi tổng hợp.`)
+  }
   const { bl, tm } = report.aggregates
   lines.push(
     '',
@@ -265,7 +288,7 @@ export function formatComparisonMarkdown(report, sampleIds = ['SC-01', 'SC-11', 
     const visTm = tmRow ? `${tmRow.visitCount}${tmRow.empty ? ' (trống)' : ''}` : 'THIẾU'
     const minBl = blRow ? blRow.travelMinutes : 'THIẾU'
     const minTm = tmRow ? tmRow.travelMinutes : 'THIẾU'
-    const status = !blRow || !tmRow
+    const status = invalidIds.has(scenarioId) ? 'Cặp không hợp lệ' : !blRow || !tmRow
       ? 'Thiếu cặp'
       : tmRow.empty && blRow.empty
         ? 'Cả hai trống'
@@ -279,7 +302,7 @@ export function formatComparisonMarkdown(report, sampleIds = ['SC-01', 'SC-11', 
   lines.push('', '## Lịch mẫu đối chiếu', '')
   for (const id of sampleIds) {
     const pair = report.scenarios.find((item) => item.scenarioId === id)
-    if (!pair) continue
+    if (!pair || invalidIds.has(id)) continue
     lines.push(`### ${id}`)
     lines.push(`- **BL:** ${formatPlanInline(pair.bl)}`)
     lines.push(`- **TM:** ${formatPlanInline(pair.tm)}`)

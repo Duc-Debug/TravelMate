@@ -1,5 +1,22 @@
 # TravelMate — Bộ dữ liệu đánh giá
 
+## TECH-09 — Chạy thử trước CR-01
+
+Khởi động backend theo README gốc với SQLite thử nghiệm riêng. Từ thư mục gốc, dùng một thư mục mới cho mỗi lần chạy.
+
+```powershell
+$out = Join-Path $env:TEMP ("tech-09-" + [guid]::NewGuid())
+$fixtures = Join-Path $out 'fixtures'
+node evaluation/fixtures.mjs generate $fixtures
+node evaluation/fixtures.mjs validate $fixtures
+node --test evaluation/*.test.mjs
+node evaluation/run-comparison.mjs --base-url http://localhost:8080 --fixtures $fixtures --out-dir $out
+```
+
+Kiểm tra mã thoát và đọc `comparison-report.json` cùng `comparison-report.md`. Mỗi ca dùng cùng dữ liệu, thứ hạng và API kiểm tra. JSON lưu hai lịch, phiên bản, lỗi và chỉ số theo từng ca. Chỉ chấp nhận 20/20 cặp với 40 đầu ra. Lịch trống vẫn là đầu ra và không khả thi.
+
+CLI trả mã khác 0 khi có lỗi hoặc báo cáo chưa đủ cặp. Xem `missingScenarios` khi thiếu kết quả và `invalidPairs` khi sai mã hoặc phiên bản. Cả hai phía của cặp lỗi đều bị loại khỏi tổng hợp. Kết quả cũ thiếu phiên bản cần chạy lại. Lưu riêng bộ ca và báo cáo kèm SHA đã kiểm chứng trước khi bảo trì. Xem [hồ sơ TECH-09](../docs/tech-09-verification.md).
+
 TECH-08 chuẩn bị dữ liệu mô phỏng phiên bản 1 cho `SC-01` đến `SC-20` trong [backlog V2](../TravelMate_Scrum_Backlog_V2.xlsx). Hai thuật toán dùng cùng bộ JSON. Công cụ chạy bằng Node.js của dự án.
 
 ```powershell
