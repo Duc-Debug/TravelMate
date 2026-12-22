@@ -6,12 +6,19 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import vn.travelmate.application.exception.AccessException;
 import vn.travelmate.application.exception.AccessException.Reason;
+import vn.travelmate.application.exception.ApplicationException;
+import vn.travelmate.application.port.in.CheckItineraryUseCase;
 import vn.travelmate.application.port.in.CurrentSessionUseCase;
 import vn.travelmate.application.port.in.TripRequirementsUseCase;
+import vn.travelmate.application.port.out.CatalogStore;
+import vn.travelmate.application.port.out.SavedTripStore;
+import vn.travelmate.application.port.out.ScheduleDataStore;
 import vn.travelmate.application.port.out.TripPlanningCatalog;
 import vn.travelmate.application.port.out.TripRequirementsStore;
 import vn.travelmate.domain.exception.InvalidTripRequirements;
 import vn.travelmate.domain.model.AccountIdentity.Role;
+import vn.travelmate.domain.model.ItineraryCheck.PlanDay;
+import vn.travelmate.domain.model.SavedItinerary;
 import vn.travelmate.domain.model.SavedTripRequirements;
 import vn.travelmate.domain.model.SavedTripRequirements.Summary;
 import vn.travelmate.domain.model.TripPlanningOptions;
@@ -21,12 +28,19 @@ public final class TripRequirementsService implements TripRequirementsUseCase {
     private final CurrentSessionUseCase sessions;
     private final TripPlanningCatalog catalog;
     private final TripRequirementsStore store;
+    private final SavedTripStore drafts;
+    private final CheckItineraryUseCase checker;
+    private final TripItineraryRules itineraryRules;
 
     public TripRequirementsService(CurrentSessionUseCase sessions, TripPlanningCatalog catalog,
-                                   TripRequirementsStore store) {
+                                   TripRequirementsStore store, SavedTripStore drafts, CheckItineraryUseCase checker,
+                                   CatalogStore attractions, ScheduleDataStore schedule) {
         this.sessions = sessions;
         this.catalog = catalog;
         this.store = store;
+        this.drafts = drafts;
+        this.checker = checker;
+        this.itineraryRules = new TripItineraryRules(attractions, schedule);
     }
 
     @Override
@@ -39,7 +53,8 @@ public final class TripRequirementsService implements TripRequirementsUseCase {
     public long create(TripRequirements requirements) {
         String owner = travelerEmail();
         validateCatalogSelections(requirements, catalog.options());
-        return store.create(owner, requirements).orElseThrow(TripRequirementsService::inactiveCity);
+        return store.create(owner, requirements, itineraryRules.build(requirements, List.of()))
+                .orElseThrow(TripRequirementsService::inactiveCity);
     }
 
     @Override
@@ -50,6 +65,42 @@ public final class TripRequirementsService implements TripRequirementsUseCase {
     @Override
     public SavedTripRequirements get(long id) {
         return store.findOwnedBy(travelerEmail(), id).orElseThrow(() -> new AccessException(Reason.NOT_FOUND));
+    }
+
+    @Override
+    public UpdateResult update(long id, Long revision, TripRequirements requirements, boolean allowVisitRemoval) {
+        String owner = travelerEmail();
+        var current = store.findOwnedBy(owner, id).orElseThrow(() -> new AccessException(Reason.NOT_FOUND));
+        if (!current.requirements().cityId().equals(requirements.cityId())) {
+            throw new InvalidTripRequirements(Map.of("cityId", "Điểm đến không thể thay đổi khi sửa yêu cầu chuyến."));
+        }
+        if (!java.util.Objects.equals(revision, current.itineraryRevision())) throw stale();
+        validateCatalogSelections(requirements, catalog.options());
+        var draft = current.itineraryId() == null ? null : drafts.findItinerary(owner, current.itineraryId())
+                .orElseThrow(TripRequirementsService::stale);
+        if (draft != null && !java.util.Objects.equals(revision, draft.revision())) throw stale();
+        if (draft != null && current.requirements().equals(requirements)) {
+            return new UpdateResult(current, checker.check(draft.rules().forPlan(draft.plan())));
+        }
+        var rules = itineraryRules.build(requirements, draft == null ? List.of() : draft.rules().attractions());
+        var oldPlan = draft == null ? List.<PlanDay>of() : draft.plan();
+        var kept = oldPlan.stream().filter(day -> rules.days().containsKey(day.date())).toList();
+        int removed = oldPlan.stream().filter(day -> !rules.days().containsKey(day.date()))
+                .mapToInt(day -> day.visits().size()).sum();
+        if (removed > 0 && !allowVisitRemoval) {
+            throw new ApplicationException("VISITS_WOULD_BE_REMOVED",
+                    "Thay đổi ngày sẽ xóa " + removed + " lượt tham quan. Bạn có muốn tiếp tục?");
+        }
+        var violations = checker.check(rules.forPlan(kept));
+        if (!store.update(owner, current, requirements, rules, kept, SavedItineraryService.summarize(rules, kept))) {
+            throw stale();
+        }
+        return new UpdateResult(store.findOwnedBy(owner, id).orElseThrow(() -> new AccessException(Reason.NOT_FOUND)),
+                violations);
+    }
+
+    private static ApplicationException stale() {
+        return new ApplicationException("STALE_ITINERARY", "Chuyến đi đã thay đổi. Mở lại chuyến trước khi sửa.");
     }
 
     private String travelerEmail() {

@@ -46,7 +46,7 @@ public final class SavedItineraryService implements SavedItineraryUseCase {
         var trip = load(email, tripId);
         var input = prepare(trip, revision, plan);
         var violations = checker.check(input);
-        if (!trips.updateItinerary(email, tripId, revision, input.plan(), summarize(trip, input.plan()))) {
+        if (!trips.updateItinerary(email, tripId, revision, input.plan(), summarize(trip.rules(), input.plan()))) {
             throw staleRevision();
         }
         return new Result(revision + 1, SavedItinerary.Status.DRAFT, violations);
@@ -97,8 +97,8 @@ public final class SavedItineraryService implements SavedItineraryUseCase {
         return input;
     }
 
-    private String summarize(SavedItinerary trip, List<PlanDay> plan) {
-        var places = trip.rules().attractions().stream().collect(Collectors.toMap(Place::id, place -> place));
+    static String summarize(SavedItinerary.Rules rules, List<PlanDay> plan) {
+        var places = rules.attractions().stream().collect(Collectors.toMap(Place::id, place -> place));
         var summary = plan.stream().flatMap(day -> day.visits().stream().map(visit -> {
             var place = places.get(visit.attractionId());
             return LocalTime.ofSecondOfDay(visit.start() * 60L) + " · " + place.name() + " · "

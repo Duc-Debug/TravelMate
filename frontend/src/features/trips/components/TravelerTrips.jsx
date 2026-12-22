@@ -31,14 +31,22 @@ export default function TravelerTrips({ onSessionEnded }) {
   const showTrip = (id, justCreated = false) => setScreen({ name: 'details', id, justCreated })
 
   if (screen.name === 'itinerary') {
-    return <SavedTripEditor key={screen.id} tripId={screen.id} onBack={goBack} onSessionEnded={onSessionEnded} />
+    return <SavedTripEditor key={screen.id} tripId={screen.id}
+      onBack={screen.requirementId ? () => showTrip(screen.requirementId) : goBack} onSessionEnded={onSessionEnded} />
   }
   if (screen.name === 'create') {
     return <TripRequirementsForm onCancel={goBack} onSaved={id => showTrip(id, true)} onSessionEnded={onSessionEnded} />
   }
+  if (screen.name === 'edit') {
+    return <TripRequirementsForm key={screen.trip.id} initialTrip={screen.trip} onSessionEnded={onSessionEnded}
+      onCancel={() => showTrip(screen.trip.id)}
+      onSaved={(id, violations) => setScreen({ name: 'details', id, violations })} />
+  }
   if (screen.name === 'details') {
     return <TripRequirementsDetails key={screen.id} id={screen.id} justCreated={screen.justCreated}
-      onBack={goBack} onSessionEnded={onSessionEnded} />
+      violations={screen.violations} onBack={goBack} onSessionEnded={onSessionEnded}
+      onEdit={(trip) => setScreen({ name: 'edit', trip })}
+      onOpenItinerary={(id) => setScreen({ name: 'itinerary', id, requirementId: screen.id })} />
   }
 
   return (

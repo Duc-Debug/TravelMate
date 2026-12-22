@@ -10,11 +10,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.travelmate.adapter.in.web.dto.TripRequirementsRequest;
+import vn.travelmate.adapter.in.web.controller.ItineraryCheckController.ViolationResponse;
 import vn.travelmate.adapter.in.web.validation.TripRequirementsRequestValidator;
 import vn.travelmate.adapter.in.web.validation.WriteRequestValidator;
 import vn.travelmate.application.port.in.TripRequirementsUseCase;
@@ -56,18 +58,39 @@ public class TripRequirementsController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(TripDetails.from(trips.get(id)));
     }
 
+    @PutMapping(path = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<UpdatedTrip> update(@PathVariable("id") long id,
+            @RequestHeader(name = WriteRequestValidator.HEADER, required = false) String requestHeader,
+            @RequestBody UpdateRequest request) {
+        WriteRequestValidator.requireHeader(requestHeader);
+        if (request.requirements() == null) {
+            throw new vn.travelmate.domain.exception.InvalidTripRequirements(
+                    Map.of("requirements", "Nhập yêu cầu chuyến đi."));
+        }
+        var requirements = TripRequirementsRequestValidator.validate(request.requirements());
+        var result = trips.update(id, request.revision(), requirements, Boolean.TRUE.equals(request.allowVisitRemoval()));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new UpdatedTrip(
+                TripDetails.from(result.trip()), result.violations().stream().map(ViolationResponse::from).toList()));
+    }
+
+    public record UpdateRequest(Long revision, TripRequirementsRequest requirements, Boolean allowVisitRemoval) {}
+
+    public record UpdatedTrip(TripDetails trip, List<ViolationResponse> violations) {}
+
     public record CreatedTrip(long id) {
     }
 
     public record TripDetails(long id, String cityId, String cityName, LocalDate startDate, LocalDate endDate,
-                              long budgetVnd, Map<String, Integer> interests, List<TripDay> days) {
+                              long budgetVnd, Map<String, Integer> interests, List<TripDay> days,
+                              Long itineraryId, Long itineraryRevision) {
         static TripDetails from(SavedTripRequirements saved) {
             var requirements = saved.requirements();
             var days = requirements.days().stream().map(day -> new TripDay(day.date(), day.departurePointId(),
                     saved.departurePointNames().get(day.departurePointId()), day.startTime().toString(),
                     day.endTime().toString())).toList();
             return new TripDetails(saved.id(), requirements.cityId(), saved.cityName(), requirements.startDate(),
-                    requirements.endDate(), requirements.budgetVnd(), requirements.interests(), days);
+                    requirements.endDate(), requirements.budgetVnd(), requirements.interests(), days,
+                    saved.itineraryId(), saved.itineraryRevision());
         }
     }
 
