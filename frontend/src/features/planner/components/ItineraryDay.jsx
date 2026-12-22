@@ -1,7 +1,30 @@
+import { useState } from 'react'
 import { formatDay, formatVnd } from '../model/itineraryWarnings.js'
 import styles from './ItineraryEditor.module.css'
 
-export default function ItineraryDay({ day, attractions, summary, violations, onChange, onAdd }) {
+function MoveVisitControl({ destinationDates, onMove }) {
+  const [destination, setDestination] = useState('')
+
+  return (
+    <div className={styles.moveVisit}>
+      <label>
+        Chuyển sang ngày
+        <select value={destination} onChange={(event) => setDestination(event.target.value)}>
+          <option value="">Chọn ngày đích</option>
+          {destinationDates.map((date) => <option key={date} value={date}>{formatDay(date)}</option>)}
+        </select>
+      </label>
+      <button className="btn-secondary" type="button" disabled={!destination} onClick={() => onMove(destination)}>
+        Chuyển lượt
+      </button>
+    </div>
+  )
+}
+
+export default function ItineraryDay({ day, attractions, tripDates, summary, violations, onChange, onAdd, onMoveToDay }) {
+  const destinationDates = tripDates.filter((date) => date !== day.date)
+  const dayWarning = violations.some((violation) => violation.date === day.date && violation.code === 'DAY_LIMIT')
+
   function changeVisit(key, changes) {
     onChange(day.date, (visits) => visits.map((visit) =>
       visit.key === key ? { ...visit, ...changes } : visit))
@@ -21,7 +44,8 @@ export default function ItineraryDay({ day, attractions, summary, violations, on
   }
 
   return (
-    <section className={`glass-panel ${styles.day}`} aria-labelledby={`day-${day.date}`}>
+    <section className={`glass-panel ${styles.day}`} aria-labelledby={`day-${day.date}`}
+      aria-describedby={dayWarning ? `day-warning-${day.date}` : undefined}>
       <div className={styles.dayHeader}>
         <div>
           <h2 id={`day-${day.date}`}>{formatDay(day.date)}</h2>
@@ -32,6 +56,9 @@ export default function ItineraryDay({ day, attractions, summary, violations, on
           Thêm điểm
         </button>
       </div>
+      {dayWarning && <p className="alert alert-warning" id={`day-warning-${day.date}`}>
+        Lịch trình vượt khung giờ của ngày.
+      </p>}
       {summary && (
         <p className={styles.daySummary}>
           {summary.visitCount} lượt · Đi {summary.travelMinutes} phút · Chờ {summary.waitingMinutes} phút ·
@@ -75,6 +102,8 @@ export default function ItineraryDay({ day, attractions, summary, violations, on
                   {Number.isInteger(visit.waitMinutes) && visit.waitMinutes > 0 ? ` · Chờ ${visit.waitMinutes} phút` : ''}
                   {' · '}{hours ? `Mở cửa ${hours}` : 'Đóng cửa'} · {attraction.visitMinutes} phút · {formatVnd(attraction.feeVnd)}
                 </p>
+                {destinationDates.length > 0 && <MoveVisitControl destinationDates={destinationDates}
+                  onMove={(destinationDate) => onMoveToDay(day.date, visit, destinationDate)} />}
                 <div className={styles.visitActions}>
                   <button type="button" className="btn-ghost" disabled={index === 0}
                     aria-label={`Đưa lượt ${index + 1} lên`} onClick={() => moveVisit(index, -1)}>

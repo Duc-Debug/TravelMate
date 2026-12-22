@@ -34,6 +34,7 @@ class SessionApiTest {
     private static final String TRAVELER_EMAIL = "traveler@example.test";
     private static final String ADMIN_EMAIL = "admin@example.test";
     private static final String SAVED_ITINERARY = "/api/trips/1/itinerary";
+    private static final String TRANSFER_ITINERARY = "/api/trips/8008/itinerary";
     private static final String TRAVELER_PASSWORD = UUID.randomUUID().toString();
     private static final String ADMIN_PASSWORD = UUID.randomUUID().toString();
 
@@ -181,6 +182,42 @@ class SessionApiTest {
         assertThat(writeItinerary(SAVED_ITINERARY, "PUT", outsider, body, true).statusCode()).isEqualTo(404);
         String owner = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
         assertThat(writeItinerary(SAVED_ITINERARY, "PUT", owner, body, false).statusCode()).isEqualTo(403);
+    }
+
+    @Test
+    void revalidatesAndPersistsAMoveBetweenDaysAsOneDraftRevision() throws Exception {
+        String owner = cookie(signIn(TRAVELER_EMAIL, TRAVELER_PASSWORD));
+        var original = get(TRANSFER_ITINERARY, owner);
+        assertThat(original.statusCode()).isEqualTo(200);
+        var mapper = new tools.jackson.databind.ObjectMapper();
+        var initialPlan = mapper.readTree(original.body()).get("plan");
+        assertThat(mapper.readTree(original.body()).get("attractions").get(0).get("active").asBoolean()).isTrue();
+        assertThat(initialPlan.get(0).get("visits").size()).isEqualTo(1);
+        assertThat(initialPlan.get(1).get("visits").isEmpty()).isTrue();
+
+        String moved = """
+                {"revision":0,"plan":[{"date":"2027-06-05","visits":[]},
+                  {"date":"2027-06-06","visits":[{"attractionId":"museum","start":"09:00"}]}]}
+                """;
+        var check = writeItinerary(TRANSFER_ITINERARY + "/check", "POST", owner, moved, true);
+        var expected = mapper.readTree("""
+                [{"code":"DAY_LIMIT","date":"2027-06-06"}]
+                """);
+        assertThat(check.statusCode()).isEqualTo(200);
+        assertThat(mapper.readTree(check.body()).get("violations")).isEqualTo(expected);
+        assertThat(get(TRANSFER_ITINERARY, owner).body()).isEqualTo(original.body());
+
+        var outsideTrip = moved.replace("2027-06-06", "2027-06-07");
+        assertThat(writeItinerary(TRANSFER_ITINERARY, "PUT", owner, outsideTrip, true).statusCode()).isEqualTo(400);
+        assertThat(get(TRANSFER_ITINERARY, owner).body()).isEqualTo(original.body());
+        var save = writeItinerary(TRANSFER_ITINERARY, "PUT", owner, moved, true);
+        assertThat(save.statusCode()).isEqualTo(200);
+        assertThat(mapper.readTree(save.body()).get("violations")).isEqualTo(expected);
+
+        var reopened = mapper.readTree(get(TRANSFER_ITINERARY, owner).body());
+        assertThat(reopened.get("revision").asLong()).isEqualTo(1);
+        assertThat(reopened.get("plan")).isEqualTo(mapper.readTree(moved).get("plan"));
+        assertThat(writeItinerary(TRANSFER_ITINERARY, "PUT", owner, moved, true).statusCode()).isEqualTo(409);
     }
 
     private String itineraryEdit(int revision, String attraction, String start) {

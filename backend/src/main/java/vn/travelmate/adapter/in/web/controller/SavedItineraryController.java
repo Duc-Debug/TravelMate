@@ -125,14 +125,15 @@ public class SavedItineraryController {
 
     public record VisitResponse(String attractionId, String start) {}
 
-    public record AttractionResponse(String id, String name, int visitMinutes, long feeVnd,
+    public record AttractionResponse(String id, String name, boolean active, int visitMinutes, long feeVnd,
                                      Map<LocalDate, List<List<String>>> openingWindowsByDate) {
         static AttractionResponse from(Place attraction) {
             var rules = attraction.rules();
             var windows = rules.openingWindows().entrySet().stream().collect(Collectors.toMap(
                     Map.Entry::getKey, entry -> entry.getValue().stream()
                             .map(window -> List.of(time(window.start()), time(window.end()))).toList()));
-            return new AttractionResponse(attraction.id(), attraction.name(), rules.visitMinutes(), rules.feeVnd(), windows);
+            return new AttractionResponse(attraction.id(), attraction.name(), rules.active(),
+                    rules.visitMinutes(), rules.feeVnd(), windows);
         }
     }
 
