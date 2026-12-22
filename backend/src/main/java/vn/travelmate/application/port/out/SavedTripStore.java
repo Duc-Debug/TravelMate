@@ -16,4 +16,6 @@ public interface SavedTripStore {
     Optional<SavedItinerary> findItinerary(String email, long tripId);
 
     boolean updateItinerary(String email, long tripId, long revision, List<PlanDay> plan, String summary);
+
+    boolean confirmItinerary(String email, long tripId, long revision);
 }

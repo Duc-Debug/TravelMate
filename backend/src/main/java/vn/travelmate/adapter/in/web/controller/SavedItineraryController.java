@@ -43,8 +43,9 @@ public class SavedItineraryController {
         var plan = trip.plan().stream().map(day -> new PlanResponse(day.date(),
                 day.visits().stream().map(visit -> new VisitResponse(visit.attractionId(),
                         time(visit.start()))).toList())).toList();
-        return uncached(new ItineraryResponse(trip.tripId(), trip.title(), trip.revision(), trip.rules().budgetVnd(),
-                days, trip.rules().attractions().stream().map(AttractionResponse::from).toList(),
+        return uncached(new ItineraryResponse(trip.tripId(), trip.title(), trip.revision(), trip.status().name(),
+                trip.rules().budgetVnd(), days,
+                trip.rules().attractions().stream().map(AttractionResponse::from).toList(),
                 trip.rules().travelLegs().stream().map(leg -> new TravelLegResponse(leg.from(), leg.to(), leg.minutes())).toList(),
                 plan));
     }
@@ -64,8 +65,19 @@ public class SavedItineraryController {
         return result(itineraries.save(tripId, request.revision(), plan));
     }
 
+    @PostMapping(path = "/confirm", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<CheckResponse> confirm(@PathVariable long tripId,
+            @RequestHeader(name = WriteRequestValidator.HEADER, required = false) String marker,
+            @RequestBody ConfirmRequest request) {
+        WriteRequestValidator.requireHeader(marker);
+        if (request == null || request.revision() == null || request.revision() < 0) {
+            throw invalidInput();
+        }
+        return result(itineraries.confirm(tripId, request.revision()));
+    }
+
     private ResponseEntity<CheckResponse> result(SavedItineraryUseCase.Result result) {
-        return uncached(new CheckResponse(result.revision(),
+        return uncached(new CheckResponse(result.revision(), result.status().name(),
                 result.violations().stream().map(ViolationResponse::from).toList()));
     }
 
@@ -99,6 +111,8 @@ public class SavedItineraryController {
 
     public record EditRequest(Long revision, List<EditableDay> plan) {}
 
+    public record ConfirmRequest(Long revision) {}
+
     public record EditableDay(LocalDate date, List<EditableVisit> visits) {}
 
     public record EditableVisit(String attractionId, LocalTime start) {}
@@ -111,20 +125,21 @@ public class SavedItineraryController {
 
     public record VisitResponse(String attractionId, String start) {}
 
-    public record AttractionResponse(String id, String name, int visitMinutes, long feeVnd,
+    public record AttractionResponse(String id, String name, boolean active, int visitMinutes, long feeVnd,
                                      Map<LocalDate, List<List<String>>> openingWindowsByDate) {
         static AttractionResponse from(Place attraction) {
             var rules = attraction.rules();
             var windows = rules.openingWindows().entrySet().stream().collect(Collectors.toMap(
                     Map.Entry::getKey, entry -> entry.getValue().stream()
                             .map(window -> List.of(time(window.start()), time(window.end()))).toList()));
-            return new AttractionResponse(attraction.id(), attraction.name(), rules.visitMinutes(), rules.feeVnd(), windows);
+            return new AttractionResponse(attraction.id(), attraction.name(), rules.active(),
+                    rules.visitMinutes(), rules.feeVnd(), windows);
         }
     }
 
-    public record ItineraryResponse(long tripId, String title, long revision, long budgetVnd,
+    public record ItineraryResponse(long tripId, String title, long revision, String status, long budgetVnd,
                                     List<DayResponse> days, List<AttractionResponse> attractions,
                                     List<TravelLegResponse> travelLegs, List<PlanResponse> plan) {}
 
-    public record CheckResponse(long revision, List<ViolationResponse> violations) {}
+    public record CheckResponse(long revision, String status, List<ViolationResponse> violations) {}
 }

@@ -23,9 +23,24 @@
 
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+  grid-template-columns: minmax(15rem, 1fr) minmax(0, 2fr) minmax(16rem, 1fr);
   gap: var(--space-5);
   align-items: start;
+}
+
+.leftPanel {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  background: var(--tm-paper);
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-card);
+  box-shadow: var(--shadow-xs);
+}
+
+.actions {
+  display: grid;
+  gap: var(--space-2);
 }
 
 .days,
@@ -54,6 +69,26 @@
 .fieldError {
   font-size: var(--text-sm);
   color: var(--color-danger-text);
+}
+
+.moveVisit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+  margin-block: var(--space-2);
+}
+
+.moveVisit label {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.moveVisit select {
+  min-width: 0;
+  width: 100%;
 }
 
 .daySummary {
@@ -121,6 +156,11 @@
 .day,
 .results {
   padding: var(--space-5);
+  background: var(--tm-paper);
+  border: 1px solid var(--tm-border);
+  border-radius: var(--tm-card);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .days {
@@ -187,8 +227,17 @@
   justify-self: start;
 }
 
-@media (max-width: 52rem) {
-  .layout {
+.preview {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(20rem, 1fr);
+  align-items: start;
+  gap: var(--space-5);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 64rem) {
+  .layout,
+  .preview {
     grid-template-columns: minmax(0, 1fr);
   }
 }

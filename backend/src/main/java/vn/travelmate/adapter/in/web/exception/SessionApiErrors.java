@@ -83,7 +83,7 @@ public class SessionApiErrors {
             case "SIGN_IN_REQUIRED" -> HttpStatus.UNAUTHORIZED;
             case "FORBIDDEN" -> HttpStatus.FORBIDDEN;
             case "NOT_FOUND", "ITINERARY_NOT_FOUND" -> HttpStatus.NOT_FOUND;
-            case "STALE_ITINERARY" -> HttpStatus.CONFLICT;
+            case "STALE_ITINERARY", "VISITS_WOULD_BE_REMOVED" -> HttpStatus.CONFLICT;
             default -> HttpStatus.BAD_REQUEST;
         };
         return error(status, exception.code(), exception.getMessage(), Map.of());

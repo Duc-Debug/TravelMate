@@ -1,10 +1,27 @@
 import { useCallback } from 'react'
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource.js'
 import AsyncState from '../../../shared/ui/AsyncState.jsx'
+import { rankTrip } from '../../recommendations/api/recommendationsApi.js'
 import { getTripOptions, getTripRequirements } from '../api/tripRequirementsApi.js'
 import { displayDate, moneyFormat } from '../model/requirementsDates.js'
 
-export default function TripRequirementsDetails({ id, onBack, onSessionEnded, justCreated }) {
+function TripRecommendations({ trip, labels }) {
+  const load = useCallback((signal) => rankTrip(trip, labels, signal), [trip, labels])
+  const { status, data, retry } = useAsyncResource(load, { initialData: null })
+
+  return (
+    <section className="stack" aria-labelledby="trip-recommendations-title">
+      <h2 id="trip-recommendations-title">Gợi ý theo yêu cầu chuyến</h2>
+      <AsyncState status={status} isEmpty={data?.items.length === 0} loadingMessage="Đang cập nhật gợi ý…"
+        errorMessage="Không tải được gợi ý." emptyMessage={data?.emptyReason} onRetry={retry}>
+        <ul>{data?.items.map(item => <li key={item.id}>{item.name} · {moneyFormat.format(item.estimatedCostVnd)}</li>)}</ul>
+      </AsyncState>
+    </section>
+  )
+}
+
+export default function TripRequirementsDetails({ id, onBack, onSessionEnded, justCreated,
+  violations, onEdit, onOpenItinerary }) {
   const fetchDetails = useCallback(async signal => {
     const [trip, options] = await Promise.all([
       getTripRequirements(id, signal),
@@ -28,10 +45,20 @@ export default function TripRequirementsDetails({ id, onBack, onSessionEnded, ju
         <button className="btn-secondary" type="button" onClick={onBack}>Quay lại</button>
       </div>
       {justCreated && <p className="alert alert-info" role="status">Đã lưu yêu cầu chuyến đi.</p>}
+      {violations && <p className={`alert ${violations.length ? 'alert-warning' : 'alert-success'}`} role="status">
+        {violations.length
+          ? `Đã lưu thay đổi. Lịch có ${violations.length} cảnh báo. Mở lịch trình để xem chi tiết.`
+          : 'Đã lưu thay đổi. Không phát hiện vi phạm.'}
+      </p>}
       <AsyncState status={status} isEmpty={!data} loadingMessage="Đang mở yêu cầu chuyến…"
         errorMessage="Không mở được yêu cầu chuyến." emptyMessage="Không tìm thấy yêu cầu chuyến." onRetry={retry}>
         {data && (
           <div className="glass-panel stack">
+            <div className="section-header">
+              <button className="btn-secondary" type="button" onClick={() => onEdit(data.trip)}>Sửa yêu cầu</button>
+              {data.trip.itineraryId && <button className="btn-primary" type="button"
+                onClick={() => onOpenItinerary(data.trip.itineraryId)}>Mở lịch trình</button>}
+            </div>
             <dl>
               <dt>Ngày đi</dt>
               <dd>{displayDate(data.trip.startDate)} – {displayDate(data.trip.endDate)}</dd>
@@ -48,6 +75,7 @@ export default function TripRequirementsDetails({ id, onBack, onSessionEnded, ju
                 ))}
               </ul>
             </section>
+            <TripRecommendations trip={data.trip} labels={data.labels} />
             <section aria-labelledby="saved-trip-interests" className="stack">
               <h2 id="saved-trip-interests">Sở thích</h2>
               <ul>

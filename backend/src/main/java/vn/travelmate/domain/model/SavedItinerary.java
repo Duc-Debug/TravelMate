@@ -9,7 +9,11 @@ import vn.travelmate.domain.model.ItineraryCheck.DayRules;
 import vn.travelmate.domain.model.ItineraryCheck.Leg;
 import vn.travelmate.domain.model.ItineraryCheck.PlanDay;
 
-public record SavedItinerary(long tripId, String title, long revision, Rules rules, List<PlanDay> plan) {
+public record SavedItinerary(long tripId, String title, long revision, Status status, Rules rules, List<PlanDay> plan) {
+    public enum Status {
+        DRAFT, CONFIRMED
+    }
+
     public record Rules(long budgetVnd, Map<LocalDate, DayRules> days, List<Place> attractions,
                         List<TravelLeg> travelLegs) {
         public ItineraryCheck forPlan(List<PlanDay> plan) {

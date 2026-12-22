@@ -1,0 +1,22 @@
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/600.css';
+@import '@fontsource/be-vietnam-pro/700.css';
+:root {
+  --tm-font: "Be Vietnam Pro", system-ui, sans-serif;
+  --tm-primary:#0077c8; --tm-hover:#005a9c; --tm-sky:#38bdf8;
+  --tm-teal:#14b8a6; --tm-sunset:#fb923c; --tm-ice:#f0f9ff;
+  --tm-bg:#f8fafc; --tm-paper:#fff; --tm-ink:#0f172a;
+  --tm-secondary:#475569; --tm-muted:#64748b; --tm-border:#e2e8f0;
+  --tm-success:#047857; --tm-warning:#b45309; --tm-error:#dc2626; --tm-focus:#0369a1;
+  --tm-glass:rgba(255,255,255,.68); --tm-strong:rgba(255,255,255,.88);
+  --tm-subtle:rgba(255,255,255,.35); --tm-dark:rgba(15,23,42,.65);
+  --tm-edge:rgba(255,255,255,.65); --tm-light:rgba(255,255,255,.85);
+  --tm-blur:blur(24px) saturate(160%);
+  --tm-shadow:0 8px 32px #0f172a19,inset 0 1px 1px var(--tm-light);
+  --tm-gradient:linear-gradient(135deg,var(--tm-primary),var(--tm-teal));
+  --tm-ai:linear-gradient(135deg,#6366f1,#0ea5e9,var(--tm-teal));
+  --tm-page:linear-gradient(145deg,var(--tm-ice),var(--tm-bg),#ecfdf5);
+  --tm-xs:4px; --tm-sm:8px; --tm-md:12px; --tm-lg:16px; --tm-xl:24px;
+  --tm-2xl:32px; --tm-3xl:48px; --tm-4xl:64px;
+  --tm-field:14px; --tm-card:24px; --tm-modal:28px; --tm-sheet:32px; --tm-pill:999px;
+}

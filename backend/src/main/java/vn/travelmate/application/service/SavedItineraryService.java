@@ -37,7 +37,7 @@ public final class SavedItineraryService implements SavedItineraryUseCase {
     public Result check(long tripId, long revision, List<PlanDay> plan) {
         var trip = load(traveler(), tripId);
         var input = prepare(trip, revision, plan);
-        return new Result(revision, checker.check(input));
+        return new Result(revision, trip.status(), checker.check(input));
     }
 
     @Override
@@ -46,10 +46,29 @@ public final class SavedItineraryService implements SavedItineraryUseCase {
         var trip = load(email, tripId);
         var input = prepare(trip, revision, plan);
         var violations = checker.check(input);
-        if (!trips.updateItinerary(email, tripId, revision, input.plan(), summarize(trip, input.plan()))) {
+        if (!trips.updateItinerary(email, tripId, revision, input.plan(), summarize(trip.rules(), input.plan()))) {
             throw staleRevision();
         }
-        return new Result(revision + 1, violations);
+        return new Result(revision + 1, SavedItinerary.Status.DRAFT, violations);
+    }
+
+    @Override
+    public Result confirm(long tripId, long revision) {
+        String email = traveler();
+        var trip = load(email, tripId);
+        if (revision != trip.revision()) throw staleRevision();
+        int totalVisits = trip.plan().stream().mapToInt(day -> day.visits().size()).sum();
+        if (totalVisits == 0) {
+            throw new DomainException("EMPTY_ITINERARY", "Không thể xác nhận lịch trình rỗng.");
+        }
+        var violations = checker.check(trip.rules().forPlan(trip.plan()));
+        if (!violations.isEmpty()) {
+            throw new DomainException("ITINERARY_HAS_VIOLATIONS", "Không thể xác nhận lịch trình còn vi phạm.");
+        }
+        if (!trips.confirmItinerary(email, tripId, revision)) {
+            throw staleRevision();
+        }
+        return new Result(revision + 1, SavedItinerary.Status.CONFIRMED, List.of());
     }
 
     private String traveler() {
@@ -78,8 +97,8 @@ public final class SavedItineraryService implements SavedItineraryUseCase {
         return input;
     }
 
-    private String summarize(SavedItinerary trip, List<PlanDay> plan) {
-        var places = trip.rules().attractions().stream().collect(Collectors.toMap(Place::id, place -> place));
+    static String summarize(SavedItinerary.Rules rules, List<PlanDay> plan) {
+        var places = rules.attractions().stream().collect(Collectors.toMap(Place::id, place -> place));
         var summary = plan.stream().flatMap(day -> day.visits().stream().map(visit -> {
             var place = places.get(visit.attractionId());
             return LocalTime.ofSecondOfDay(visit.start() * 60L) + " · " + place.name() + " · "

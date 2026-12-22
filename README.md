@@ -51,10 +51,20 @@ mvn spring-boot:run
 
 ### Mở, sửa và lưu lịch trong SQLite
 
+Để tạo lại lịch theo yêu cầu đã lưu (US-31), mở bản nháp liên kết và chọn **Tạo lại và xem trước**. Nếu còn chỉnh sửa chưa lưu, hãy lưu nháp trước. Ứng dụng xếp hạng lại theo sở thích và ngân sách đã lưu, sinh lịch và kiểm tra phương án. Ô thử ngân sách trong bảng tổng hợp chỉ dùng để xem thử.
+
+Chọn **Hủy** để giữ lịch cũ hoặc **Thay bản nháp** để lưu phương án mới một lần. Lịch vẫn là bản nháp cho đến khi chọn **Xác nhận lịch**. Nếu không có lượt phù hợp hoặc sinh lịch gặp lỗi, ứng dụng giữ nguyên lịch cũ. Nếu lịch đã thay đổi ở phiên khác hoặc mất kết nối khi lưu, hãy mở lại lịch để kiểm tra trước khi thử tiếp.
+
+Với chuyến tạo từ biểu mẫu yêu cầu, chọn **Mở lịch trình** trên trang chi tiết để mở bản nháp liên kết. Để sửa ngày, giờ, điểm xuất phát, ngân sách hoặc sở thích, chọn **Sửa yêu cầu**. Khi lưu, ứng dụng cập nhật gợi ý và kiểm tra lại lịch bằng US-06. Lịch đã xác nhận trở về bản nháp khi yêu cầu thay đổi. Nếu khung ngày mới loại bỏ lượt tham quan, hãy chọn **Hủy thay đổi** để giữ lịch cũ hoặc xác nhận bỏ lượt trước khi lưu.
+
+Lịch liên kết dùng giờ mở cửa và chặng do quản trị viên cấu hình trong danh mục. Với yêu cầu chuyến được lưu trước tính năng này, lần cập nhật đầu tiên tạo bản nháp liên kết. Các lịch mẫu SQLite mở độc lập như các bước dưới đây.
+
 1. Đăng nhập với `traveler@example.test` và chọn **Mở lịch trình** trên chuyến **Một ngày ở Đà Nẵng**.
 2. Đổi giờ bắt đầu của Bảo tàng Điêu khắc Chăm từ **09:00** thành **16:45**. Giao diện báo vi phạm giờ mở cửa và khung giờ ngày.
 3. Chọn **Lưu bản nháp**. Quay lại danh sách rồi mở chuyến để thấy giờ **16:45** và các cảnh báo được tính lại.
 4. Sửa giờ thành **09:30**, thêm **Chợ Hàn** lúc **10:45** và lưu lại. Mở trang lại để kiểm tra cả hai lượt.
+
+Để thử chuyển lượt giữa các ngày, mở chuyến **Hai ngày ở Đà Nẵng** của tài khoản mẫu. Trong ngày 05/06, chọn ngày 06/06 ở mục **Chuyển sang ngày**, rồi bấm **Chuyển lượt**. Lượt 60 phút giữ giờ 09:00, chuyển sang cuối danh sách ngày 06/06 và vượt khung giờ 09:00–09:20. Kiểm tra cảnh báo ở ngày đích, tổng hợp của hai ngày, rồi lưu bản nháp và mở lại để đối chiếu.
 
 Backend tự dùng giờ mở cửa, các chặng và ngân sách của chuyến để kiểm tra. Bản nháp có thể lưu khi còn cảnh báo. Nếu phiên khác đã thay đổi lịch, mở lại chuyến để lấy phiên bản mới nhất.
 
@@ -83,6 +93,7 @@ Khi khởi động, SQLite tạo bảng `saved_trip_itineraries` bổ sung cho c
 | POST | `/api/trip-requirements` | Lưu yêu cầu chuyến của tài khoản khách trong phiên. Gửi header `X-TravelMate-Request: 1`. |
 | POST | `/api/trip-requirements/prefill` | Nhận JSON `description` bằng tiếng Việt và trả đề xuất cùng các trường cần kiểm tra. Yêu cầu phiên khách và header `X-TravelMate-Request: 1`. |
 | GET | `/api/trip-requirements`, `/api/trip-requirements/{id}` | Liệt kê hoặc mở lại yêu cầu chuyến của tài khoản khách hiện tại. |
+| PUT | `/api/trip-requirements/{id}` | Cập nhật yêu cầu của chủ chuyến. Nhận `{ revision, requirements, allowVisitRemoval }`, cần header `X-TravelMate-Request: 1`. Trả yêu cầu đã lưu và cảnh báo US-06. Ngày mới làm mất lượt trả `409 VISITS_WOULD_BE_REMOVED` cho đến khi có xác nhận. |
 | GET | `/api/trips` | Trả các chuyến của tài khoản trong phiên, gồm `id`, `title`, `date`, `itinerary` và `editable` |
 | GET | `/api/trips/{id}` | Trả một chuyến đã lưu thuộc tài khoản trong phiên. Chuyến không tồn tại hoặc ngoài quyền trả `404`. |
 | PUT | `/api/trips/{id}` | Cập nhật chuyến của tài khoản trong phiên bằng JSON `title`, `date` (`YYYY-MM-DD`), `itinerary`. Gửi `X-TravelMate-Request: 1`. Chuyến không tồn tại hoặc ngoài quyền trả `404`. |

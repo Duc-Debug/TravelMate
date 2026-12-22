@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useAsyncResource } from '../../../shared/hooks/useAsyncResource.js'
 import AsyncState from '../../../shared/ui/AsyncState.jsx'
-import { createTripRequirements, getTripOptions } from '../api/tripRequirementsApi.js'
+import { createTripRequirements, getTripOptions, updateTripRequirements } from '../api/tripRequirementsApi.js'
 import { dateAt, dayCount, displayDate } from '../model/requirementsDates.js'
 import { applyTripPrefill } from '../model/tripPrefill.js'
 import TripPrefillPanel from './TripPrefillPanel.jsx'
@@ -16,15 +16,23 @@ function toNumber(value) {
   return value === '' ? null : Number(value)
 }
 
-export default function TripRequirementsForm({ onCancel, onSaved, onSessionEnded }) {
+export default function TripRequirementsForm({ initialTrip, onCancel, onSaved, onSessionEnded }) {
   const { data: options, status, retry } = useAsyncResource(getTripOptions, {
     initialData: null,
     onUnauthorized: onSessionEnded,
   })
-  const [form, setForm] = useState(initialForm)
+  const [form, setForm] = useState(() => initialTrip ? {
+    cityId: initialTrip.cityId,
+    startDate: initialTrip.startDate,
+    endDate: initialTrip.endDate,
+    budgetVnd: String(initialTrip.budgetVnd),
+    days: initialTrip.days,
+    interests: initialTrip.interests,
+  } : initialForm)
   const [dayLimit, setDayLimit] = useState(dayPageSize)
   const [error, setError] = useState(null)
   const [pending, setPending] = useState(false)
+  const [removal, setRemoval] = useState(null)
 
   const fields = error?.fields ?? {}
   const city = options?.cities.find(item => item.id === form.cityId)
@@ -33,7 +41,7 @@ export default function TripRequirementsForm({ onCancel, onSaved, onSessionEnded
   const remainingDays = Math.max(0, totalDays - shownDays)
   const days = Array.from({ length: shownDays }, (_, index) => ({
     ...emptyDay,
-    ...form.days[index],
+    ...(initialTrip ? form.days.find(day => day.date === dateAt(form.startDate, index)) : form.days[index]),
     date: dateAt(form.startDate, index),
   }))
 
@@ -52,7 +60,10 @@ export default function TripRequirementsForm({ onCancel, onSaved, onSessionEnded
   function setDay(index, field, value) {
     setForm(previous => {
       const days = [...previous.days]
-      days[index] = { ...emptyDay, ...days[index], [field]: value }
+      const date = dateAt(previous.startDate, index)
+      const existingIndex = initialTrip ? days.findIndex(day => day.date === date) : index
+      const target = existingIndex < 0 ? days.length : existingIndex
+      days[target] = { ...emptyDay, ...days[target], date, [field]: value }
       return { ...previous, days }
     })
   }
@@ -73,20 +84,35 @@ export default function TripRequirementsForm({ onCancel, onSaved, onSessionEnded
 
   async function submit(event) {
     event.preventDefault()
-    if (pending || remainingDays > 0) return
+    if (pending || removal || remainingDays > 0) return
+    const requirements = {
+      ...form,
+      budgetVnd: toNumber(form.budgetVnd),
+      days,
+      interests: Object.fromEntries(Object.entries(form.interests).map(([id, weight]) => [id, toNumber(weight)])),
+    }
+    await save(requirements)
+  }
+
+  async function save(requirements, allowVisitRemoval = false) {
     setPending(true)
     setError(null)
     try {
-      const saved = await createTripRequirements({
-        ...form,
-        budgetVnd: toNumber(form.budgetVnd),
-        days,
-        interests: Object.fromEntries(Object.entries(form.interests).map(([id, weight]) => [id, toNumber(weight)])),
-      })
-      onSaved(saved.id)
+      if (initialTrip) {
+        const updated = await updateTripRequirements(initialTrip.id, initialTrip.itineraryRevision,
+          requirements, allowVisitRemoval)
+        onSaved(updated.trip.id, updated.violations)
+      } else {
+        const saved = await createTripRequirements(requirements)
+        onSaved(saved.id)
+      }
     } catch (failure) {
       if (failure.status === 401) onSessionEnded()
-      else setError(failure)
+      else if (failure.code === 'VISITS_WOULD_BE_REMOVED') setRemoval({ requirements, message: failure.message })
+      else {
+        setRemoval(null)
+        setError(failure)
+      }
     } finally {
       setPending(false)
     }
@@ -95,19 +121,29 @@ export default function TripRequirementsForm({ onCancel, onSaved, onSessionEnded
   return (
     <section className="catalog" aria-labelledby="trip-form-title">
       <div className="section-header">
-        <h1 id="trip-form-title">Tạo chuyến</h1>
+        <h1 id="trip-form-title">{initialTrip ? 'Sửa yêu cầu chuyến' : 'Tạo chuyến'}</h1>
         <button className="btn-secondary" type="button" onClick={onCancel} disabled={pending}>Quay lại</button>
       </div>
       <AsyncState status={status} isEmpty={options?.cities.length === 0}
         loadingMessage="Đang tải điểm đến…" errorMessage="Không tải được điểm đến."
         emptyMessage="Chưa có điểm đến đang hoạt động." onRetry={retry}>
-        {options && <TripPrefillPanel options={options} onApply={applyProposal} onSessionEnded={onSessionEnded} disabled={pending} />}
+        {options && !initialTrip && <TripPrefillPanel options={options} onApply={applyProposal} onSessionEnded={onSessionEnded} disabled={pending} />}
         <form className="glass-panel stack" noValidate onSubmit={submit} aria-busy={pending}>
           {error && <p className="alert alert-danger" role="alert">{error.message}</p>}
-          <fieldset className={styles.fields} disabled={pending}>
+          {removal && (
+            <div className="alert alert-warning">
+              <p role="alert">{removal.message}</p>
+              <div className={styles.actions}>
+                <button className="btn-secondary" type="button" disabled={pending} onClick={onCancel}>Hủy thay đổi</button>
+                <button className="btn-primary" type="button" disabled={pending}
+                  onClick={() => save(removal.requirements, true)}>Xác nhận bỏ lượt và lưu</button>
+              </div>
+            </div>
+          )}
+          <fieldset className={styles.fields} disabled={pending || Boolean(removal)}>
             <legend>Thông tin chuyến</legend>
             <TripRequirementField label="Thành phố" error={fields.cityId}>
-              <select value={form.cityId} onChange={event => changeCity(event.target.value)} required>
+              <select value={form.cityId} disabled={Boolean(initialTrip)} onChange={event => changeCity(event.target.value)} required>
                 <option value="">Chọn thành phố</option>
                 {options?.cities.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
               </select>
@@ -128,7 +164,7 @@ export default function TripRequirementsForm({ onCancel, onSaved, onSessionEnded
             {fields.days && <p className="field-error">{fields.days}</p>}
             {city && city.departurePoints.length === 0 && <p className="field-error">Thành phố này chưa có điểm xuất phát.</p>}
             {days.map((day, index) => (
-              <fieldset key={index} className={styles.fields} disabled={pending}>
+              <fieldset key={day.date || index} className={styles.fields} disabled={pending || Boolean(removal)}>
                 <legend>Ngày {index + 1}{day.date && ' · ' + displayDate(day.date)}</legend>
                 {fields['days[' + index + '].date'] && <p className="field-error">{fields['days[' + index + '].date']}</p>}
                 <TripRequirementField label="Điểm xuất phát" error={fields['days[' + index + '].departurePointId']}>
@@ -148,11 +184,11 @@ export default function TripRequirementsForm({ onCancel, onSaved, onSessionEnded
             ))}
             {remainingDays > 0 && <>
               <p role="status">Đã hiển thị {shownDays}/{totalDays} ngày. Nhập đủ thông tin các ngày trước khi lưu.</p>
-              <button type="button" className="btn-secondary" disabled={pending}
+              <button type="button" className="btn-secondary" disabled={pending || Boolean(removal)}
                 onClick={() => setDayLimit(limit => limit + dayPageSize)}>Nhập thêm {Math.min(dayPageSize, remainingDays)} ngày</button>
             </>}
           </section>
-          <fieldset className={styles.fields} disabled={pending}>
+          <fieldset className={styles.fields} disabled={pending || Boolean(removal)}>
             <legend>Sở thích</legend>
             {fields.interests && <p className="field-error">{fields.interests}</p>}
             {options?.interests.map(item => (
@@ -171,7 +207,9 @@ export default function TripRequirementsForm({ onCancel, onSaved, onSessionEnded
               </div>
             ))}
           </fieldset>
-          <div><button className="btn-primary" type="submit" disabled={pending || remainingDays > 0}>{pending ? 'Đang lưu…' : 'Lưu chuyến'}</button></div>
+          <div><button className="btn-primary" type="submit" disabled={pending || Boolean(removal) || remainingDays > 0}>
+            {pending ? 'Đang lưu…' : initialTrip ? 'Lưu thay đổi' : 'Lưu chuyến'}
+          </button></div>
         </form>
       </AsyncState>
     </section>
