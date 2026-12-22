@@ -91,6 +91,7 @@ Khi khởi động, SQLite tạo bảng `saved_trip_itineraries` bổ sung cho c
 | DELETE | `/api/session` | Hủy phiên hiện tại, xóa cookie phiên và trả `204` |
 | GET | `/api/trip-requirements/options` | Danh sách thành phố đang hoạt động, các điểm xuất phát theo thành phố và nhóm sở thích. |
 | POST | `/api/trip-requirements` | Lưu yêu cầu chuyến của tài khoản khách trong phiên. Gửi header `X-TravelMate-Request: 1`. |
+| POST | `/api/trip-requirements/prefill` | Nhận JSON `description` bằng tiếng Việt và trả đề xuất cùng các trường cần kiểm tra. Yêu cầu phiên khách và header `X-TravelMate-Request: 1`. |
 | GET | `/api/trip-requirements`, `/api/trip-requirements/{id}` | Liệt kê hoặc mở lại yêu cầu chuyến của tài khoản khách hiện tại. |
 | PUT | `/api/trip-requirements/{id}` | Cập nhật yêu cầu của chủ chuyến. Nhận `{ revision, requirements, allowVisitRemoval }`, cần header `X-TravelMate-Request: 1`. Trả yêu cầu đã lưu và cảnh báo US-06. Ngày mới làm mất lượt trả `409 VISITS_WOULD_BE_REMOVED` cho đến khi có xác nhận. |
 | GET | `/api/trips` | Trả các chuyến của tài khoản trong phiên, gồm `id`, `title`, `date`, `itinerary`, `editable` và `status` (`DRAFT`, `CONFIRMED`, `SUMMARY`) |
@@ -115,6 +116,26 @@ Gửi `X-TravelMate-Request: 1` với `POST /api/accounts`, `POST /api/session` 
 Trong **Chuyến đi của tôi**, chọn **Tạo chuyến**. Backend dùng dữ liệu mẫu có điểm xuất phát theo thành phố ở Huế và Đà Nẵng. Yêu cầu đã lưu xuất hiện trong **Yêu cầu chuyến đã lưu**.
 
 API tạo yêu cầu nhận `cityId`, `startDate`, `endDate`, `budgetVnd`, `interests` (mã nhóm và trọng số nguyên 1–5) và `days` (mỗi ngày có `date`, `departurePointId`, `startTime`, `endTime`). Ngày có dạng `YYYY-MM-DD`, giờ địa phương có dạng `HH:mm`. Ngân sách 0 hợp lệ. Khi kiểm tra thất bại, `400 INVALID_TRIP_REQUIREMENTS` chứa các trường sai trong `fields`. Tạo thành công trả `201` và địa chỉ đọc lại ở header `Location`.
+
+## Điền trước bằng AI (US-13)
+
+Trong màn hình **Tạo chuyến**, nhập mô tả tiếng Việt, chọn **Phân tích bằng AI**, kiểm tra bản xem trước và chọn **Áp dụng đề xuất**. Ví dụ `Đi Huế ngày 02/06/2027 với 800 nghìn, thích văn hóa`. Những trường chưa rõ được đánh dấu và có thể bổ sung thủ công. Chỉ khi chọn **Lưu chuyến** sau khi duyệt và sửa biểu mẫu thì US-03 mới lưu dữ liệu.
+
+Backend hỗ trợ API Chat Completions trả JSON của OpenAI và dịch vụ có hợp đồng tương thích. Cấu hình biến môi trường trước khi chạy backend (PowerShell):
+
+```powershell
+$env:TRAVELMATE_AI_API_KEY = Read-Host 'AI API key' -MaskInput
+$env:TRAVELMATE_AI_MODEL = 'gpt-6.1-terra'
+```
+
+| Biến môi trường | Giá trị mặc định |
+| --- | --- |
+| `TRAVELMATE_AI_API_KEY` | Rỗng, tính năng AI trả thông báo chưa cấu hình |
+| `TRAVELMATE_AI_ENDPOINT` | `https://api.openai.com/v1/chat/completions` |
+| `TRAVELMATE_AI_MODEL` | `gpt-6.1-terra` |
+| `TRAVELMATE_AI_TIMEOUT` | `30s` |
+
+Chọn model được endpoint hỗ trợ và có khả năng trả JSON. Khóa nằm ở backend, không đưa vào frontend hoặc Git. Nếu thiếu khóa, hết thời gian chờ hoặc phản hồi sai định dạng, khách vẫn có thể nhập tay và lưu chuyến. Các bài kiểm thử dùng dịch vụ giả lập, không cần khóa thật hay truy cập Internet. Tham khảo [hợp đồng Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create).
 
 ## Kiến trúc backend
 

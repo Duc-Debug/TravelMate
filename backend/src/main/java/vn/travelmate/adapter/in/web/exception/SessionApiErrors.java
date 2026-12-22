@@ -16,7 +16,9 @@ import vn.travelmate.adapter.in.web.controller.ScheduleDataController;
 import vn.travelmate.adapter.in.web.controller.SessionController;
 import vn.travelmate.adapter.in.web.controller.TravelerRegistrationController;
 import vn.travelmate.adapter.in.web.controller.TripRequirementsController;
+import vn.travelmate.adapter.in.web.controller.TripPrefillController;
 import vn.travelmate.application.exception.AccessException;
+import vn.travelmate.application.exception.AiPrefillException;
 import vn.travelmate.application.exception.ApplicationException;
 import vn.travelmate.domain.exception.DomainException;
 import vn.travelmate.domain.exception.InvalidTripRequirements;
@@ -24,12 +26,22 @@ import vn.travelmate.domain.exception.InvalidTripRequirements;
 @RestControllerAdvice(assignableTypes = {
         SessionController.class, SavedTripController.class, CatalogController.class,
         ScheduleDataController.class, TravelerRegistrationController.class,
-        ItineraryCheckController.class, SavedItineraryController.class, TripRequirementsController.class
+        ItineraryCheckController.class, SavedItineraryController.class, TripRequirementsController.class, TripPrefillController.class
 })
 public class SessionApiErrors {
     @ExceptionHandler(SessionApiException.class)
     ResponseEntity<ApiError> sessionError(SessionApiException exception) {
         return error(exception.status, exception.code, exception.getMessage(), exception.fields);
+    }
+
+    @ExceptionHandler(AiPrefillException.class)
+    ResponseEntity<ApiError> aiPrefillError(AiPrefillException exception) {
+        HttpStatus status = switch (exception.reason()) {
+            case NOT_CONFIGURED, UNAVAILABLE -> HttpStatus.SERVICE_UNAVAILABLE;
+            case TIMEOUT -> HttpStatus.GATEWAY_TIMEOUT;
+            case INVALID_RESPONSE -> HttpStatus.BAD_GATEWAY;
+        };
+        return error(status, "AI_PREFILL_" + exception.reason().name(), exception.getMessage(), Map.of());
     }
 
     @ExceptionHandler(AccessException.class)

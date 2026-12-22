@@ -3,6 +3,8 @@ import { useAsyncResource } from '../../../shared/hooks/useAsyncResource.js'
 import AsyncState from '../../../shared/ui/AsyncState.jsx'
 import { createTripRequirements, getTripOptions, updateTripRequirements } from '../api/tripRequirementsApi.js'
 import { dateAt, dayCount, displayDate } from '../model/requirementsDates.js'
+import { applyTripPrefill } from '../model/tripPrefill.js'
+import TripPrefillPanel from './TripPrefillPanel.jsx'
 import TripRequirementField from './TripRequirementField.jsx'
 import styles from './TripRequirements.module.css'
 
@@ -75,6 +77,11 @@ export default function TripRequirementsForm({ initialTrip, onCancel, onSaved, o
     })
   }
 
+  function applyProposal(proposal) {
+    setForm(previous => applyTripPrefill(previous, proposal, options))
+    setError(null)
+  }
+
   async function submit(event) {
     event.preventDefault()
     if (pending || removal || remainingDays > 0) return
@@ -120,6 +127,7 @@ export default function TripRequirementsForm({ initialTrip, onCancel, onSaved, o
       <AsyncState status={status} isEmpty={options?.cities.length === 0}
         loadingMessage="Đang tải điểm đến…" errorMessage="Không tải được điểm đến."
         emptyMessage="Chưa có điểm đến đang hoạt động." onRetry={retry}>
+        {options && !initialTrip && <TripPrefillPanel options={options} onApply={applyProposal} onSessionEnded={onSessionEnded} disabled={pending} />}
         <form className="glass-panel stack" noValidate onSubmit={submit} aria-busy={pending}>
           {error && <p className="alert alert-danger" role="alert">{error.message}</p>}
           {removal && (
