@@ -51,6 +51,10 @@ mvn spring-boot:run
 
 ### Mở, sửa và lưu lịch trong SQLite
 
+Để tạo lại lịch theo yêu cầu đã lưu (US-31), mở bản nháp liên kết và chọn **Tạo lại và xem trước**. Nếu còn chỉnh sửa chưa lưu, hãy lưu nháp trước. Ứng dụng xếp hạng lại theo sở thích và ngân sách đã lưu, sinh lịch và kiểm tra phương án. Ô thử ngân sách trong bảng tổng hợp chỉ dùng để xem thử.
+
+Chọn **Hủy** để giữ lịch cũ hoặc **Thay bản nháp** để lưu phương án mới một lần. Lịch vẫn là bản nháp cho đến khi chọn **Xác nhận lịch**. Nếu không có lượt phù hợp hoặc sinh lịch gặp lỗi, ứng dụng giữ nguyên lịch cũ. Nếu lịch đã thay đổi ở phiên khác hoặc mất kết nối khi lưu, hãy mở lại lịch để kiểm tra trước khi thử tiếp.
+
 Với chuyến tạo từ biểu mẫu yêu cầu, chọn **Mở lịch trình** trên trang chi tiết để mở bản nháp liên kết. Để sửa ngày, giờ, điểm xuất phát, ngân sách hoặc sở thích, chọn **Sửa yêu cầu**. Khi lưu, ứng dụng cập nhật gợi ý và kiểm tra lại lịch bằng US-06. Lịch đã xác nhận trở về bản nháp khi yêu cầu thay đổi. Nếu khung ngày mới loại bỏ lượt tham quan, hãy chọn **Hủy thay đổi** để giữ lịch cũ hoặc xác nhận bỏ lượt trước khi lưu.
 
 Lịch liên kết dùng giờ mở cửa và chặng do quản trị viên cấu hình trong danh mục. Với yêu cầu chuyến được lưu trước tính năng này, lần cập nhật đầu tiên tạo bản nháp liên kết. Các lịch mẫu SQLite mở độc lập như các bước dưới đây.

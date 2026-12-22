@@ -4,6 +4,8 @@ import { useItineraryCheck } from '../hooks/useItineraryCheck.js'
 import { summarizeItinerary } from '../model/itinerarySummary.js'
 import { moveDraftVisit } from '../model/moveDraftVisit.js'
 import { describeViolation, formatDay, formatVnd } from '../model/itineraryWarnings.js'
+import { createPreview, PreviewError } from '../model/itineraryPreview.js'
+import ItineraryPreview from './ItineraryPreview.jsx'
 import ItineraryDay from './ItineraryDay.jsx'
 import ItinerarySummary from './ItinerarySummary.jsx'
 import styles from './ItineraryEditor.module.css'
@@ -51,7 +53,7 @@ function parseBudgetInput(value) {
   return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null
 }
 
-export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
+export default function ItineraryEditor({ itinerary, requirementId, lookupFailed, onBack, onSessionEnded }) {
   const [days, setDays] = useState(() => {
     const planByDate = new Map(itinerary.plan.map((day) => [day.date, day.visits]))
     return itinerary.days.map((day) => ({
@@ -71,6 +73,9 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
   const [stale, setStale] = useState(false)
   const [generateState, setGenerateState] = useState({ pending: false, error: null })
   const [confirmed, setConfirmed] = useState(() => itinerary.status === 'CONFIRMED')
+  const [preview, setPreview] = useState(null)
+  const generation = useRef(null)
+  const generateButton = useRef(null)
   const nextVisit = useRef(0)
   const title = useRef(null)
   const result = useItineraryCheck(itinerary.tripId, revision, days, onSessionEnded)
@@ -87,12 +92,20 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
 
   useEffect(() => { title.current.focus() }, [])
 
+  useEffect(() => () => generation.current?.abort(), [])
+
+  function closePreview(message) {
+    setPreview(null)
+    setSaveError('')
+    setMoveNotice(message)
+    requestAnimationFrame(() => generateButton.current?.focus())
+  }
+
   function handleBudgetChange(event) {
     const nextValue = event.target.value
     setBudgetInput(nextValue)
     const nextBudget = parseBudgetInput(nextValue)
     if (nextBudget !== null) setLastValidBudget(nextBudget)
-    setConfirmed(false)
   }
 
   function changeDay(date, update) {
@@ -119,9 +132,25 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
 
   async function handleGenerate() {
     setGenerateState({ pending: true, error: null })
-    setConfirmed(false)
     setSaveError('')
     setMoveNotice('')
+    if (requirementId) {
+      const controller = new AbortController()
+      generation.current = controller
+      try {
+        const candidate = await createPreview(itinerary, requirementId, revision, controller.signal)
+        setPreview(candidate)
+        setGenerateState({ pending: false, error: null })
+      } catch (error) {
+        if (controller.signal.aborted) return
+        if (error.status === 401) return onSessionEnded()
+        if (error.status === 409) setStale(true)
+        const reason = error.status || error instanceof PreviewError
+          ? error.message : 'Không thể tạo phương án. Vui lòng thử lại.'
+        setGenerateState({ pending: false, error: reason + ' Bản nháp được giữ nguyên.' })
+      }
+      return
+    }
     try {
       const fixture = {
         trip: {
@@ -138,6 +167,7 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
         .filter((item) => item.active)
         .map((item) => item.id)
       const generated = await generateItinerary(fixture, rankedIds)
+      setConfirmed(false)
       setDays(generated.days.map((day) => {
         const templateDay = itinerary.days.find((d) => d.date === day.date)
         return {
@@ -165,17 +195,28 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
     }
   }
 
-  async function save() {
-    if (saving || generateState.pending || stale || savedDays === days || result.status === 'incomplete') return
+  async function save(candidate = days) {
+    if (saving || generateState.pending || stale || savedDays === candidate || result.status === 'incomplete') return
     setSaving(true)
     setSaveError('')
     try {
-      const response = await saveItinerary(itinerary.tripId, revision, days)
+      const response = await saveItinerary(itinerary.tripId, revision, candidate)
       setRevision(response.revision)
-      setSavedDays(days)
+      setSavedDays(candidate)
+      if (candidate === preview) {
+        setDays(candidate)
+        setBudgetInput(String(itinerary.budgetVnd))
+        setLastValidBudget(itinerary.budgetVnd)
+        closePreview('Đã thay bản nháp theo yêu cầu đã lưu.')
+      }
       setConfirmed(response.status === 'CONFIRMED')
     } catch (error) {
       if (error.status === 401) return onSessionEnded()
+      if (preview && (!error.status || error.status >= 500)) {
+        setStale(true)
+        setSaveError('Chưa rõ kết quả lưu. Vui lòng mở lại lịch để kiểm tra trước khi thử tiếp.')
+        return
+      }
       if (error.status === 409) setStale(true)
       setSaveError(error.message)
     } finally {
@@ -207,6 +248,12 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
     }
   }
 
+  if (preview) {
+    return <ItineraryPreview itinerary={itinerary} days={preview} saving={saving} stale={stale}
+      error={saveError} onReplace={() => save(preview)}
+      onCancel={() => closePreview(stale ? 'Vui lòng mở lại lịch để kiểm tra bản đã lưu.' : 'Đã hủy phương án mới. Bản nháp được giữ nguyên.')} />
+  }
+
   return (
     <section className={styles.editor} aria-labelledby="itinerary-editor-title">
       <header className={styles.header}>
@@ -232,15 +279,16 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
             <button
               type="button"
               className="btn-primary btn-block"
-              disabled={generateState.pending || saving}
+              ref={generateButton}
+              disabled={lookupFailed || generateState.pending || saving || stale || (requirementId && (confirmed || savedDays !== days))}
               onClick={handleGenerate}
             >
-              {generateState.pending ? 'Đang sinh lịch…' : 'Sinh lịch khả thi'}
+              {generateState.pending ? 'Đang sinh lịch…' : requirementId ? 'Tạo lại và xem trước' : 'Sinh lịch khả thi'}
             </button>
             <button
               className="btn-secondary btn-block"
               type="button"
-              onClick={save}
+              onClick={() => save()}
               disabled={saving || generateState.pending || stale || savedDays === days || result.status === 'incomplete'}
             >
               {saving ? 'Đang lưu…' : 'Lưu bản nháp'}
@@ -254,6 +302,9 @@ export default function ItineraryEditor({ itinerary, onBack, onSessionEnded }) {
               Xác nhận lịch
             </button>
           </div>
+          {lookupFailed && <p role="alert">Không tải được yêu cầu chuyến. Hãy mở lại lịch để thử tạo phương án.</p>}
+          {requirementId && savedDays !== days && <p role="status">Hãy lưu thay đổi trước khi tạo lại lịch.</p>}
+          {requirementId && confirmed && <p>Hãy cập nhật yêu cầu chuyến để tạo lại lịch từ bản nháp.</p>}
           {generateState.error && (
             <p className="alert alert-danger" role="alert">{generateState.error}</p>
           )}

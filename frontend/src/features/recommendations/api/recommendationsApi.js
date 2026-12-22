@@ -9,3 +9,11 @@ export async function rankAttractions(payload, { signal } = {}) {
   })
   return response.json()
 }
+
+export function rankTrip(trip, labels, signal) {
+  return rankAttractions({
+    city: trip.cityName,
+    budgetVnd: Math.min(trip.budgetVnd, 2147483647),
+    preferences: Object.entries(trip.interests).map(([id, weight]) => ({ interest: labels.get(id) ?? id, weight })),
+  }, { signal })
+}

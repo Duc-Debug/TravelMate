@@ -7,13 +7,34 @@ import SavedTrips from './SavedTrips.jsx'
 import TripRequirementsDetails from './TripRequirementsDetails.jsx'
 import TripRequirementsForm from './TripRequirementsForm.jsx'
 import TripRequirementsList from './TripRequirementsList.jsx'
+import { getTripRequirements, listTripRequirements } from '../api/tripRequirementsApi.js'
 
-function SavedTripEditor({ tripId, onBack, onSessionEnded }) {
-  const load = useCallback((signal) => openItinerary(tripId, signal), [tripId])
+async function findRequirement(itinerary, signal) {
+  const trips = await listTripRequirements(signal)
+  for (const trip of trips) {
+    if (trip.startDate !== itinerary.days[0]?.date || trip.budgetVnd !== itinerary.budgetVnd) continue
+    const details = await getTripRequirements(trip.id, signal)
+    if (details.itineraryId === itinerary.tripId) return trip.id
+  }
+  return null
+}
+
+function SavedTripEditor({ tripId, requirementId, onBack, onSessionEnded }) {
+  const load = useCallback(async signal => {
+    const itinerary = await openItinerary(tripId, signal)
+    if (requirementId) return { itinerary, requirementId }
+    try {
+      return { itinerary, requirementId: await findRequirement(itinerary, signal) }
+    } catch (error) {
+      if (signal.aborted || error.status === 401) throw error
+      return { itinerary, lookupFailed: true }
+    }
+  }, [tripId, requirementId])
   const { status, data, retry } = useAsyncResource(load, { initialData: null, onUnauthorized: onSessionEnded })
 
   if (status === 'ready') {
-    return <ItineraryEditor itinerary={data} onBack={onBack} onSessionEnded={onSessionEnded} />
+    return <ItineraryEditor itinerary={data.itinerary} requirementId={data.requirementId} lookupFailed={data.lookupFailed}
+      onBack={onBack} onSessionEnded={onSessionEnded} />
   }
 
   return (
@@ -31,7 +52,7 @@ export default function TravelerTrips({ onSessionEnded }) {
   const showTrip = (id, justCreated = false) => setScreen({ name: 'details', id, justCreated })
 
   if (screen.name === 'itinerary') {
-    return <SavedTripEditor key={screen.id} tripId={screen.id}
+    return <SavedTripEditor key={screen.id} tripId={screen.id} requirementId={screen.requirementId}
       onBack={screen.requirementId ? () => showTrip(screen.requirementId) : goBack} onSessionEnded={onSessionEnded} />
   }
   if (screen.name === 'create') {
