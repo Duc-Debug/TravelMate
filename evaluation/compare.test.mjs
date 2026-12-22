@@ -95,7 +95,39 @@ test('deduplicateViolations counts each (code, target) pair once per BR-22', () 
   assert.deepEqual(byType, { OPENING_HOURS: 1, BUDGET_EXCEEDED: 1 })
 })
 
-test('compareScenarioPairs reports missing scenario ID and marks comparison incomplete (US-11 AC3)', () => {
+test('TECH-09 rejects missing interests and propagates planner failures', async () => {
+  const fixture = sampleFixture()
+  assert.throws(() => evaluateMethodResult(sampleFixture({ trip: { interests: {} } }), [], []), /BR-23/)
+  for (const [fetcher, error] of [
+    [async () => new Response(null, { status: 503 }), /HTTP 503/],
+    [async () => Response.json({}), /invalid response/],
+    [async () => { throw new Error('timeout') }, /timeout/],
+  ]) {
+    const planner = createTravelMatePlanner('http://localhost', fetcher)
+    await assert.rejects(planner.generatePlan(fixture, ['A']), error)
+  }
+})
+
+test('TECH-09 rejects inconsistent result identities on either side', () => {
+  const fixture = sampleFixture()
+  const id = fixture.scenarioId
+  const result = evaluateMethodResult(fixture, [], [])
+  assert.equal(result.fixtureVersion, 1)
+  for (const change of [{ fixtureVersion: 2 }, { fixtureVersion: undefined }, { scenarioId: 'SC-99' }]) {
+    const changed = { ...result, ...change }
+    for (const [bl, tm] of [[changed, result], [result, changed], [changed, changed]]) {
+      const report = compareScenarioPairs([fixture], { [id]: bl }, { [id]: tm })
+      assert.equal(report.complete, false)
+      assert.equal(report.completedPairs, 0)
+      assert.equal(report.invalidPairs[0].scenarioId, id)
+      assert.equal(report.aggregates.bl.count, 0)
+      assert.equal(report.aggregates.tm.count, 0)
+      assert.match(formatComparisonMarkdown(report), /SC-TEST.*không hợp lệ/)
+    }
+  }
+})
+
+test('TECH-09 compares only complete pairs from the 20 scenarios', () => {
   const dir = mkdtempSync(join(tmpdir(), 'travelmate-us11-'))
   try {
     generateFixtures(dir)
@@ -120,6 +152,21 @@ test('compareScenarioPairs reports missing scenario ID and marks comparison inco
     const markdown = formatComparisonMarkdown(report)
     assert.match(markdown, /INCOMPLETE/)
     assert.match(markdown, /SC-20 \(thiếu BL\)/)
+    assert.equal(report.aggregates.tm.count, 19)
+
+    blById['SC-20'] = tmById['SC-20']
+    const full = compareScenarioPairs(fixtures, blById, tmById)
+    assert.equal(full.complete, true)
+    assert.equal(full.completedPairs, 20)
+    tmById['SC-07'] = { ...tmById['SC-07'], fixtureVersion: 2, visitCount: 10 }
+    const invalid = compareScenarioPairs(fixtures, blById, tmById)
+    assert.equal(invalid.complete, false)
+    assert.equal(invalid.completedPairs, 19)
+    assert.equal(invalid.aggregates.tm.totalVisits, 0)
+    assert.equal(invalid.aggregates.bl.count, 19)
+    assert.equal(invalid.aggregates.tm.count, 19)
+    assert.equal(invalid.invalidPairs[0].reason, 'FIXTURE_VERSION_MISMATCH')
+    assert.match(formatComparisonMarkdown(invalid), /SC-07.*không hợp lệ/)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
